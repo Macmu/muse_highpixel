@@ -1,0 +1,15 @@
+# Gradle / Android build output
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+
+# 构建期生成的桥接 dex（由 tools/aibridge/build.py 在 preBuild 阶段产出）
+app/src/main/assets/aiunit_bridge.dex
+
+# 签名与密钥
+*.jks
+*.keystore
+keystore.properties

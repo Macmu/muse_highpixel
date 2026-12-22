@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AI 灵感构图</string>
+    <string name="xposed_description">从 OmniCam Opus 拆出的独立模块：仅启用 AI 灵感构图（云端推荐 + 陀螺仪追踪），无需 KernelSU / odm 挂载。</string>
+</resources>
