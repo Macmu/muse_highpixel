@@ -1,6 +1,6 @@
 id=muse_highpixel
 name=高像素增强 + AI 灵感构图
-version=v2.3
-versionCode=14
+version=v2.4
+versionCode=15
 author=Ran
-description=单模块整合：① 高像素触发增强（Zygisk 注入相机，提高普通拍照触发 25MP 超清链路的几率，WebUI 可调 ISO 门槛） ② AI 灵感构图（内置 AiCompositionOnly 1.13.9 LSPosed 模块 APK，并挂载开启构图入口的相机功能与项目级配置）。
+description=单模块整合（兼容 NoMount）：① 高像素触发增强（Zygisk 注入相机，提高普通拍照触发 25MP 超清链路的几率，WebUI 可调 ISO 门槛） ② AI 灵感构图（内置 AiCompositionOnly 1.13.9 LSPosed 模块 APK，并挂载开启构图入口的相机功能与项目级配置）。

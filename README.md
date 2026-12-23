@@ -8,7 +8,7 @@
 
 | 路径 | 说明 |
 | --- | --- |
-| [`dist/muse_highpixel_v2.3.zip`](dist/muse_highpixel_v2.3.zip) | 可直接刷入的 KernelSU 模块（v2.3 / versionCode 14） |
+| [`dist/muse_highpixel_v2.4.zip`](dist/muse_highpixel_v2.4.zip) | 可直接刷入的 KernelSU 模块（v2.4 / versionCode 15） |
 | [`module/`](module/) | 模块展开目录：`module.prop`、挂载脚本、Zygisk 库、WebUI、相机配置与内置 LSPosed APK |
 | [`AiCompositionOnly/`](AiCompositionOnly/) | AI 灵感构图独立 LSPosed 模块完整源码（当前版本 1.13.9 / versionCode 49） |
 
@@ -29,10 +29,12 @@
 - 当前镜头无法合焦时中止本轮并调用原生提示资源 `ai_composition_macro_tips`。
 - 冷启动时优先直接挂接当前固件已知的预览帧入口 `zb.v#g`，避免全 APK dex 扫描造成的数秒空窗；其他固件回退到动态扫描。
 - 云端建议解析、重试、会话重建与陀螺仪姿态跟踪。
+- 兼容 NoMount：`service.sh` 开机后自动向 NoMount 注册 `/odm/etc/camera/config` 两个配置文件的映射规则，避免相机进程在隐藏挂载环境下仍读取原始只读配置。
+
 
 ## 安装
 
-1. 将 `dist/muse_highpixel_v2.3.zip` 放入手机，在 KernelSU 管理器中选择「安装模块」并刷入。
+1. 将 `dist/muse_highpixel_v2.4.zip` 放入手机，在 KernelSU 管理器中选择「安装模块」并刷入。
 2. 执行一次软重启：`adb shell su -c "ksud soft-reboot"`。
 3. 在 LSPosed 管理器中启用「AI 灵感构图」（`local.jiege.aicomposition`），作用域仅勾选相机 `com.oplus.camera`。
 4. 若之前已启用同包名模块，配置通常会沿用；首次安装后若相机仍无入口，确认系统应用挂载与 LSPosed 模块已加载，重启相机或软重启一次。
