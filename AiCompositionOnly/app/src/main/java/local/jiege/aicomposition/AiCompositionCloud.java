@@ -641,14 +641,28 @@ final class AiCompositionCloud {
             if (!FocusGuard.lensCanFocus(lens, focus)) continue;
             // Do not leap far past what the cloud asked for just because nearby official steps are
             // blocked (e.g. UW 0.6 at 10 cm should stay on UW instead of jumping to 3x tele).
-            if (lens < wantedClamped * 0.35 || lens > wantedClamped * 2.0) continue;
+            // The 3x tele is an exception once the cloud asks for at least 1.35x absolute: staying
+            // on a main-sensor digital crop there is what made 3x recommendations feel rare.
+            boolean allow3x = lens >= 2.95 && lens <= 3.05 && wantedClamped >= 1.35;
+            if (!allow3x && (lens < wantedClamped * 0.35 || lens > wantedClamped * 2.0)) continue;
             double dist = Math.abs(Math.log(lens / wantedClamped));
             if (dist < bestDist) { bestDist = dist; best = lens; }
         }
-        if (best > 0) return best;
-        double cap = FocusGuard.currentLensDigitalMax((float) base, focus);
+        // When a native tele lens is blocked by its minimum focus distance (usually the 1 m
+        // 6x periscope indoors), use the closest focusable digital end-stop of the remaining
+        // lenses instead of dropping all the way back to a much smaller official step.
+        double cap = bestFocusableDigitalMax(base, wantedClamped, maxAbs, focus);
         if (cap > base * 1.02) {
-            double target = Math.min(wantedAbs, cap);
+            double capDist = Math.abs(Math.log(cap / wantedClamped));
+            // Small bias keeps a focusable native lens (e.g. 6x) preferred over a 5.85x crop.
+            if (best < 0 || capDist < bestDist - 0.12) {
+                return cap;
+            }
+        }
+        if (best > 0) return best;
+        double activeCap = FocusGuard.currentLensDigitalMax((float) base, focus);
+        if (activeCap > base * 1.02) {
+            double target = Math.min(wantedAbs, activeCap);
             if (target >= base * MIN_ZOOM) return target;
         }
         // No upward zoom is focusable, but the active lens can still focus the subject as-is:
@@ -656,6 +670,25 @@ final class AiCompositionCloud {
         XposedBridge.log(TAG + "focus guard: no upward focusable zoom from base=" + base
             + " wanted=" + wantedAbs + " focus=[" + focus + "], keeping base lens");
         return base;
+    }
+
+    /**
+     * Highest bounded digital zoom that can still focus with at least one physical lens segment
+     * (main 2.85x, 3x tele 5.85x, 6x periscope 16x). Caps are only offered when the corresponding
+     * lens can focus at the current subject distance.
+     */
+    private static double bestFocusableDigitalMax(double base, double wantedAbs, double maxAbs, FocusGuard.Snapshot focus) {
+        double best = -1;
+        double[] caps = {2.85, 5.85, 16.0};
+        double[] limits = {5.0, 10.0, 1.0};
+        for (int i = 0; i < caps.length; i++) {
+            double cap = Math.min(caps[i], maxAbs);
+            if (cap <= base + 0.08) continue;
+            if (focus.subjectDiopters > limits[i]) continue;
+            if (cap < wantedAbs * 0.35) continue;
+            if (cap > best) best = cap;
+        }
+        return best;
     }
 
     private static double nearestValidOfficialZoom(double base, double wanted) {
