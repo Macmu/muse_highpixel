@@ -635,6 +635,16 @@ final class AiCompositionCloud {
         double[] zooms = officialZooms();
         double best = -1, bestDist = Double.MAX_VALUE;
         double wantedClamped = Math.max(wantedAbs, 0.05);
+        // Native tele preference: the cloud reliably asks for 1.5x-2.2x crops from 1x and
+        // 1.5x-2.2x from 3x. Nearest-distance snapping would always land on the 1.52/2.0/3.7
+        // digital steps instead of the native 3x / 6x lenses, so route those requests to the
+        // physical tele whenever it can focus at this subject distance.
+        if (wantedClamped >= 1.65 && wantedClamped < 2.6 && FocusGuard.lensCanFocus(3.0, focus)) {
+            return 3.0;
+        }
+        if (wantedClamped >= 4.5 && wantedClamped <= 7.5 && FocusGuard.lensCanFocus(6.0, focus)) {
+            return 6.0;
+        }
         for (double lens : zooms) {
             if (lens <= base + 0.08) continue;
             if (lens > maxAbs + 0.001) continue;
