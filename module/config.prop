@@ -1,6 +1,6 @@
 # enable=1 启用增强，0 关闭
 # ISO 门限上限，范围 2000-6400，越大越容易触发 25MP
-# zoom_mode=official 跟随官方优化焦段，native 优先 3x/6x 原生镜头
+# zoom_mode=native 按原生镜头分档，official 按整条官方焦段阶梯最近匹配
 enable=1
 iso_gate=4800
-zoom_mode=official
+zoom_mode=native

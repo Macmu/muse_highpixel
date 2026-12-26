@@ -629,34 +629,28 @@ final class AiCompositionCloud {
      * Returns -1 only when the currently active lens itself cannot focus the subject.
      */
     private static double chooseTargetAbs(double base, double wantedAbs, FocusGuard.Snapshot focus) {
-        if (focus == null || !focus.valid) return nearestValidOfficialZoom(base, wantedAbs);
+        boolean nativePriority = nativeZoomPriority();
+        if (focus == null || !focus.valid) {
+            if (nativePriority) {
+                double maxAbs = wantedAbs < base * MIN_ZOOM - 0.001 ? 10.0 : 16.0;
+                return chooseNativeTierAbs(base, Math.min(wantedAbs, maxAbs), null, maxAbs);
+            }
+            return nearestValidOfficialZoom(base, wantedAbs);
+        }
         if (focus.tooClose) return -1;
         double maxAbs = wantedAbs < base * MIN_ZOOM - 0.001 ? 10.0 : 16.0;
         wantedAbs = Math.min(wantedAbs, maxAbs);
+        if (nativePriority) return chooseNativeTierAbs(base, wantedAbs, focus, maxAbs);
+
         double[] zooms = officialZooms();
         double best = -1, bestDist = Double.MAX_VALUE;
         double wantedClamped = Math.max(wantedAbs, 0.05);
-        boolean nativePriority = nativeZoomPriority();
-        // Native tele preference (only in native mode): the cloud reliably asks for 1.5x-2.2x
-        // crops from 1x and 1.5x-2.2x from 3x. Nearest-distance snapping would always land on
-        // the 1.52/2.0/3.7 digital steps instead of the native 3x / 6x lenses, so route those
-        // requests to the physical tele whenever it can focus at this subject distance.
-        if (nativePriority) {
-            if (wantedClamped >= 1.65 && wantedClamped < 2.6 && FocusGuard.lensCanFocus(3.0, focus)) {
-                return 3.0;
-            }
-            if (wantedClamped >= 4.5 && wantedClamped <= 7.5 && FocusGuard.lensCanFocus(6.0, focus)) {
-                return 6.0;
-            }
-        }
         for (double lens : zooms) {
             if (lens <= base + 0.08) continue;
             if (lens > maxAbs + 0.001) continue;
             if (!FocusGuard.lensCanFocus(lens, focus)) continue;
             // Do not leap far past what the cloud asked for just because nearby official steps are
             // blocked (e.g. UW 0.6 at 10 cm should stay on UW instead of jumping to 3x tele).
-            // The 3x tele is an exception once the cloud asks for at least 1.35x absolute: staying
-            // on a main-sensor digital crop there is what made 3x recommendations feel rare.
             boolean allow3x = lens >= 2.95 && lens <= 3.05 && wantedClamped >= 1.35;
             if (!allow3x && (lens < wantedClamped * 0.35 || lens > wantedClamped * 2.0)) continue;
             double dist = Math.abs(Math.log(lens / wantedClamped));
@@ -686,6 +680,65 @@ final class AiCompositionCloud {
         return base;
     }
 
+    private static final double[] TUNED_MAIN_ZOOMS = {1.0, 1.22, 1.52, 2.0};
+    private static final double[] TUNED_3X_ZOOMS = {3.0, 3.7};
+    private static final double[] TUNED_6X_ZOOMS = {6.0, 10.0, 13.43};
+
+    /**
+     * Native mode: choose the physical lens by the requested absolute zoom (<3x -> 1x main,
+     * 3x-6x -> 3x tele, >=6x -> 6x periscope), then pick the closest officially tuned step of
+     * that lens instead of jumping across lenses to a nearer global step (e.g. 2x stays on the
+     * 1x main sensor 2.0x step, never the 3x tele). If the chosen lens cannot focus at the
+     * current subject distance, fall back to the highest focusable digital end-stop below it.
+     */
+    private static double chooseNativeTierAbs(double base, double wantedAbs, FocusGuard.Snapshot focus, double maxAbs) {
+        double wanted = Math.max(wantedAbs, 0.05);
+        if (wanted < 1.0) return nearestValidOfficialZoom(base, wanted);
+        double desiredLens;
+        double[] tuned;
+        double lensCap;
+        if (wanted < 3.0) {
+            desiredLens = 1.0;
+            tuned = TUNED_MAIN_ZOOMS;
+            lensCap = 2.85;
+        } else if (wanted < 6.0) {
+            desiredLens = 3.0;
+            tuned = TUNED_3X_ZOOMS;
+            lensCap = 5.85;
+        } else {
+            desiredLens = 6.0;
+            tuned = TUNED_6X_ZOOMS;
+            lensCap = 16.0;
+        }
+        boolean canUseLens = focus == null || FocusGuard.lensCanFocus(desiredLens, focus);
+        if (canUseLens) {
+            double best = -1, bestDist = Double.MAX_VALUE;
+            for (double lens : tuned) {
+                if (lens > maxAbs + 0.001) continue;
+                if (focus != null && !FocusGuard.lensCanFocus(lens, focus)) continue;
+                if (lens <= base + 0.08) continue;
+                double dist = Math.abs(Math.log(lens / wanted));
+                if (dist < bestDist) { bestDist = dist; best = lens; }
+            }
+            if (best > 0) return best;
+            // Already at or above the last tuned step of this lens (e.g. base 2.0, request 2.4):
+            // zoom inside the same lens instead of crossing into another physical lens.
+            double inLens = Math.min(wanted, Math.min(lensCap, maxAbs));
+            if (inLens > base * 1.02) return inLens;
+            return base;
+        }
+        if (focus != null) {
+            double cap = bestFocusableDigitalMax(base, wanted, maxAbs, focus);
+            if (cap > base * 1.02) return cap;
+            double activeCap = FocusGuard.currentLensDigitalMax((float) base, focus);
+            if (activeCap > base * 1.02) {
+                double target = Math.min(wanted, activeCap);
+                if (target >= base * MIN_ZOOM) return target;
+            }
+        }
+        return base;
+    }
+
     /**
      * Highest bounded digital zoom that can still focus with at least one physical lens segment
      * (main 2.85x, 3x tele 5.85x, 6x periscope 16x). Caps are only offered when the corresponding
@@ -709,16 +762,16 @@ final class AiCompositionCloud {
     private static final String ZOOM_MODE_OFFICIAL = "official";
     private static final String ZOOM_MODE_NATIVE = "native";
 
-    /** Zoom policy selected from the KernelSU WebUI; defaults to official nearest-step snapping. */
+    /** Zoom policy selected from the KernelSU WebUI; defaults to physical-lens tier mapping. */
     private static String zoomMode() {
         try {
             Class<?> sp = Class.forName("android.os.SystemProperties");
             Object value = sp.getMethod("get", String.class, String.class)
-                .invoke(null, ZOOM_MODE_PROP, ZOOM_MODE_OFFICIAL);
+                .invoke(null, ZOOM_MODE_PROP, ZOOM_MODE_NATIVE);
             String mode = value == null ? ZOOM_MODE_OFFICIAL : String.valueOf(value).trim();
-            return ZOOM_MODE_NATIVE.equalsIgnoreCase(mode) ? ZOOM_MODE_NATIVE : ZOOM_MODE_OFFICIAL;
+            return ZOOM_MODE_OFFICIAL.equalsIgnoreCase(mode) ? ZOOM_MODE_OFFICIAL : ZOOM_MODE_NATIVE;
         } catch (Throwable ignored) {
-            return ZOOM_MODE_OFFICIAL;
+            return ZOOM_MODE_NATIVE;
         }
     }
 

@@ -3,6 +3,8 @@
 # reading the stock /odm config. Re-register the two config bind targets as
 # NoMount rules after NoMount has loaded its LKM.
 MODDIR=${0%/*}
+MODE=$(grep '^zoom_mode=' "$MODDIR/config.prop" 2>/dev/null | cut -d= -f2)
+case "$MODE" in official|native) setprop persist.sys.muse_highpixel.zoom_mode "$MODE" 2>/dev/null ;; esac
 NM=/data/adb/modules/nomount/bin/nm
 [ -x "$NM" ] || exit 0
 
