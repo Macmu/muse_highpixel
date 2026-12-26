@@ -680,7 +680,7 @@ final class AiCompositionCloud {
         return base;
     }
 
-    private static final double[] TUNED_MAIN_ZOOMS = {1.0, 1.22, 1.52, 2.0};
+    private static final double[] TUNED_MAIN_ZOOMS = {1.0, 1.22, 1.52};
     private static final double[] TUNED_3X_ZOOMS = {3.0, 3.7};
     private static final double[] TUNED_6X_ZOOMS = {6.0, 10.0, 13.43};
 
@@ -712,6 +712,14 @@ final class AiCompositionCloud {
         }
         boolean canUseLens = focus == null || FocusGuard.lensCanFocus(desiredLens, focus);
         if (canUseLens) {
+            // Between the last tuned step of this lens and the next physical lens (e.g. 1.8x–2.8x
+            // on the 1x main lens, 4x–5.8x on the 3x tele, 14x+ on the 6x periscope), stay on
+            // this lens and use its own digital zoom so the framing follows the cloud request.
+            if (wanted > tuned[tuned.length - 1] + 0.001) {
+                double inLens = Math.min(wanted, Math.min(lensCap, maxAbs));
+                if (inLens > base * 1.02) return inLens;
+                return base;
+            }
             double best = -1, bestDist = Double.MAX_VALUE;
             for (double lens : tuned) {
                 if (lens > maxAbs + 0.001) continue;
@@ -721,8 +729,6 @@ final class AiCompositionCloud {
                 if (dist < bestDist) { bestDist = dist; best = lens; }
             }
             if (best > 0) return best;
-            // Already at or above the last tuned step of this lens (e.g. base 2.0, request 2.4):
-            // zoom inside the same lens instead of crossing into another physical lens.
             double inLens = Math.min(wanted, Math.min(lensCap, maxAbs));
             if (inLens > base * 1.02) return inLens;
             return base;
