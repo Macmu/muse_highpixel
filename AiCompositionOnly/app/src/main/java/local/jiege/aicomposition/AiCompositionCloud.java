@@ -231,7 +231,8 @@ final class AiCompositionCloud {
                         lastTargetAbs = (float) (base * rel);
                         boolean focusAffected = keptBase || Math.abs(targetAbs - baselineAbs) > 0.02;
                         if (Math.abs(rel - box.zoom) > 0.02 || Math.abs(targetAbs - wantedAbs) > 0.02) {
-                            XposedBridge.log(TAG + "lens snap base=" + base + " cloudZoom=" + box.zoom
+                            XposedBridge.log(TAG + "lens snap mode=" + zoomMode()
+                                + " base=" + base + " cloudZoom=" + box.zoom
                                 + " wantedAbs=" + wantedAbs + " -> " + targetAbs + " rel=" + rel
                                 + " keptBase=" + keptBase + " focusAffected=" + focusAffected
                                 + " focus=[" + focus + "]");
@@ -635,15 +636,18 @@ final class AiCompositionCloud {
         double[] zooms = officialZooms();
         double best = -1, bestDist = Double.MAX_VALUE;
         double wantedClamped = Math.max(wantedAbs, 0.05);
-        // Native tele preference: the cloud reliably asks for 1.5x-2.2x crops from 1x and
-        // 1.5x-2.2x from 3x. Nearest-distance snapping would always land on the 1.52/2.0/3.7
-        // digital steps instead of the native 3x / 6x lenses, so route those requests to the
-        // physical tele whenever it can focus at this subject distance.
-        if (wantedClamped >= 1.65 && wantedClamped < 2.6 && FocusGuard.lensCanFocus(3.0, focus)) {
-            return 3.0;
-        }
-        if (wantedClamped >= 4.5 && wantedClamped <= 7.5 && FocusGuard.lensCanFocus(6.0, focus)) {
-            return 6.0;
+        boolean nativePriority = nativeZoomPriority();
+        // Native tele preference (only in native mode): the cloud reliably asks for 1.5x-2.2x
+        // crops from 1x and 1.5x-2.2x from 3x. Nearest-distance snapping would always land on
+        // the 1.52/2.0/3.7 digital steps instead of the native 3x / 6x lenses, so route those
+        // requests to the physical tele whenever it can focus at this subject distance.
+        if (nativePriority) {
+            if (wantedClamped >= 1.65 && wantedClamped < 2.6 && FocusGuard.lensCanFocus(3.0, focus)) {
+                return 3.0;
+            }
+            if (wantedClamped >= 4.5 && wantedClamped <= 7.5 && FocusGuard.lensCanFocus(6.0, focus)) {
+                return 6.0;
+            }
         }
         for (double lens : zooms) {
             if (lens <= base + 0.08) continue;
@@ -699,6 +703,27 @@ final class AiCompositionCloud {
             if (cap > best) best = cap;
         }
         return best;
+    }
+
+    private static final String ZOOM_MODE_PROP = "persist.sys.muse_highpixel.zoom_mode";
+    private static final String ZOOM_MODE_OFFICIAL = "official";
+    private static final String ZOOM_MODE_NATIVE = "native";
+
+    /** Zoom policy selected from the KernelSU WebUI; defaults to official nearest-step snapping. */
+    private static String zoomMode() {
+        try {
+            Class<?> sp = Class.forName("android.os.SystemProperties");
+            Object value = sp.getMethod("get", String.class, String.class)
+                .invoke(null, ZOOM_MODE_PROP, ZOOM_MODE_OFFICIAL);
+            String mode = value == null ? ZOOM_MODE_OFFICIAL : String.valueOf(value).trim();
+            return ZOOM_MODE_NATIVE.equalsIgnoreCase(mode) ? ZOOM_MODE_NATIVE : ZOOM_MODE_OFFICIAL;
+        } catch (Throwable ignored) {
+            return ZOOM_MODE_OFFICIAL;
+        }
+    }
+
+    private static boolean nativeZoomPriority() {
+        return ZOOM_MODE_NATIVE.equals(zoomMode());
     }
 
     private static double nearestValidOfficialZoom(double base, double wanted) {

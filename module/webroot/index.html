@@ -82,6 +82,7 @@ pre{background:#0c0e13;border:1px solid var(--line);border-radius:12px;padding:1
   <div class="row"><span>模块注入</span><b id="stInject"><i class="dot off"></i>检测中</b></div>
   <div class="row"><span>相机进程</span><b id="stProc">—</b></div>
   <div class="row"><span>当前门限</span><b id="stGate">—</b></div>
+  <div class="row"><span>焦段策略</span><b id="stZoom">—</b></div>
 </div>
 
 <div class="card">
@@ -108,6 +109,18 @@ pre{background:#0c0e13;border:1px solid var(--line);border-radius:12px;padding:1
 
   <p class="hint">ISO 低于该值时，普通拍照才允许走 25MP 超清链路。<b>门限越高，暗光下越容易出 25MP，噪点也越多。</b>只影响后置普通拍照，夜景、人像、前置不在该链路。</p>
 
+</div>
+
+<div class="card">
+  <h2>灵感构图焦段</h2>
+  <div class="chips" id="zoomChips">
+    <div class="chip" data-mode="official">优先官方</div>
+    <div class="chip" data-mode="native">优先原生</div>
+  </div>
+  <p class="hint" id="zoomHint"></p>
+</div>
+
+<div class="card">
   <button class="btn" id="save">保存设置</button>
   <button class="btn ghost" id="restart">重启相机使设置生效</button>
 </div>
@@ -118,14 +131,14 @@ pre{background:#0c0e13;border:1px solid var(--line);border-radius:12px;padding:1
   <button class="btn ghost" id="refreshLog" style="margin-top:10px">刷新日志</button>
 </div>
 
-<div class="foot">修改后需重开相机生效 · 卸载请删除 /data/adb/modules/muse_highpixel</div>
+<div class="foot">ISO 与开关需重开相机生效 · 焦段策略下次构图生效 · 卸载请删除 /data/adb/modules/muse_highpixel</div>
 
 <div class="toast" id="toast"></div>
 
 <script>
 const MOD = '/data/adb/modules/muse_highpixel';
 const PKG = 'com.oplus.camera';
-let state = { enable: 1, iso: 6400 };
+let state = { enable: 1, iso: 6400, zoomMode: 'official' };
 
 function toast(msg){
   const t = document.getElementById('toast');
@@ -157,13 +170,20 @@ function render(){
   setPct();
   document.getElementById('isoVal').textContent = state.iso;
   document.getElementById('stGate').textContent = state.enable ? state.iso + ' ISO' : '已关闭';
-  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('active', parseInt(c.dataset.iso) === state.iso));
+  document.getElementById('stZoom').textContent = state.zoomMode === 'native' ? '优先原生' : '优先官方';
+  document.querySelectorAll('.chip[data-iso]').forEach(c=>c.classList.toggle('active', parseInt(c.dataset.iso) === state.iso));
+  document.querySelectorAll('#zoomChips .chip').forEach(c=>c.classList.toggle('active', c.dataset.mode === state.zoomMode));
+  document.getElementById('zoomHint').innerHTML = state.zoomMode === 'native'
+    ? '<b>优先原生：</b>云端请求 1.65x–2.6x 尽量落 3x、4.5x–7.5x 尽量落 6x，画质更实，但主体可能比云端建议更近。'
+    : '<b>优先官方：</b>按官方优化焦段阶梯取最接近一档，构图更贴近云端建议；仍保留最近对焦保护。';
 }
 
 function loadConfig(){
   const txt = sh('cat ' + MOD + '/config.prop');
   const en = /enable\s*=\s*(\d)/.exec(txt);
   const iso = /iso_gate\s*=\s*(\d+)/.exec(txt);
+  const zm = /zoom_mode\s*=\s*(official|native)/.exec(txt);
+  state.zoomMode = zm ? zm[1] : 'official';
   state.enable = en ? (en[1] === '1' ? 1 : 0) : 1;
   state.iso = iso ? parseInt(iso[1]) : 6400;
   if(state.iso < 2000) state.iso = 2000;
@@ -194,10 +214,11 @@ function loadLog(){
 function save(){
   const iso = parseInt(document.getElementById('iso').value);
   const en = document.getElementById('enable').checked ? 1 : 0;
-  const out = sh('sh ' + MOD + '/bin/setconfig.sh ' + iso + ' ' + en);
-  if(out.indexOf('iso_gate=' + iso) >= 0){
+  const mode = state.zoomMode;
+  const out = sh('sh ' + MOD + '/bin/setconfig.sh ' + iso + ' ' + en + ' ' + mode);
+  if(out.indexOf('iso_gate=' + iso) >= 0 && out.indexOf('zoom_mode=' + mode) >= 0){
     state.iso = iso; state.enable = en; render(); loadStatus();
-    toast(en ? '已保存 ' + iso + '，重开相机生效' : '已保存，增强关闭');
+    toast(en ? '已保存，焦段策略下次构图生效' : '已保存，增强关闭');
   }else{
     toast('保存失败：' + (out || '无返回').slice(0, 60));
   }
@@ -207,16 +228,23 @@ document.getElementById('iso').addEventListener('input', e=>{
   state.iso = parseInt(e.target.value);
   document.getElementById('isoVal').textContent = state.iso;
   setPct();
-  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('active', parseInt(c.dataset.iso) === state.iso));
+  document.querySelectorAll('.chip[data-iso]').forEach(c=>c.classList.toggle('active', parseInt(c.dataset.iso) === state.iso));
 });
 
-document.querySelectorAll('.chip').forEach(c=>{
+document.querySelectorAll('.chip[data-iso]').forEach(c=>{
   c.addEventListener('click', ()=>{
     state.iso = parseInt(c.dataset.iso);
     document.getElementById('iso').value = String(state.iso);
     document.getElementById('isoVal').textContent = state.iso;
     setPct();
-    document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('active', x === c));
+    document.querySelectorAll('.chip[data-iso]').forEach(x=>x.classList.toggle('active', x === c));
+  });
+});
+
+document.querySelectorAll('#zoomChips .chip').forEach(c=>{
+  c.addEventListener('click', ()=>{
+    state.zoomMode = c.dataset.mode;
+    render();
   });
 });
 
