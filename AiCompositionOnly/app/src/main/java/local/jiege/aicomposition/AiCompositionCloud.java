@@ -680,7 +680,7 @@ final class AiCompositionCloud {
         return base;
     }
 
-    private static final double[] TUNED_MAIN_ZOOMS = {1.0, 1.22, 1.52};
+    private static final double[] TUNED_MAIN_ZOOMS = {1.0, 1.22, 1.52, 2.0};
     private static final double[] TUNED_3X_ZOOMS = {3.0, 3.7};
     private static final double[] TUNED_6X_ZOOMS = {6.0, 10.0, 13.43};
 

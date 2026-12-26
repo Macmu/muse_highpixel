@@ -174,7 +174,7 @@ function render(){
   document.querySelectorAll('.chip[data-iso]').forEach(c=>c.classList.toggle('active', parseInt(c.dataset.iso) === state.iso));
   document.querySelectorAll('#zoomChips .chip').forEach(c=>c.classList.toggle('active', c.dataset.mode === state.zoomMode));
   document.getElementById('zoomHint').innerHTML = state.zoomMode === 'native'
-    ? '<b>优先原生：</b>3x 以下由 1x 主摄放大（官方调优档 1x/23mm、1.22x/28mm、1.52x/35mm，更高按主摄数码放大），3x–6x 由 3x 长焦放大（3x/70mm、3.7x/85mm），6x 以上由 6x 潜望放大（6x/135mm、10x/224mm、13.43x/300mm）；镜头无法对焦时自动降档保护。'
+    ? '<b>优先原生：</b>3x 以下由 1x 主摄放大（官方调优档 1x/23mm、1.22x/28mm、1.52x/35mm、2x/47mm，更高按主摄数码放大），3x–6x 由 3x 长焦放大（3x/70mm、3.7x/85mm），6x 以上由 6x 潜望放大（6x/135mm、10x/224mm、13.43x/300mm）；镜头无法对焦时自动降档保护。'
     : '<b>优先官方：</b>按整条官方优化焦段阶梯取最接近一档，构图更贴近云端建议；仍保留最近对焦保护。';
 }
 
