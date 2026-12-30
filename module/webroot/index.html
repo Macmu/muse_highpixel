@@ -228,7 +228,7 @@ function loadDiag(){
   if(!txt.trim()){ document.getElementById('aiLog').textContent = '暂无灵感构图日志'; return; }
   const snaps = [...txt.matchAll(/lens snap mode=(\w+) base=([\d.]+).*?wantedAbs=[\d.]+ -> ([\d.]+) rel=([\d.]+)/g)];
   const applies = [...txt.matchAll(/lens apply check target=([\d.]+) zoom=([\d.]+)/g)];
-  const focuses = [...txt.matchAll(/focus lens=(\w+) d=([\d.]+)D\(([\d.]+)cm\)[^\n]*?limit=([\d.]+)D zoom=([\d.]+) close=(\w+) pid=([^\s\]]+)/g)];
+  const focuses = [...txt.matchAll(/focus lens=(\w+) d=([\d.]+)D\(([\d.]+)cm\)[^\n]*?pid=([^\s\]]+)[^\n]*?limit=([\d.]+)D zoom=([\d.]+) close=(\w+)/g)];
   const last = a => a.length ? a[a.length - 1] : null;
   const sn = last(snaps), ap = last(applies), fo = last(focuses);
   if(sn){
@@ -239,13 +239,13 @@ function loadDiag(){
     set('dgTarget', ap[1] + '×');
     set('dgZoom', ap[2] + '×');
   } else if(fo){
-    set('dgZoom', fo[5] + '×');
+    set('dgZoom', fo[6] + '×');
   }
   if(fo){
-    const closeCm = fo[4] > 0.05 ? Math.round(100 / fo[4]) + 'cm' : '—';
-    set('dgLens', fo[1] + ' · pid ' + fo[7] + ' · 限距 ' + fo[4] + 'D（约 ' + closeCm + '）');
+    const closeCm = fo[5] > 0.05 ? Math.round(100 / fo[5]) + 'cm' : '—';
+    set('dgLens', fo[1] + ' · pid ' + fo[4] + ' · 限距 ' + fo[5] + 'D（约 ' + closeCm + '）');
     set('dgDist', fo[3] + 'cm（' + fo[2] + 'D）');
-    set('dgFocus', fo[6] === 'true' ? '触发近距离保护' : '正常');
+    set('dgFocus', fo[7] === 'true' ? '触发近距离保护' : '正常');
   }
   const clean = txt.split('\n').slice(-10).map(l => l.replace(/^.*?\[AiComposition\]\s*/, '')).join('\n');
   document.getElementById('aiLog').textContent = clean || '暂无';
