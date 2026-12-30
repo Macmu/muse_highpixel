@@ -5,13 +5,13 @@
 1. **高像素触发增强**：Zygisk 向 `com.oplus.camera` 注入 `libmuse_photo_v2.so` 与 `libmuse_trigger139.so`，提高普通拍照自动触发 25MP 超清链路的几率，WebUI 可调 ISO 门限。
 2. **AI 灵感构图**：模块内置 `AiCompositionOnly` LSPosed 模块 APK，位于 `system/app/AiCompositionOnly/`，开机由系统应用挂载生效；LSPosed 作用域仅勾选相机 `com.oplus.camera`。
 
-当前模块版本 **v2.16**，内置 **AiCompositionOnly 1.13.20**。适配基准：OPPO Find X8 Ultra（PKU110），Android 17，相机 `com.oplus.camera` 7.006.430。
+当前模块版本 **v2.17**，内置 **AiCompositionOnly 1.13.20**。适配基准：OPPO Find X8 Ultra（PKU110），Android 17，相机 `com.oplus.camera` 7.006.430。
 
 ## 安装
 
 在 KernelSU 管理器刷入 zip，然后执行一次软重启（`ksud soft-reboot`）使模块与 Zygisk/LSPosed 生效。
 
-首次从零安装时，需要在 LSPosed 管理器启用「AI 灵感构图」，作用域勾选相机；若之前已经启用过同包名模块，配置会沿用。
+首次从零安装时，需要在 LSPosed 管理器启用「AI 灵感构图」，作用域勾选相机；若之前已经启用过同包名模块，配置会沿用。模块升级时 `customize.sh` 会自动保留已有的 WebUI 设置。
 
 ## WebUI
 
