@@ -287,11 +287,15 @@ final class FocusGuard {
      * physical camera when the zoom is right at the base point (e.g. macro UW at a 1x-looking UI).
      */
     static float resolveMinDiopters(String physicalId, float zoom) {
+        float byZoom = minDioptersForZoom(zoom);
         if (physicalId != null) {
             Float fromHal = lookupHalMinFocus(physicalId);
-            if (fromHal != null && fromHal > 0.05f) return fromHal;
+            // HAL can keep reporting the main sensor (id 2, 5D) while the UI is actually on 3x
+            // (10D), which made 14-20 cm subjects look "too close" on the tele lens. Take the
+            // more capable limit of the zoom tier and the reported physical camera.
+            if (fromHal != null && fromHal > 0.05f) return Math.max(byZoom, fromHal);
         }
-        return minDioptersForZoom(zoom);
+        return byZoom;
     }
 
     private static Float lookupHalMinFocus(String id) {
