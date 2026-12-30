@@ -126,6 +126,18 @@ pre{background:#0c0e13;border:1px solid var(--line);border-radius:12px;padding:1
 </div>
 
 <div class="card">
+  <h2>灵感构图诊断</h2>
+  <div class="row"><span>焦段策略</span><b id="dgMode">—</b></div>
+  <div class="row"><span>最近目标焦段</span><b id="dgTarget">—</b></div>
+  <div class="row"><span>实际焦段</span><b id="dgZoom">—</b></div>
+  <div class="row"><span>镜头判定</span><b id="dgLens">—</b></div>
+  <div class="row"><span>物距</span><b id="dgDist">—</b></div>
+  <div class="row"><span>对焦保护</span><b id="dgFocus">—</b></div>
+  <pre id="aiLog" style="margin-top:10px">加载中…</pre>
+  <button class="btn ghost" id="refreshDiag" style="margin-top:10px">刷新诊断</button>
+</div>
+
+<div class="card">
   <h2>生效日志</h2>
   <pre id="log">加载中…</pre>
   <button class="btn ghost" id="refreshLog" style="margin-top:10px">刷新日志</button>
@@ -171,6 +183,8 @@ function render(){
   document.getElementById('isoVal').textContent = state.iso;
   document.getElementById('stGate').textContent = state.enable ? state.iso + ' ISO' : '已关闭';
   document.getElementById('stZoom').textContent = state.zoomMode === 'native' ? '优先原生' : '优先官方';
+  const dgMode = document.getElementById('dgMode');
+  if(dgMode) dgMode.textContent = state.zoomMode === 'native' ? '优先原生' : '优先官方';
   document.querySelectorAll('.chip[data-iso]').forEach(c=>c.classList.toggle('active', parseInt(c.dataset.iso) === state.iso));
   document.querySelectorAll('#zoomChips .chip').forEach(c=>c.classList.toggle('active', c.dataset.mode === state.zoomMode));
   document.getElementById('zoomHint').innerHTML = state.zoomMode === 'native'
@@ -203,6 +217,38 @@ function loadStatus(){
   procEl.textContent = '运行中 · ' + pid;
   const n = parseInt((sh('grep -c muse /proc/' + pid + '/maps') || '0').trim()) || 0;
   injEl.innerHTML = n > 0 ? '<i class="dot on"></i>已注入' : '<i class="dot bad"></i>未注入';
+}
+
+function loadDiag(){
+  const set = (id, v)=>{ document.getElementById(id).textContent = v || '—'; };
+  set('dgMode', state.zoomMode === 'native' ? '优先原生' : '优先官方');
+  const file = (sh("ls -t /data/adb/lspd/log/verbose_*.log 2>/dev/null | head -1") || '').trim();
+  if(!file){ set('dgTarget','无日志'); document.getElementById('aiLog').textContent = '未找到 LSPosed 日志'; return; }
+  const txt = sh("grep -E 'AiComposition.*(round start|lens snap|suggestion delivered|lens apply check|focus lens=)' '" + file + "' | tail -n 120");
+  if(!txt.trim()){ document.getElementById('aiLog').textContent = '暂无灵感构图日志'; return; }
+  const snaps = [...txt.matchAll(/lens snap mode=(\w+) base=([\d.]+).*?wantedAbs=[\d.]+ -> ([\d.]+) rel=([\d.]+)/g)];
+  const applies = [...txt.matchAll(/lens apply check target=([\d.]+) zoom=([\d.]+)/g)];
+  const focuses = [...txt.matchAll(/focus lens=(\w+) d=([\d.]+)D\(([\d.]+)cm\)[^\n]*?limit=([\d.]+)D zoom=([\d.]+) close=(\w+) pid=([^\s\]]+)/g)];
+  const last = a => a.length ? a[a.length - 1] : null;
+  const sn = last(snaps), ap = last(applies), fo = last(focuses);
+  if(sn){
+    set('dgMode', sn[1] === 'native' ? '优先原生' : '优先官方');
+    set('dgTarget', sn[3] + '×（基准 ' + sn[2] + '×，云端倍数 ' + sn[4] + '×）');
+  }
+  if(ap){
+    set('dgTarget', ap[1] + '×');
+    set('dgZoom', ap[2] + '×');
+  } else if(fo){
+    set('dgZoom', fo[5] + '×');
+  }
+  if(fo){
+    const closeCm = fo[4] > 0.05 ? Math.round(100 / fo[4]) + 'cm' : '—';
+    set('dgLens', fo[1] + ' · pid ' + fo[7] + ' · 限距 ' + fo[4] + 'D（约 ' + closeCm + '）');
+    set('dgDist', fo[3] + 'cm（' + fo[2] + 'D）');
+    set('dgFocus', fo[6] === 'true' ? '触发近距离保护' : '正常');
+  }
+  const clean = txt.split('\n').slice(-10).map(l => l.replace(/^.*?\[AiComposition\]\s*/, '')).join('\n');
+  document.getElementById('aiLog').textContent = clean || '暂无';
 }
 
 function loadLog(){
@@ -260,10 +306,12 @@ document.getElementById('restart').addEventListener('click', ()=>{
   setTimeout(loadStatus, 900);
 });
 document.getElementById('refreshLog').addEventListener('click', loadLog);
+document.getElementById('refreshDiag').addEventListener('click', loadDiag);
 
 loadConfig();
 loadStatus();
 loadLog();
+loadDiag();
 setInterval(loadStatus, 5000);
 </script>
 </body>

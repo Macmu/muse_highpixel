@@ -198,7 +198,13 @@ final class FocusGuard {
 
         synchronized (lock) {
             if (valid) {
-                if (Math.abs(limit - lastLimit) > 0.5f) {
+                boolean lensChanged = Math.abs(limit - lastLimit) > 0.5f
+                    || (pid != null && lastPid != null && !pid.equals(lastPid));
+                boolean bigFocusJump = Float.isFinite(lastD) && lastD > 0.02f
+                    && (d > lastD * 2.0f || d < lastD * 0.5f);
+                if (lensChanged || bigFocusJump) {
+                    // Re-evaluate immediately when the lens or subject distance changes abruptly
+                    // (e.g. 14 cm -> 80 cm) instead of keeping the old close state for 700 ms.
                     closeArmed = false;
                     lastCloseTime = 0;
                 }
