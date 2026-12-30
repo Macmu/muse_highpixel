@@ -225,7 +225,6 @@ public final class AiComposition {
         final float zoomNow = currentZoom();
         final FocusGuard.Snapshot focusNow = FocusGuard.snapshot(zoomNow);
         final float targetAbs = AiCompositionCloud.lastTargetAbs;
-        boolean stayingOnCurrentLens = targetAbs > 0.1f && targetAbs <= zoomNow + 0.08f;
         if (focusNow.valid && targetAbs > 0.1f && !FocusGuard.lensCanFocus(targetAbs, focusNow)) {
             XposedBridge.log(TAG + "focus guard before delivery: base=" + zoomNow + " target=" + targetAbs
                 + " tooClose=" + focusNow.tooClose + " focus=[" + focusNow + "]");

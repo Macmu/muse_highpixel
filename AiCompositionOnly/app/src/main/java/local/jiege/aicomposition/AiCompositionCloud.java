@@ -48,7 +48,20 @@ final class AiCompositionCloud {
     /** Long side of the frame sent to the cloud; aspect ratio is always preserved. */
     /** Absolute zoom of the latest crop handed to the camera (used by the tracker while it animates). */
     static volatile float lastTargetAbs = 0f;
-    private static final int MAX_CANVAS_SIDE = 1024;
+    private static final String CANVAS_PROP = "persist.sys.muse_highpixel.ai_canvas";
+    private static final int DEFAULT_MAX_CANVAS_SIDE = 1024;
+
+    private static int maxCanvasSide() {
+        try {
+            Class<?> sp = Class.forName("android.os.SystemProperties");
+            Object value = sp.getMethod("get", String.class, String.class)
+                .invoke(null, CANVAS_PROP, String.valueOf(DEFAULT_MAX_CANVAS_SIDE));
+            int side = Integer.parseInt(String.valueOf(value).trim());
+            return side == 768 || side == 1024 ? side : DEFAULT_MAX_CANVAS_SIDE;
+        } catch (Throwable ignored) {
+            return DEFAULT_MAX_CANVAS_SIDE;
+        }
+    }
     /**
      * Official camera zoom ladder on Find X8 Ultra (ColorOS config
      * com.oplus.available.sat.all.zoomvalues): physical 0.6/1/3/6 plus tuned 1.22(28mm),
@@ -435,7 +448,7 @@ final class AiCompositionCloud {
         // Keep the raw orientation and aspect ratio; the camera later maps srcCrop with its own
         // display rotation. Squashing a 1024x768 landscape frame into 768x1024 made the cloud center,
         // crop rect and anchor point all disagree.
-        double factor = Math.min(1.0, (double) MAX_CANVAS_SIDE / Math.max(rawW, rawH));
+        double factor = Math.min(1.0, (double) maxCanvasSide() / Math.max(rawW, rawH));
         int outW = Math.max(1, (int) Math.round(rawW * factor));
         int outH = Math.max(1, (int) Math.round(rawH * factor));
         if (buffer.getFormat() == 35) return scaleYuv(buffer, outW, outH);

@@ -5,6 +5,8 @@
 MODDIR=${0%/*}
 MODE=$(grep '^zoom_mode=' "$MODDIR/config.prop" 2>/dev/null | cut -d= -f2)
 case "$MODE" in official|native) setprop persist.sys.muse_highpixel.zoom_mode "$MODE" 2>/dev/null ;; esac
+CANVAS=$(grep '^ai_canvas=' "$MODDIR/config.prop" 2>/dev/null | cut -d= -f2)
+case "$CANVAS" in 768|1024) setprop persist.sys.muse_highpixel.ai_canvas "$CANVAS" 2>/dev/null ;; esac
 NM=/data/adb/modules/nomount/bin/nm
 [ -x "$NM" ] || exit 0
 
