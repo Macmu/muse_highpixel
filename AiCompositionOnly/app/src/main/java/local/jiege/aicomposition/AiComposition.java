@@ -250,9 +250,24 @@ public final class AiComposition {
             XposedHelpers.callMethod(listener, "onEvent", 1, json);
             XposedHelpers.callMethod(listener, "onEvent", 2, json);
             XposedBridge.log(TAG + "suggestion delivered " + json);
+            scheduleLensApplyCheck(gen, requestedZoomAbs);
         } catch (Throwable error) {
             XposedBridge.log(TAG + "callback failed: " + error);
             if (failCb != null) invokeFailureCallback(gen, failCb);
+        }
+    }
+
+    /** Confirm the camera actually reached the target zoom / physical lens after delivery. */
+    private static void scheduleLensApplyCheck(final int gen, final float targetAbs) {
+        if (timeoutHandler == null) return;
+        for (long delay : new long[]{900L, 2200L}) {
+            timeoutHandler.postDelayed(() -> {
+                if (gen != roundGen) return;
+                float z = currentZoom();
+                FocusGuard.Snapshot fs = FocusGuard.snapshot(z);
+                XposedBridge.log(TAG + "lens apply check target=" + Math.round(targetAbs * 100f) / 100f
+                    + " zoom=" + Math.round(z * 100f) / 100f + " focus=[" + fs + "]");
+            }, delay);
         }
     }
 

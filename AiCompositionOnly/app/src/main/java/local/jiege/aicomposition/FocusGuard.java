@@ -45,6 +45,8 @@ final class FocusGuard {
     private static float lastLogD = -99f;
     private static int lastLogAf = -99;
     private static boolean lastLogClose;
+    private static float lastLogZoom = -99f;
+    private static String lastLogPid;
     private static int lastCrIdentity = -1;
     private static long lastRecordTime;
 
@@ -215,19 +217,31 @@ final class FocusGuard {
             }
             boolean tooClose = valid && closeArmed && now - lastCloseTime <= 700;
             if (!tooClose && closeArmed && now - lastCloseTime > 700) closeArmed = false;
-            boolean changed = Math.abs(d - lastLogD) > 0.6f || afState != lastLogAf || tooClose != lastLogClose;
+            boolean pidChanged = pid == null ? lastLogPid != null : !pid.equals(lastLogPid);
+            boolean zoomChanged = Math.abs(zoom - lastLogZoom) > 0.05f;
+            boolean changed = Math.abs(d - lastLogD) > 0.6f || afState != lastLogAf
+                || tooClose != lastLogClose || pidChanged || zoomChanged;
             if ((changed && now - lastLogTime > 350) || now - lastLogTime > 4000) {
                 lastLogTime = now;
                 lastLogD = Float.isFinite(d) ? d : -99f;
                 lastLogAf = afState;
                 lastLogClose = tooClose;
-                XposedBridge.log(TAG + "focus d=" + round(d) + "D("
+                lastLogZoom = zoom;
+                lastLogPid = pid;
+                XposedBridge.log(TAG + "focus lens=" + lensLabel(limit) + " d=" + round(d) + "D("
                     + round(Float.isFinite(d) && d > 0.01f ? 100f / d : 0f) + "cm)"
                     + " af=" + afState + " mode=" + afMode + " pid=" + pid
                     + " limit=" + round(limit) + "D zoom=" + round(zoom)
                     + " close=" + tooClose + " sinceClose=" + (lastCloseTime > 0 ? now - lastCloseTime : -1) + "ms");
             }
         }
+    }
+
+    static String lensLabel(float effectiveLimit) {
+        if (effectiveLimit > 20f) return "UW";
+        if (effectiveLimit > 7f) return "3X";
+        if (effectiveLimit > 2f) return "MAIN";
+        return "6X";
     }
 
     private static boolean isCloseForLens(float d, int afState, int afMode, float limit) {

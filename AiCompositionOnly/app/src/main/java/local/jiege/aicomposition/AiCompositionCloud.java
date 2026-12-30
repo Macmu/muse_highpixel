@@ -77,6 +77,7 @@ final class AiCompositionCloud {
     private static Method requestMethod;
 
     private static boolean busy;
+    private static int activeToken;
     private static int currentToken;
 
     private AiCompositionCloud() {}
@@ -105,9 +106,11 @@ final class AiCompositionCloud {
 
     private static void finish(int token) {
         synchronized (gate) {
-            // Only one worker may exist at a time (busy is held until this worker exits), even
-            // when a reset advanced currentToken while it was waiting on the network.
-            busy = false;
+            // A newer request may have superseded this worker; only the current owner clears busy.
+            if (activeToken == token) {
+                busy = false;
+                activeToken = 0;
+            }
         }
     }
 
@@ -127,13 +130,19 @@ final class AiCompositionCloud {
     private static boolean suggestAsync(Context context, HardwareBuffer buffer, float baseZoom, boolean reanchor, Answer answer) {
         if (context == null || buffer == null || buffer.isClosed() || answer == null) return false;
         final int myToken;
+        final boolean superseded;
         synchronized (gate) {
-            if (busy) {
-                XposedBridge.log(TAG + "cloud skipped: previous request still active");
-                return false;
-            }
-            busy = true;
+            superseded = busy && activeToken != 0;
             myToken = ++currentToken;
+            activeToken = myToken;
+            busy = true;
+        }
+        if (superseded) {
+            // A new composition round must not wait up to REQUEST_TIMEOUT_MS for an old IPC call.
+            // Retire the old session; the old worker sees cancelled(token) and will not touch the
+            // new session or deliver a late answer.
+            XposedBridge.log(TAG + "superseding active cloud request");
+            resetSession();
         }
         final int rawW = buffer.getWidth(), rawH = buffer.getHeight();
         Bitmap master = scale(buffer);
@@ -251,7 +260,11 @@ final class AiCompositionCloud {
                         if (copy != null) {
                             try { copy.recycle(); } catch (Throwable ignored) {}
                         }
-                        if (isSessionFailure(error)) resetSession();
+                        if (cancelled(myToken)) {
+                            lastError = "cancelled";
+                        } else if (isSessionFailure(error)) {
+                            resetSession();
+                        }
                     }
                 }
                 if (cancelled(myToken)) {
