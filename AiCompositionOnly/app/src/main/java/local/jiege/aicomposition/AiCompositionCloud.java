@@ -200,8 +200,8 @@ final class AiCompositionCloud {
                         // digital crop (e.g. 2.5x/2.8x -> 3x, 3.2x -> 3x, 7.5x -> 6x), but never pick a
                         // lens whose closest focus distance is farther than the current subject.
                         FocusGuard.Snapshot focus = FocusGuard.snapshot(base);
-                        if (focus.valid && focus.tooClose) {
-                            XposedBridge.log(TAG + "focus guard: subject too close for current lens, aborting round (" + focus + ")");
+                        if (focus.valid && focus.tooClose && !FocusGuard.anyLensCanFocus(focus)) {
+                            XposedBridge.log(TAG + "focus guard: subject too close for every lens, aborting round (" + focus + ")");
                             tooCloseAbort = true;
                             lastError = "too_close";
                             break;
@@ -637,7 +637,7 @@ final class AiCompositionCloud {
             }
             return nearestValidOfficialZoom(base, wantedAbs);
         }
-        if (focus.tooClose) return -1;
+        if (focus.tooClose && !FocusGuard.anyLensCanFocus(focus)) return -1;
         double maxAbs = wantedAbs < base * MIN_ZOOM - 0.001 ? 10.0 : 16.0;
         wantedAbs = Math.min(wantedAbs, maxAbs);
         if (nativePriority) return chooseNativeTierAbs(base, wantedAbs, focus, maxAbs);
@@ -651,7 +651,8 @@ final class AiCompositionCloud {
             if (!FocusGuard.lensCanFocus(lens, focus)) continue;
             // Do not leap far past what the cloud asked for just because nearby official steps are
             // blocked (e.g. UW 0.6 at 10 cm should stay on UW instead of jumping to 3x tele).
-            boolean allow3x = lens >= 2.95 && lens <= 3.05 && wantedClamped >= 1.35;
+            boolean allow3x = lens >= 2.95 && lens <= 3.05
+                && (wantedClamped >= 1.35 || focus.tooClose);
             if (!allow3x && (lens < wantedClamped * 0.35 || lens > wantedClamped * 2.0)) continue;
             double dist = Math.abs(Math.log(lens / wantedClamped));
             if (dist < bestDist) { bestDist = dist; best = lens; }
@@ -734,6 +735,16 @@ final class AiCompositionCloud {
             return base;
         }
         if (focus != null) {
+            if (desiredLens <= 1.0) {
+                double alt = -1, altDist = Double.MAX_VALUE;
+                for (double lens : new double[]{3.0, 6.0}) {
+                    if (lens <= base + 0.08 || lens > maxAbs + 0.001) continue;
+                    if (!FocusGuard.lensCanFocus(lens, focus)) continue;
+                    double dist = Math.abs(Math.log(lens / wanted));
+                    if (dist < altDist) { altDist = dist; alt = lens; }
+                }
+                if (alt > 0) return alt;
+            }
             double cap = bestFocusableDigitalMax(base, wanted, maxAbs, focus);
             if (cap > base * 1.02) return cap;
             double activeCap = FocusGuard.currentLensDigitalMax((float) base, focus);

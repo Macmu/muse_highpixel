@@ -344,6 +344,12 @@ final class FocusGuard {
         }
     }
 
+    /** Whether any physical lens (closest is the ultra-wide at ~4 cm) can focus this subject. */
+    static boolean anyLensCanFocus(Snapshot snap) {
+        if (snap == null || !snap.valid) return true;
+        return snap.subjectDiopters <= UW_MIN_D;
+    }
+
     /** Whether a physical lens serving absolute zoom {@code absZoom} can focus at this subject distance. */
     static boolean lensCanFocus(double absZoom, Snapshot snap) {
         if (snap == null || !snap.valid) return true;

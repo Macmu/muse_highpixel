@@ -192,7 +192,7 @@ public final class AiComposition {
                 XposedBridge.log(TAG + "round start gen=" + gen + " base=" + baseZoom
                     + " frame=" + frame.getWidth() + "x" + frame.getHeight()
                     + " focus=[" + focus + "]");
-                if (focus.valid && focus.tooClose) {
+                if (focus.valid && focus.tooClose && !FocusGuard.anyLensCanFocus(focus)) {
                     failRound(gen, "too_close");
                     return;
                 }
@@ -226,8 +226,7 @@ public final class AiComposition {
         final FocusGuard.Snapshot focusNow = FocusGuard.snapshot(zoomNow);
         final float targetAbs = AiCompositionCloud.lastTargetAbs;
         boolean stayingOnCurrentLens = targetAbs > 0.1f && targetAbs <= zoomNow + 0.08f;
-        if (focusNow.valid && (focusNow.tooClose
-                || (!stayingOnCurrentLens && targetAbs > 0.1f && !FocusGuard.lensCanFocus(targetAbs, focusNow)))) {
+        if (focusNow.valid && targetAbs > 0.1f && !FocusGuard.lensCanFocus(targetAbs, focusNow)) {
             XposedBridge.log(TAG + "focus guard before delivery: base=" + zoomNow + " target=" + targetAbs
                 + " tooClose=" + focusNow.tooClose + " focus=[" + focusNow + "]");
             failRound(gen, "too_close");
