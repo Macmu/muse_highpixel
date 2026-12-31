@@ -1,5 +1,13 @@
 # 更新日志
 
+## v2.45 (versionCode 56) — 2026-12-31
+
+### 同步 XPan 显影实况固定开启后的说明文案
+- `module.prop` 描述改为「XPan 实况（固定开启）」，并改为「其余功能独立开关可还原」。
+- README 的开关与恢复原厂说明补充「除固定开启的 XPan 显影实况外」。
+- 内置 APK 保持 AiCompositionOnly 1.16.13（versionCode 78），无功能代码改动。
+
+
 ## v2.44 (versionCode 55) — 2026-12-31
 
 ### XPan 显影实况改为固定开启，WebUI 移除开关
