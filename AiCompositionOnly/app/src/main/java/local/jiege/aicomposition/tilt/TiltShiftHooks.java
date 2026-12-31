@@ -179,7 +179,7 @@ public final class TiltShiftHooks {
             setIntFieldIfExists(dr, "mIsHdrFusion", 0);
             setBoolFieldIfExists(dr, "mbRequestMixedFormat", false);
             setObjFieldIfExists(dr, "mCaseAlgoName", "ALGO_MFNR");
-            setObjFieldIfExists(dr, "mApsAlgoFlag", new String[0]);
+            setObjFieldIfExists(dr, "mApsAlgoFlag", null);
             setObjFieldIfExists(dr, "mCaptureEVList", null);
             setObjFieldIfExists(dr, "mPreEVList", null);
         } catch (Throwable ignored) {
