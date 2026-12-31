@@ -1,0 +1,14 @@
+muse_highpixel v2.30 构建信息
+构建日期: 2026-12-31
+模块版本: v2.30 (versionCode 41)
+内置 APK: AiCompositionOnly 1.16.2 (versionCode 67)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.30_full.zip
+大小: 43010725 bytes
+SHA256: 3ccdac0cc2970480f0ecc6000155b95c6cb0962cd341abaf9390a37fca8c9c21
+内置 APK 大小: 3700859 bytes
+内置 APK MD5: 59d309fe08d8c73b9a4db15532874b74
+主要整改:
+- 灵感构图焦段说明改为按镜头分档的结构化卡片
+- 优先原生展示 1x/3x/6x 镜头对应调优档与最高数码变焦
+- 优先官方展示官方阶梯与对焦保护说明，缩短扫读路径

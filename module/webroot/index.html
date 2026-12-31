@@ -97,6 +97,14 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 .chip{flex:1;text-align:center;padding:8px 6px;border-radius:9px;background:transparent;border:1px solid transparent;
   font-size:12.5px;font-weight:600;color:var(--sub);transition:.18s;cursor:pointer;user-select:none}
 .chip.active{background:var(--chip-active);color:var(--chip-active-txt);box-shadow:0 2px 8px rgba(47,107,255,.25)}
+.zoom-list{margin-top:12px;border:1px solid var(--line-soft);border-radius:15px;background:var(--surface-2);overflow:hidden}
+.zoom-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px}
+.zoom-item+.zoom-item{border-top:1px solid var(--line-soft)}
+.zoom-lens{font-size:12.5px;font-weight:650;color:var(--txt);line-height:1.35;white-space:nowrap}
+.zoom-lens small{display:block;font-size:10.5px;font-weight:500;color:var(--muted);margin-top:2px}
+.zoom-steps{font-size:12px;color:var(--sub);line-height:1.5;text-align:right}
+.zoom-steps b{display:block;font-size:12.5px;font-weight:600;color:var(--txt);font-variant-numeric:tabular-nums}
+.zoom-note{font-size:11.5px;color:var(--muted);margin:10px 2px 0;line-height:1.6}
 .hint{font-size:12px;color:var(--sub);margin:12px 0 0;line-height:1.65}
 .hint b{color:var(--txt);font-weight:600}
 .btn{display:block;width:100%;padding:14px;border-radius:14px;border:0;font-size:15px;font-weight:650;
@@ -208,7 +216,7 @@ pre{background:var(--pre);border:1px solid var(--line-soft);border-radius:12px;p
     <div class="chip" data-mode="native">优先原生</div>
     <div class="chip" data-mode="official">优先官方</div>
   </div>
-  <p class="hint" id="zoomHint"></p>
+  <div id="zoomHint"></div>
 </section>
 
 <section class="card">
@@ -408,8 +416,15 @@ function render(){
     ? '<b>省流 768：</b>上传长边 768，流量和耗时更低，构图定位精度可能略有下降。'
     : '<b>标准 1024：</b>上传长边 1024，构图定位精度优先。';
   document.getElementById('zoomHint').innerHTML = state.zoomMode === 'native'
-    ? '<b>优先原生：</b>3x 以下由 1x 主摄放大（官方调优档 1x/23mm、1.22x/28mm、1.52x/35mm、2x/47mm，更高按主摄数码放大），3x–6x 由 3x 长焦放大（3x/70mm、3.7x/85mm），6x 以上由 6x 潜望放大（6x/135mm、10x/224mm、13.43x/300mm）；镜头无法对焦时自动降档保护。'
-    : '<b>优先官方：</b>按整条官方优化焦段阶梯取最接近一档，构图更贴近云端建议；仍保留最近对焦保护。';
+    ? '<div class="zoom-list">'
+      + '<div class="zoom-item"><div class="zoom-lens">1x 主摄<small>3x 以下</small></div><div class="zoom-steps"><b>1x · 1.22x · 1.52x · 2x</b>最高 2.85x</div></div>'
+      + '<div class="zoom-item"><div class="zoom-lens">3x 长焦<small>3x – 6x</small></div><div class="zoom-steps"><b>3x · 3.7x</b>最高 5.85x</div></div>'
+      + '<div class="zoom-item"><div class="zoom-lens">6x 潜望<small>6x 及以上</small></div><div class="zoom-steps"><b>6x · 10x · 13.43x</b>最高 16x</div></div>'
+      + '</div><p class="zoom-note">目标落在两档之间时，停留在当前物理镜头内做数码变焦；镜头无法对焦时自动降档保护，不跨镜头硬跳。</p>'
+    : '<div class="zoom-list">'
+      + '<div class="zoom-item"><div class="zoom-lens">官方优化阶梯<small>全焦段</small></div><div class="zoom-steps"><b>0.6x – 30x</b>就近选择最接近档位</div></div>'
+      + '<div class="zoom-item"><div class="zoom-lens">最近对焦保护<small>始终生效</small></div><div class="zoom-steps">镜头无法合焦时自动降档</div></div>'
+      + '</div><p class="zoom-note">按整条官方焦段阶梯就近取档，构图更贴近云端建议。</p>';
 }
 
 function loadConfig(){
