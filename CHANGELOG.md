@@ -1,5 +1,17 @@
 # 更新日志
 
+## v2.24 (versionCode 35) — 2026-12-31
+
+### 灵感构图入口模式门禁
+- 新增 `AiCompositionModeGate`：仅在照片/人像模式允许灵感构图入口显示，视频、大师、POP、哈苏超清等模式强制隐藏；切换模式后按白名单恢复/隐藏，修复旧 POP 隔离逻辑离开 POP 时无条件恢复按钮导致的跨模式误显。
+- 真机验证模式日志与 UI：照片/人像显示，视频/大师/POP/哈苏超清隐藏，从 POP/视频切回照片自动恢复。
+
+### 哈苏超清 50MP 落盘修复
+- 将 `.hp` 配置的 `com.oplus.high.livephoto.picturesize` 调整为 8192x6144，使哈苏超清拍照请求规格为 50MP。
+- 关闭 `.hp` 配置的 `com.oplus.camera.feature.capture_defer.support`，避免高像素成片先写 12.5MP quick JPEG 后转后台延迟合成、切模式即中断只留 12.5MP 的问题；关闭后哈苏超清直接写出 8192x6144 HEIF（实拍约 5.3MB，5.7 秒落盘）。
+- 实测拍摄后立即切回照片模式，成片仍为 8192x6144 HEIF；普通照片模式回归正常（5888x4416 HEIF）。
+- 弃用直接禁用 highPixel quick jpeg 的 hook（会导致高像素拍摄无输出），已回退。
+
 ## v2.23 (versionCode 34) — 2026-12-31
 
 ### XPan 实况修复

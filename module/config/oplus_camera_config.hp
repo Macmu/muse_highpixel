@@ -3531,7 +3531,7 @@
   "VendorTag": "com.oplus.camera.feature.capture_defer.support",
   "Type": "Byte",
   "Count": "1",
-  "Value": "1"
+  "Value": "0"
 },
 
 {
@@ -4004,7 +4004,7 @@
   "VendorTag": "com.oplus.high.livephoto.picturesize",
   "Type": "Int32",
   "Count": "2",
-  "Value": "4096x3072"
+  "Value": "8192x6144"
 },
 
 {

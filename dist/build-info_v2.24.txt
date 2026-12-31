@@ -1,0 +1,15 @@
+muse_highpixel v2.24 构建信息
+构建日期: 2026-12-31
+模块版本: v2.24 (versionCode 35)
+内置 APK: AiCompositionOnly 1.16.0 (versionCode 65)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.24_full.zip
+大小: 43002941 bytes
+SHA256: 5ffe89f6b86c430bcbbd5375a9ce2d9be7276c92920991c2dea328866889d7c9
+内置 APK 大小: 3684475 bytes
+内置 APK MD5: 88fb9b11ce65505a63de8b868e1ac3d0
+真机回归结论:
+- 灵感构图门禁通过：照片/人像显示，视频/大师/POP/哈苏超清隐藏，切换模式恢复正常
+- 哈苏超清 50MP 通过：关闭 capture_defer 后直接落盘 8192x6144 HEIF（约 5.3MB，5.7 秒）
+- 拍摄后 1 秒切回照片模式，成片仍为 8192x6144 HEIF，未退回 12.5MP
+- 普通照片回归正常：5888x4416 HEIF

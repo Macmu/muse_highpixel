@@ -970,41 +970,6 @@ public final class PopHooks {
         } catch (Throwable ignored) {
         }
 
-        // Hide AI Composition guide button when entering retroCamera so UI doesn't overlap
-        try {
-            final Method getMode = classLoader.loadClass("jp.a").getMethod("j");
-            final Field fPresenter = classLoader.loadClass("nq.f").getDeclaredField("e");
-            final Field fActivity = classLoader.loadClass("nq.f").getDeclaredField("c");
-            fPresenter.setAccessible(true);
-            fActivity.setAccessible(true);
-            final View.OnLayoutChangeListener guardListener = (v, l, t, r, b, ol, ot, or, ob) -> {
-                if (RETRO_UI_MODE.equals(activeCameraMode) && v.getVisibility() != View.GONE) {
-                    v.setVisibility(View.GONE);
-                }
-            };
-            XposedBridge.hookMethod(classLoader.loadClass("dq.i").getDeclaredMethod("k1"), new XC_MethodHook() {
-                @Override protected void afterHookedMethod(MethodHookParam param) throws Throwable {
-                    if (param.hasThrowable()) return;
-                    Object presenter = fPresenter.get(param.thisObject);
-                    Activity act = (Activity) fActivity.get(param.thisObject);
-                    if (presenter == null || act == null) return;
-                    String m = (String) getMode.invoke(presenter);
-                    if (m == null || m.equals(activeCameraMode)) return;
-                    activeCameraMode = m;
-                    final int gen = ++guideGen;
-                    restoreGuides(guardListener);
-                    if (RETRO_UI_MODE.equals(m)) {
-                        hideGuides(act, guardListener);
-                        for (long delay : new long[]{150L, 450L, 1000L}) {
-                            act.getWindow().getDecorView().postDelayed(() -> {
-                                if (gen == guideGen && !act.isDestroyed()) hideGuides(act, guardListener);
-                            }, delay);
-                        }
-                    }
-                }
-            });
-        } catch (Throwable ignored) {
-        }
     }
 
     private static void restoreGuides(View.OnLayoutChangeListener listener) {
