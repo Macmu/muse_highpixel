@@ -25,6 +25,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Encodes the clip: the saved photo's layout at the camera's live clip scale (long side
@@ -209,7 +210,18 @@ final class XpanDevelopingVideo {
      * The largest size (multiples of 16, same aspect ratio) not above width x height that an encoder
      * of the type takes, or null if none takes a useful size.
      */
+    private static final ConcurrentHashMap<String, int[]> ENCODER_SIZE_CACHE = new ConcurrentHashMap<>();
+
     private static int[] encoderSize(String mime, int width, int height) {
+        String cacheKey = mime + "@" + width + "x" + height;
+        int[] cached = ENCODER_SIZE_CACHE.get(cacheKey);
+        if (cached != null) return cached.clone();
+        int[] found = encoderSizeUncached(mime, width, height);
+        if (found != null) ENCODER_SIZE_CACHE.put(cacheKey, found.clone());
+        return found;
+    }
+
+    private static int[] encoderSizeUncached(String mime, int width, int height) {
         for (MediaCodecInfo info : new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
             if (!info.isEncoder()) continue;
             for (String type : info.getSupportedTypes()) {

@@ -99,8 +99,11 @@ if [ "$COMPAT_OK" != "1" ]; then
 fi
 
 GALLERY_VER=$(dumpsys package com.coloros.gallery3d 2>/dev/null | grep -m1 'versionName=' | cut -d= -f2 | tr -d ' \r')
+GALLERY_OK=0
+[ "$GALLERY_VER" = "17.31.17" ] && GALLERY_OK=1
 setprop persist.sys.muse_highpixel.gallery_version "${GALLERY_VER:-unknown}" 2>/dev/null
-logk "gallery=${GALLERY_VER:-unknown}"
+setprop persist.sys.muse_highpixel.gallery_ok "$GALLERY_OK" 2>/dev/null
+logk "gallery=${GALLERY_VER:-unknown} ok=$GALLERY_OK"
 
 # 1. Apply staged system/odm only after camera version compatibility is verified.
 NM=/data/adb/modules/nomount/bin/nm

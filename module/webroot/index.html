@@ -457,7 +457,12 @@ function updateStaticStatus(){
   const ll = (sh('getprop persist.sys.muse_highpixel.log_level') || '').trim();
   set('stLogLevel', ll === '0' ? '关闭' : (ll === '2' ? '详细' : (ll === '1' ? '精简' : '—')));
   const gv = (sh('getprop persist.sys.muse_highpixel.gallery_version') || '').trim();
-  set('stGallery', gv || '—');
+  const gok = (sh('getprop persist.sys.muse_highpixel.gallery_ok') || '').trim();
+  if(gv){
+    document.getElementById('stGallery').innerHTML = gok === '0'
+      ? gv + ' <i class="dot bad"></i>未验证'
+      : (gok === '1' ? '<i class="dot on"></i>' + gv : gv);
+  } else set('stGallery','—');
   const assetsEl = document.getElementById('stAssets');
   if(assetsEl){
     const av = (sh('getprop persist.sys.muse_highpixel.assets_ok') || '').trim();

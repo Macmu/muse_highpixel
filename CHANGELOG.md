@@ -1,5 +1,14 @@
 # 更新日志
 
+## v2.51 (versionCode 62) — 2027-01-01
+
+### 复核整改第六批：相册兼容标识、XPan 编码缓存与签名说明
+- `service.sh` 增加 `gallery_ok`：相册版本为 `17.31.17` 时为 1，否则为 0；WebUI 相册版本旁显示已验证/未验证状态。
+- `XpanDevelopingVideo.encoderSize()` 缓存 MediaCodecList 编码尺寸查询结果，避免每次 XPan 拍摄重复遍历编码器。
+- 新增 `keystore.properties.example` 与 README「发布签名」说明。
+- 内置 APK 升级到 AiCompositionOnly 1.16.19（versionCode 84）。
+
+
 ## v2.50 (versionCode 61) — 2027-01-01
 
 ### 复核整改第五批：XPan 编码性能与当前验收清单

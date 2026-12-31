@@ -8,9 +8,9 @@
 
 | 路径 | 说明 |
 | --- | --- |
-| [`Releases`](https://github.com/Macmu/muse_highpixel/releases) | 可下载的 KernelSU 模块完整包与 APK（发布资产不纳入 Git；当前版本 v2.50 / versionCode 61） |
+| [`Releases`](https://github.com/Macmu/muse_highpixel/releases) | 可下载的 KernelSU 模块完整包与 APK（发布资产不纳入 Git；当前版本 v2.51 / versionCode 62） |
 | [`module/`](module/) | 模块展开目录：`module.prop`、挂载脚本、Zygisk 库、WebUI、相机配置与内置 LSPosed APK |
-| [`AiCompositionOnly/`](AiCompositionOnly/) | 内置 LSPosed 模块自研源码（当前版本 1.16.18 / versionCode 83） |
+| [`AiCompositionOnly/`](AiCompositionOnly/) | 内置 LSPosed 模块自研源码（当前版本 1.16.19 / versionCode 84） |
 | [`CHANGELOG.md`](CHANGELOG.md) | 版本更新日志 |
 
 ## 功能
@@ -36,10 +36,14 @@
 
 ## 安装
 
-1. 从 [Releases](https://github.com/Macmu/muse_highpixel/releases) 下载 `muse_highpixel_v2.50_full.zip` 放入手机，在 KernelSU 管理器中选择「安装模块」并刷入。
+1. 从 [Releases](https://github.com/Macmu/muse_highpixel/releases) 下载 `muse_highpixel_v2.51_full.zip` 放入手机，在 KernelSU 管理器中选择「安装模块」并刷入。
 2. 执行一次软重启：`adb shell su -c "ksud soft-reboot"`。
 3. 在 LSPosed 管理器中启用「AI 灵感构图」（`local.jiege.aicomposition`），作用域勾选相机 `com.oplus.camera` 和相册 `com.coloros.gallery3d`。
 4. 若之前已启用同包名模块，配置通常会沿用；首次安装后若相机仍无入口，确认系统应用挂载与 LSPosed 模块已加载，重启相机或软重启一次。
+
+## 发布签名
+
+正式发布时在仓库根目录放置 `keystore.properties`（格式见 `keystore.properties.example`，不要提交到 Git）。存在该文件时 `AiCompositionOnly` 的 release 构建会自动使用其中的 keystore；缺失时仍回退 debug 签名以兼容旧测试安装。
 
 ## 验证
 
