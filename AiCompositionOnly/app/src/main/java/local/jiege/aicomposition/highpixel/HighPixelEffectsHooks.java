@@ -160,13 +160,21 @@ public final class HighPixelEffectsHooks {
     }
 
     private static void hookEntryButton(Method entry, final Class<?> mode) {
-        XposedBridge.hookMethod(entry, new XC_MethodHook() {
+        // BaseMode.e7() is the real "effect entry allowed" switch (filter menu / palette entry);
+        // the legacy symbol may resolve to an unrelated boolean, so hook e7 directly when present.
+        Method target = null;
+        try {
+            target = XposedHelpers.findMethodExactIfExists(entry.getDeclaringClass(), "e7");
+        } catch (Throwable ignored) {
+        }
+        if (target == null) target = entry;
+        XposedBridge.hookMethod(target, new XC_MethodHook() {
             @Override protected void afterHookedMethod(MethodHookParam param) {
                 if (!mode.isInstance(param.thisObject) || !FeaturePrefs.highPixelEffectsEnabled()) return;
                 if (Boolean.TRUE.equals(param.getResult())) return;
                 param.setResult(Boolean.TRUE);
                 if (answered.add("entryButton")) {
-                    XposedBridge.log(TAG + "right-hand effect entry enabled for highPixel");
+                    XposedBridge.log(TAG + "right-hand effect entry enabled for highPixel (method=" + param.method.getName() + ")");
                 }
             }
         });
