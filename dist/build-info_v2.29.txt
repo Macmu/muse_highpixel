@@ -1,0 +1,15 @@
+muse_highpixel v2.29 构建信息
+构建日期: 2026-12-31
+模块版本: v2.29 (versionCode 40)
+内置 APK: AiCompositionOnly 1.16.2 (versionCode 67)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.29_full.zip
+大小: 43010460 bytes
+SHA256: 26478c0fda762b3d616e66b3c566ae905b6fffd9a2fc48f439929d47870a4b08
+内置 APK 大小: 3700859 bytes
+内置 APK MD5: 59d309fe08d8c73b9a4db15532874b74
+主要整改:
+- WebUI 视觉重构：统一卡片、图标、标题层级、字号与圆角体系
+- 运行状态改为双列状态块，设置项补充标题/说明层级与需软重启标签
+- 分段式选择器、ISO 控制面板、主次按钮分组与折叠式诊断/日志区
+- 保留亮暗自动主题与纯色状态栏一体底色，桌面/平板限宽居中

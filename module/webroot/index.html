@@ -10,21 +10,28 @@
 <style>
 :root{
   color-scheme: dark;
-  --bg:#000000; --card:#15181f; --card2:#1d2129; --line:#2a303b;
-  --txt:#e8ebf0; --sub:#8b94a3; --accent:#5b8cff; --ok:#37c98a; --warn:#f5a524;
-  --track:#2d333d; --switch:#333a46; --knob:#ffffff; --dot-off:#5a6272;
-  --chip-txt:#c3c9d4; --chip-active-txt:#cfe0ff; --hint-strong:#c9d3e3;
-  --pre-bg:#0a0c10; --pre-txt:#9aa4b4; --toast-bg:#242a35; --toast-line:#333b48; --toast-txt:#e8ebf0;
-  --radius:16px;
+  --bg:#000000; --surface:#13161c; --surface-2:#1b2028; --line:#2a303b; --line-soft:#20252e;
+  --txt:#f2f4f8; --sub:#929bab; --muted:#727b8b;
+  --accent:#6b93ff; --accent-2:#8a6cff; --accent-soft:rgba(107,147,255,.14);
+  --ok:#34d399; --ok-soft:rgba(52,211,153,.14); --warn:#fbbf24; --warn-soft:rgba(251,191,36,.13); --danger:#ff6b6b;
+  --switch:#2f3642; --knob:#ffffff; --dot-off:#5d6676;
+  --chip:#202530; --chip-active:#6b93ff; --chip-active-txt:#ffffff;
+  --pre:#0a0c10; --pre-txt:#9aa4b4;
+  --toast-bg:#1c212a; --toast-line:#333b48; --toast-txt:#f2f4f8;
+  --radius:20px; --shadow:0 1px 0 rgba(255,255,255,.03);
 }
 @media (prefers-color-scheme: light){
   :root{
     color-scheme: light;
-    --bg:#ffffff; --card:#f4f6fa; --card2:#eaeef5; --line:#dfe4ee;
-    --txt:#1b2330; --sub:#5e6a7b; --accent:#2f6bff; --ok:#159a63; --warn:#c47f00;
-    --track:#d8dee9; --switch:#d1d8e4; --knob:#ffffff; --dot-off:#9aa5b8;
-    --chip-txt:#3d4858; --chip-active-txt:#1f4fd8; --hint-strong:#2f3a4a;
-    --pre-bg:#eef2f7; --pre-txt:#4b5768; --toast-bg:#ffffff; --toast-line:#d6dde8; --toast-txt:#1b2330;
+    --bg:#ffffff; --surface:#f6f7fa; --surface-2:#eef1f6; --line:#e3e8f0; --line-soft:#edf0f5;
+    --txt:#151b26; --sub:#5f6b7d; --muted:#8a95a6;
+    --accent:#2f6bff; --accent-2:#6a5bff; --accent-soft:rgba(47,107,255,.10);
+    --ok:#0f9d63; --ok-soft:rgba(15,157,99,.12); --warn:#b45309; --warn-soft:rgba(180,83,9,.10); --danger:#dc2626;
+    --switch:#d3dae6; --knob:#ffffff; --dot-off:#9aa5b8;
+    --chip:#e9edf4; --chip-active:#2f6bff; --chip-active-txt:#ffffff;
+    --pre:#eef2f7; --pre-txt:#4b5768;
+    --toast-bg:#ffffff; --toast-line:#d6dde8; --toast-txt:#151b26;
+    --shadow:0 1px 2px rgba(15,23,42,.04);
   }
 }
 html{min-height:100%;background:var(--bg);background-color:var(--bg)}
@@ -32,211 +39,309 @@ html{min-height:100%;background:var(--bg);background-color:var(--bg)}
 body{
   margin:0;min-height:100vh;background:var(--bg);background-color:var(--bg);color:var(--txt);
   font:15px/1.55 -apple-system,"HarmonyOS Sans SC","PingFang SC",system-ui,sans-serif;
-  padding:calc(18px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px));
+  padding:calc(16px + env(safe-area-inset-top,0px)) 14px calc(30px + env(safe-area-inset-bottom,0px));
   -webkit-text-size-adjust:100%;
 }
-.head{display:flex;align-items:center;gap:12px;margin:6px 2px 18px}
-.logo{width:44px;height:44px;border-radius:13px;background:linear-gradient(145deg,#2b63ff,#7a4dff);
-  display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 6px 18px rgba(60,100,255,.28)}
-h1{font-size:19px;margin:0;letter-spacing:.2px}
-.head p{margin:2px 0 0;font-size:12px;color:var(--sub)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
-.card h2{font-size:13px;color:var(--sub);font-weight:600;letter-spacing:.6px;margin:0 0 12px;text-transform:uppercase}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0}
-.row+.row{border-top:1px solid var(--line)}
-.row span{color:var(--sub);font-size:13px}
-.row b{font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;text-align:right}
-.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:1px}
-.on{background:var(--ok);box-shadow:0 0 0 3px rgba(55,201,138,.14)}
+.head{display:flex;align-items:center;gap:13px;max-width:560px;margin:4px auto 16px;padding:0 4px}
+.logo{width:46px;height:46px;border-radius:15px;background:linear-gradient(145deg,var(--accent),var(--accent-2));
+  display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 8px 20px rgba(63,94,255,.30);flex:0 0 auto}
+.logo svg{width:25px;height:25px;display:block}
+.head-copy{min-width:0}
+h1{font-size:19px;line-height:1.25;margin:0;font-weight:700;letter-spacing:.1px}
+.h1-sub{font-weight:500;color:var(--sub);font-size:14px;margin-left:2px}
+.head p{margin:3px 0 0;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{display:block;max-width:560px;margin:0 auto}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.ico{width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  background:var(--accent-soft);color:var(--accent);flex:0 0 auto}
+.ico svg{width:16px;height:16px;display:block;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.card-head h2{font-size:14.5px;font-weight:650;color:var(--txt);margin:0;letter-spacing:.1px}
+.card-head p{font-size:11.5px;color:var(--sub);margin:2px 0 0;line-height:1.4}
+.status-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.status-grid .row{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;
+  padding:10px 12px;min-height:62px;min-width:0;border-radius:13px;background:var(--surface-2);border:1px solid var(--line-soft)}
+.status-grid .row span{font-size:11px;color:var(--muted);font-weight:500;letter-spacing:.2px}
+.status-grid .row b{font-size:12.5px;font-weight:600;color:var(--txt);text-align:left;line-height:1.35;word-break:break-word;font-variant-numeric:tabular-nums}
+.rows > .row + .row{border-top:1px solid var(--line-soft)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0}
+.row>div:first-child{min-width:0}
+.row-title{display:block;font-size:14.5px;font-weight:600;color:var(--txt);line-height:1.35}
+.row-desc{display:block;font-size:12px;color:var(--sub);margin-top:2px;line-height:1.5}
+.tag{display:inline-flex;align-items:center;font-size:10px;font-weight:600;line-height:1.4;padding:2px 6px;border-radius:6px;
+  background:var(--warn-soft);color:var(--warn);margin-left:5px;vertical-align:1px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.on{background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
 .off{background:var(--dot-off)}
-.bad{background:#ff5d5d;box-shadow:0 0 0 3px rgba(255,93,93,.14)}
-.switch{position:relative;width:50px;height:29px;flex:0 0 auto}
+.bad{background:var(--danger);box-shadow:0 0 0 3px rgba(255,93,93,.14)}
+.switch{position:relative;width:48px;height:28px;flex:0 0 auto;cursor:pointer}
 .switch input{display:none}
-.track{position:absolute;inset:0;background:var(--switch);border-radius:999px;transition:.2s}
-.track:after{content:"";position:absolute;width:23px;height:23px;border-radius:50%;background:var(--knob);
-  top:3px;left:3px;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.track{position:absolute;inset:0;background:var(--switch);border-radius:999px;transition:background .2s}
+.track:after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:var(--knob);
+  top:3px;left:3px;transition:transform .2s;box-shadow:0 1px 4px rgba(0,0,0,.30)}
 .switch input:checked+.track{background:var(--accent)}
-.switch input:checked+.track:after{transform:translateX(21px)}
-.gate{display:flex;align-items:baseline;justify-content:space-between;margin:4px 0 2px}
-.gate .val{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
-.gate .val small{font-size:13px;color:var(--sub);font-weight:500;margin-left:5px}
-input[type=range]{-webkit-appearance:none;width:100%;height:30px;background:transparent;margin:6px 0}
+.switch input:checked+.track:after{transform:translateX(20px)}
+.subpanel{background:var(--surface-2);border:1px solid var(--line-soft);border-radius:15px;padding:14px;margin-top:4px}
+.field-label{font-size:12px;color:var(--sub);font-weight:500}
+.gate{display:flex;align-items:baseline;justify-content:space-between;margin:0}
+.gate .val{font-size:32px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:-.7px;margin-top:2px}
+.gate .val small{font-size:12px;color:var(--sub);font-weight:600;margin-left:5px;letter-spacing:.2px}
+input[type=range]{-webkit-appearance:none;width:100%;height:30px;background:transparent;margin:8px 0 2px}
 input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;
-  background:linear-gradient(90deg,var(--accent) var(--pct,66%),var(--track) var(--pct,66%))}
+  background:linear-gradient(90deg,var(--accent) var(--pct,66%),var(--switch) var(--pct,66%))}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
-  background:var(--knob);margin-top:-8px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
-.scale{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin-top:-2px}
-.chips{display:flex;gap:8px;margin-top:12px}
-.chip{flex:1;text-align:center;padding:9px 0;border-radius:11px;background:var(--card2);
-  border:1px solid var(--line);font-size:12.5px;color:var(--chip-txt);transition:.15s}
-.chip.active{border-color:var(--accent);color:var(--chip-active-txt);background:rgba(91,140,255,.14)}
-.hint{font-size:12.5px;color:var(--sub);margin:12px 0 0;line-height:1.6}
-.hint b{color:var(--hint-strong);font-weight:600}
-.btn{display:block;width:100%;padding:14px;border-radius:13px;border:0;font-size:15px;font-weight:600;
-  color:#fff;background:linear-gradient(135deg,#4a7dff,#6a5bff);margin-top:14px;letter-spacing:.3px}
-.btn:active{opacity:.85}
-.btn.ghost{background:var(--card2);color:var(--txt);border:1px solid var(--line);font-weight:500}
+  background:var(--knob);margin-top:-8px;box-shadow:0 2px 7px rgba(0,0,0,.30),0 0 0 3px var(--accent-soft)}
+.scale{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:-1px;font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:4px;margin-top:12px;padding:4px;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:13px}
+.subpanel .chips{margin-top:12px;background:var(--surface);border-color:var(--line)}
+.chip{flex:1;text-align:center;padding:8px 6px;border-radius:9px;background:transparent;border:1px solid transparent;
+  font-size:12.5px;font-weight:600;color:var(--sub);transition:.18s;cursor:pointer;user-select:none}
+.chip.active{background:var(--chip-active);color:var(--chip-active-txt);box-shadow:0 2px 8px rgba(47,107,255,.25)}
+.hint{font-size:12px;color:var(--sub);margin:12px 0 0;line-height:1.65}
+.hint b{color:var(--txt);font-weight:600}
+.btn{display:block;width:100%;padding:14px;border-radius:14px;border:0;font-size:15px;font-weight:650;
+  color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2));margin-top:12px;letter-spacing:.2px;
+  box-shadow:0 8px 18px rgba(63,94,255,.22);cursor:pointer;transition:transform .12s,opacity .12s}
+.btn:first-child{margin-top:0}
+.btn:active{transform:scale(.985);opacity:.9}
+.btn.ghost{background:var(--surface-2);color:var(--txt);border:1px solid var(--line);font-weight:550;box-shadow:none}
+.btn.warn-btn{color:var(--warn);border-color:var(--warn-soft);background:transparent}
+.btn.sm{padding:11px;font-size:13px;margin-top:10px}
 .btn[disabled]{opacity:.45}
-pre{background:var(--pre-bg);border:1px solid var(--line);border-radius:12px;padding:11px;margin:0;
-  font-size:11.5px;line-height:1.5;color:var(--pre-txt);max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-all}
-.foot{text-align:center;font-size:11.5px;color:var(--sub);margin-top:6px;line-height:1.7}
-.toast{position:fixed;left:50%;bottom:34px;transform:translate(-50%,20px);background:var(--toast-bg);color:var(--toast-txt);
-  padding:11px 18px;border-radius:12px;font-size:13.5px;opacity:0;transition:.25s;pointer-events:none;
-  border:1px solid var(--toast-line);box-shadow:0 8px 24px rgba(0,0,0,.22);max-width:80%;text-align:center}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.btn-row .btn{margin-top:0}
+pre{background:var(--pre);border:1px solid var(--line-soft);border-radius:12px;padding:11px 12px;margin:0;
+  font-size:11.5px;line-height:1.55;color:var(--pre-txt);max-height:210px;overflow:auto;white-space:pre-wrap;word-break:break-all;
+  font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
+.log-box{margin-top:10px}
+.fold{padding:0;overflow:hidden}
+.fold>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:15px 16px;cursor:pointer;user-select:none}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary .ico{width:28px;height:28px;border-radius:9px}
+.fold-title{min-width:0;flex:1}
+.fold-title h2{font-size:14px;font-weight:650;color:var(--txt);margin:0}
+.fold-title p{font-size:11.5px;color:var(--sub);margin:1px 0 0}
+.chev{width:18px;height:18px;color:var(--muted);flex:0 0 auto;transition:transform .2s}
+.chev svg{width:18px;height:18px;display:block;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fold[open]>summary .chev{transform:rotate(180deg)}
+.fold-body{padding:0 16px 16px}
+.diag-rows{padding-top:2px}
+.diag-rows .row{padding:10px 0}
+.diag-rows .row span{color:var(--sub);font-size:12.5px}
+.diag-rows .row b{font-size:13px;font-weight:600;text-align:right;max-width:65%;word-break:break-word}
+.foot{text-align:center;font-size:11px;color:var(--muted);margin-top:8px;line-height:1.7;padding:0 8px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);background:var(--toast-bg);color:var(--toast-txt);
+  padding:11px 18px;border-radius:13px;font-size:13px;opacity:0;transition:.22s;pointer-events:none;
+  border:1px solid var(--toast-line);box-shadow:0 10px 28px rgba(0,0,0,.25);max-width:82%;text-align:center;z-index:20}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:340px){
+  body{padding-left:10px;padding-right:10px}
+  .card{padding:14px;border-radius:18px}
+  .status-grid{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
-
-<div class="head">
-  <div class="logo">◉</div>
-  <div>
-    <h1>muse_highpixel 影像增强</h1>
+<header class="head">
+  <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M14.3 8h5.7M9.7 8h11.4M7.4 12h11.8M9.7 16H4M14.3 16H20M16.6 12l-5.7 9.9M7.4 12l5.7-9.9"/></svg></div>
+  <div class="head-copy">
+    <h1>muse_highpixel <span class="h1-sub">影像增强</span></h1>
     <p>OPPO Find X8 Ultra · 相机与相册能力扩展</p>
   </div>
-</div>
+</header>
 
-<div class="card">
-  <h2>运行状态</h2>
-  <div class="row"><span>模块注入</span><b id="stInject"><i class="dot off"></i>检测中</b></div>
-  <div class="row"><span>相机进程</span><b id="stProc">—</b></div>
-  <div class="row"><span>当前门限</span><b id="stGate">—</b></div>
-  <div class="row"><span>焦段策略</span><b id="stZoom">—</b></div>
-  <div class="row"><span>兼容基线</span><b id="stCompat">—</b></div>
-  <div class="row"><span>模块版本</span><b id="stVer">—</b></div>
-  <div class="row"><span>配置变体</span><b id="stVariant">—</b></div>
-  <div class="row"><span>挂载方式</span><b id="stMount">—</b></div>
-  <div class="row"><span>日志等级</span><b id="stLogLevel">—</b></div>
-  <div class="row"><span>生效状态</span><b id="stReboot">—</b></div>
-</div>
-
-<div class="card">
-  <h2>普通拍照 25MP 触发增强</h2>
-  <div class="row">
-    <div><b style="font-size:15px">启用 25MP 增强</b><div style="font-size:12px;color:var(--sub);margin-top:2px">仅影响普通拍照低 ISO 的 25MP 触发，独立于哈苏超清 50MP</div></div>
-    <label class="switch"><input type="checkbox" id="enable"><span class="track"></span></label>
+<main>
+<section class="card">
+  <div class="card-head">
+    <div class="ico"><svg viewBox="0 0 24 24"><path d="M3 12h4l2.5-7 5 14L17 12h4"/></svg></div>
+    <div><h2>运行状态</h2><p>模块挂载、兼容性与生效状态</p></div>
   </div>
+  <div class="status-grid">
+    <div class="row"><span>模块注入</span><b id="stInject"><i class="dot off"></i>检测中</b></div>
+    <div class="row"><span>相机进程</span><b id="stProc">—</b></div>
+    <div class="row"><span>当前门限</span><b id="stGate">—</b></div>
+    <div class="row"><span>焦段策略</span><b id="stZoom">—</b></div>
+    <div class="row"><span>兼容基线</span><b id="stCompat">—</b></div>
+    <div class="row"><span>模块版本</span><b id="stVer">—</b></div>
+    <div class="row"><span>配置变体</span><b id="stVariant">—</b></div>
+    <div class="row"><span>挂载方式</span><b id="stMount">—</b></div>
+    <div class="row"><span>日志等级</span><b id="stLogLevel">—</b></div>
+    <div class="row"><span>生效状态</span><b id="stReboot">—</b></div>
+  </div>
+</section>
 
-  <div class="gate">
-    <div>
-      <div style="font-size:13px;color:var(--sub)">ISO 门限上限</div>
-      <div class="val"><span id="isoVal">6400</span><small>ISO</small></div>
+<section class="card">
+  <div class="card-head">
+    <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.7-2h6.6L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3"/></svg></div>
+    <div><h2>普通拍照 25MP 触发增强</h2><p>仅影响普通拍照低 ISO 的 25MP 触发，独立于哈苏超清 50MP</p></div>
+  </div>
+  <div class="rows">
+    <div class="row">
+      <div><b class="row-title">启用 25MP 增强</b><span class="row-desc">提高普通拍照进入 25MP 超清链路的触发概率</span></div>
+      <label class="switch"><input type="checkbox" id="enable"><span class="track"></span></label>
     </div>
   </div>
-  <input type="range" id="iso" min="2000" max="6400" step="100" value="6400">
-  <div class="scale"><span>2000</span><span>3200 原厂</span><span>4800</span><span>6400</span></div>
-
-  <div class="chips">
-    <div class="chip" data-iso="3200">保守</div>
-    <div class="chip" data-iso="4800">均衡</div>
-    <div class="chip" data-iso="6400">激进</div>
+  <div class="subpanel">
+    <div class="gate">
+      <div>
+        <div class="field-label">ISO 门限上限</div>
+        <div class="val"><span id="isoVal">6400</span><small>ISO</small></div>
+      </div>
+    </div>
+    <input type="range" id="iso" min="2000" max="6400" step="100" value="6400">
+    <div class="scale"><span>2000</span><span>3200 原厂</span><span>4800</span><span>6400</span></div>
+    <div class="chips">
+      <div class="chip" data-iso="3200">保守</div>
+      <div class="chip" data-iso="4800">均衡</div>
+      <div class="chip" data-iso="6400">激进</div>
+    </div>
   </div>
+  <p class="hint">ISO 低于该值时，普通拍照才允许走 25MP 超清链路。<b>门限越高，暗光下越容易出 25MP，噪点也越多。</b>只影响后置普通拍照，夜景、人像、前置不在该链路。</p>
+</section>
 
-  <p class="hint">ISO 低于该值时，普通拍照才允许走 25MP 超清链路。<b>门限越高，暗光下越容易出 25MP，噪点也越多。</b>只影响后置普通拍照，夜景、人像、前置不在该链路；哈苏超清 50MP 由下方独立开关控制。</p>
-
-</div>
-
-<div class="card">
-  <h2>灵感构图焦段</h2>
+<section class="card">
+  <div class="card-head">
+    <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.2"/></svg></div>
+    <div><h2>灵感构图焦段</h2><p>决定云端焦段建议的镜头分配策略</p></div>
+  </div>
   <div class="chips" id="zoomChips">
     <div class="chip" data-mode="native">优先原生</div>
     <div class="chip" data-mode="official">优先官方</div>
   </div>
   <p class="hint" id="zoomHint"></p>
-</div>
+</section>
 
-<div class="card">
-  <h2>云端上传精度</h2>
+<section class="card">
+  <div class="card-head">
+    <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 16V8m0 0-3 3m3-3 3 3"/><path d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17.5 9.5 4 4 0 0 1 17 18"/></svg></div>
+    <div><h2>云端上传精度</h2><p>平衡构图定位精度与流量消耗</p></div>
+  </div>
   <div class="chips" id="canvasChips">
     <div class="chip" data-canvas="1024">标准 1024</div>
     <div class="chip" data-canvas="768">省流 768</div>
   </div>
   <p class="hint" id="canvasHint"></p>
-</div>
+</section>
 
-<div class="card">
-  <h2>影像功能扩展（X9U/X10 官方移植）</h2>
-  <div class="row">
-    <div><b style="font-size:15px">相册调色盘 / 色彩风格</b><div style="font-size:12px;color:var(--sub);margin-top:2px">ColorOS 相册色彩风格编辑，关闭恢复原厂</div></div>
-    <label class="switch"><input type="checkbox" id="paletteEnable"><span class="track"></span></label>
+<section class="card">
+  <div class="card-head">
+    <div class="ico"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg></div>
+    <div><h2>影像功能扩展</h2><p>X9U / X10 官方能力移植与独立开关</p></div>
   </div>
-  <div class="row">
-    <div><b style="font-size:15px">POP 复古相机模式</b><div style="font-size:12px;color:var(--sub);margin-top:2px">X9U 官方 retro_camera_mode，关闭需软重启恢复配置</div></div>
-    <label class="switch"><input type="checkbox" id="popEnable"><span class="track"></span></label>
-  </div>
-  <div class="row">
-    <div><b style="font-size:14px">POP SDR 风格</b><div style="font-size:12px;color:var(--sub);margin-top:2px">默认 Ultra HDR，开启后走 SDR（含 P010→JPEG 兼容）</div></div>
-    <label class="switch"><input type="checkbox" id="popSdrStyle"><span class="track"></span></label>
-  </div>
-  <div class="row">
-    <div><b style="font-size:14px">POP 后置高像素输出</b><div style="font-size:12px;color:var(--sub);margin-top:2px">后置非人像场景使用普通模式高像素尺寸</div></div>
-    <label class="switch"><input type="checkbox" id="popHighPixel"><span class="track"></span></label>
-  </div>
-  <div class="row">
-    <div><b style="font-size:15px">移轴模式（Tilt-Shift）</b><div style="font-size:12px;color:var(--sub);margin-top:2px">X9U 官方移轴拍照模式，切换需软重启生效</div></div>
-    <label class="switch"><input type="checkbox" id="tiltEnable"><span class="track"></span></label>
-  </div>
-  <div class="row">
-    <div><b style="font-size:15px">普通录像 4K/60fps 滤镜</b><div style="font-size:12px;color:var(--sub);margin-top:2px">解除 4K 与 60fps 下普通滤镜的回落限制，高于 60fps 保持原厂策略</div></div>
-    <label class="switch"><input type="checkbox" id="vid4kEnable"><span class="track"></span></label>
-  </div>
-  <div class="row">
-    <div><b style="font-size:15px">XPan 显影实况照片</b><div style="font-size:12px;color:var(--sub);margin-top:2px">XPan 拍照自动合成带快门声的负片显影实况照片</div></div>
-    <label class="switch"><input type="checkbox" id="xpanLiveEnable"><span class="track"></span></label>
-  </div>
-  <div class="row">
-    <div><b style="font-size:15px">XPan 取景净化</b><div style="font-size:12px;color:var(--sub);margin-top:2px">去除 XPan 取景遮罩羽化与拍摄显影动画（默认关闭）</div></div>
-    <label class="switch"><input type="checkbox" id="xpanCleanEnable"><span class="track"></span></label>
-  </div>
-  <div class="row">
-    <div><b style="font-size:15px">哈苏超清滤镜与调色盘</b><div style="font-size:12px;color:var(--sub);margin-top:2px">高像素模式显示为哈苏超清，补齐滤镜/调色盘/柔光，切换需软重启</div></div>
-    <label class="switch"><input type="checkbox" id="hpFxEnable"><span class="track"></span></label>
+  <div class="rows">
+    <div class="row">
+      <div><b class="row-title">相册调色盘 / 色彩风格</b><span class="row-desc">ColorOS 相册色彩风格编辑，关闭恢复原厂</span></div>
+      <label class="switch"><input type="checkbox" id="paletteEnable"><span class="track"></span></label>
+    </div>
+    <div class="row">
+      <div><b class="row-title">POP 复古相机模式<span class="tag">需软重启</span></b><span class="row-desc">X9U 官方 retro_camera_mode，关闭需软重启恢复配置</span></div>
+      <label class="switch"><input type="checkbox" id="popEnable"><span class="track"></span></label>
+    </div>
+    <div class="row">
+      <div><b class="row-title">POP SDR 风格</b><span class="row-desc">默认 Ultra HDR，开启后走 SDR（含 P010→JPEG 兼容）</span></div>
+      <label class="switch"><input type="checkbox" id="popSdrStyle"><span class="track"></span></label>
+    </div>
+    <div class="row">
+      <div><b class="row-title">POP 后置高像素输出</b><span class="row-desc">后置非人像场景使用普通模式高像素尺寸</span></div>
+      <label class="switch"><input type="checkbox" id="popHighPixel"><span class="track"></span></label>
+    </div>
+    <div class="row">
+      <div><b class="row-title">移轴模式（Tilt-Shift）<span class="tag">需软重启</span></b><span class="row-desc">X9U 官方移轴拍照模式，切换需软重启生效</span></div>
+      <label class="switch"><input type="checkbox" id="tiltEnable"><span class="track"></span></label>
+    </div>
+    <div class="row">
+      <div><b class="row-title">普通录像 4K/60fps 滤镜<span class="tag">需软重启</span></b><span class="row-desc">解除 4K 与 60fps 下普通滤镜的回落限制，高于 60fps 保持原厂策略</span></div>
+      <label class="switch"><input type="checkbox" id="vid4kEnable"><span class="track"></span></label>
+    </div>
+    <div class="row">
+      <div><b class="row-title">XPan 显影实况照片</b><span class="row-desc">XPan 拍照自动合成带快门声的负片显影实况照片</span></div>
+      <label class="switch"><input type="checkbox" id="xpanLiveEnable"><span class="track"></span></label>
+    </div>
+    <div class="row">
+      <div><b class="row-title">XPan 取景净化</b><span class="row-desc">去除 XPan 取景遮罩羽化与拍摄显影动画（默认关闭）</span></div>
+      <label class="switch"><input type="checkbox" id="xpanCleanEnable"><span class="track"></span></label>
+    </div>
+    <div class="row">
+      <div><b class="row-title">哈苏超清滤镜与调色盘<span class="tag">需软重启</span></b><span class="row-desc">高像素模式显示为哈苏超清，补齐滤镜/调色盘/柔光</span></div>
+      <label class="switch"><input type="checkbox" id="hpFxEnable"><span class="track"></span></label>
+    </div>
   </div>
   <p class="hint">LSPosed 中需同时勾选 <b>相机 (com.oplus.camera)</b> 与 <b>相册 (com.coloros.gallery3d)</b>。ISO、门限、灵感构图、XPan 实况/净化重开相机生效；相册调色盘重开相册生效；<b>POP、移轴、哈苏超清及 4K60 滤镜开关修改后需软重启</b>才会重新挂载配置。</p>
-</div>
+</section>
 
-<div class="card">
-  <h2>调试日志</h2>
+<section class="card">
+  <div class="card-head">
+    <div class="ico"><svg viewBox="0 0 24 24"><path d="m5 7 5 5-5 5M12 17h7"/></svg></div>
+    <div><h2>调试日志</h2><p>控制脚本与钩子的诊断输出等级</p></div>
+  </div>
   <div class="chips" id="logChips">
     <div class="chip" data-log="0">关闭</div>
     <div class="chip" data-log="1">精简</div>
     <div class="chip" data-log="2">详细</div>
   </div>
   <p class="hint" id="logHint"></p>
-</div>
+</section>
 
-<div class="card">
+<section class="card actions-card">
+  <div class="card-head">
+    <div class="ico"><svg viewBox="0 0 24 24"><path d="M13 2 4.8 13.2H11L9.7 22 19.2 10.5H13L13 2Z"/></svg></div>
+    <div><h2>应用更改</h2><p>保存设置后按提示重开应用或软重启</p></div>
+  </div>
   <button class="btn" id="save">保存设置</button>
-  <button class="btn ghost" id="restart">仅重开相机（部分功能生效）</button>
-  <button class="btn ghost" id="restartGallery">仅重开相册（调色盘生效）</button>
-  <button class="btn ghost" id="softReboot">软重启（应用 POP/移轴/哈苏超清等配置改动）</button>
-</div>
+  <div class="btn-row">
+    <button class="btn ghost" id="restart">重开相机</button>
+    <button class="btn ghost" id="restartGallery">重开相册</button>
+  </div>
+  <button class="btn ghost warn-btn" id="softReboot">软重启设备</button>
+  <p class="hint">重开相机用于 ISO、XPan 实况等即时生效项；重开相册用于调色盘；软重启用于 POP、移轴、哈苏超清与 4K60 等需要重新挂载配置的改动。</p>
+</section>
 
-<div class="card">
-  <h2>灵感构图诊断</h2>
-  <div class="row"><span>焦段策略</span><b id="dgMode">—</b></div>
-  <div class="row"><span>最近目标焦段</span><b id="dgTarget">—</b></div>
-  <div class="row"><span>实际焦段</span><b id="dgZoom">—</b></div>
-  <div class="row"><span>镜头判定</span><b id="dgLens">—</b></div>
-  <div class="row"><span>物距</span><b id="dgDist">—</b></div>
-  <div class="row"><span>对焦保护</span><b id="dgFocus">—</b></div>
-  <pre id="aiLog" style="margin-top:10px">加载中…</pre>
-  <button class="btn ghost" id="refreshDiag" style="margin-top:10px">刷新诊断</button>
-</div>
+<details class="card fold">
+  <summary>
+    <div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></div>
+    <div class="fold-title"><h2>灵感构图诊断</h2><p>最近一次构图识别与对焦状态</p></div>
+    <span class="chev"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+  </summary>
+  <div class="fold-body">
+    <div class="rows diag-rows">
+      <div class="row"><span>焦段策略</span><b id="dgMode">—</b></div>
+      <div class="row"><span>最近目标焦段</span><b id="dgTarget">—</b></div>
+      <div class="row"><span>实际焦段</span><b id="dgZoom">—</b></div>
+      <div class="row"><span>镜头判定</span><b id="dgLens">—</b></div>
+      <div class="row"><span>物距</span><b id="dgDist">—</b></div>
+      <div class="row"><span>对焦保护</span><b id="dgFocus">—</b></div>
+    </div>
+    <pre class="log-box" id="aiLog">加载中…</pre>
+    <button class="btn ghost sm" id="refreshDiag">刷新诊断</button>
+  </div>
+</details>
 
-<div class="card">
-  <h2>模块与钩子日志</h2>
-  <pre id="modLog">加载中…</pre>
-  <button class="btn ghost" id="refreshModLog" style="margin-top:10px">刷新模块日志</button>
-</div>
+<details class="card fold">
+  <summary>
+    <div class="ico"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h6M10 16h6"/></svg></div>
+    <div class="fold-title"><h2>模块与钩子日志</h2><p>启动、挂载与 LSPosed 钩子输出</p></div>
+    <span class="chev"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+  </summary>
+  <div class="fold-body">
+    <pre id="modLog">加载中…</pre>
+    <button class="btn ghost sm" id="refreshModLog">刷新模块日志</button>
+  </div>
+</details>
 
-<div class="card">
-  <h2>生效日志</h2>
-  <pre id="log">加载中…</pre>
-  <button class="btn ghost" id="refreshLog" style="margin-top:10px">刷新日志</button>
-</div>
+<details class="card fold">
+  <summary>
+    <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 17V7M9 17V4M14 17v-7M19 17V9"/></svg></div>
+    <div class="fold-title"><h2>相机增强日志</h2><p>25MP 触发相关实时输出</p></div>
+    <span class="chev"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+  </summary>
+  <div class="fold-body">
+    <pre id="log">加载中…</pre>
+    <button class="btn ghost sm" id="refreshLog">刷新日志</button>
+  </div>
+</details>
 
 <div class="foot">配置类开关需软重启生效 · 焦段策略下次构图生效 · 卸载请删除 /data/adb/modules/muse_highpixel</div>
+</main>
 
 <div class="toast" id="toast"></div>
 
