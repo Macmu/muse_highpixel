@@ -1,0 +1,12 @@
+muse_highpixel v2.50 构建信息
+构建日期: 2027-01-01
+模块版本: v2.50 (versionCode 61)
+内置 APK: AiCompositionOnly 1.16.18 (versionCode 83)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.50_full.zip
+大小: 43011953 bytes
+SHA256: 0f9770498e7dd6809c714a646aa817aeabd96bd6d2db210399edfe185ab03565
+内置 APK 大小: 3684471 bytes
+内置 APK MD5: 63926525d7baa3bfb46c23ca3be88442
+主要整改:
+- v2.50 复核整改第五批（XPan GL 编码性能、当前验收清单）

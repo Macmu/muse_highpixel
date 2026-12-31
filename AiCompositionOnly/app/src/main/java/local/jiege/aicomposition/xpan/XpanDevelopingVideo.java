@@ -284,6 +284,10 @@ final class XpanDevelopingVideo {
         private final int width;
         private final int height;
         private final FloatBuffer vertices;
+        private final int uNegative;
+        private final int aPosition;
+        private final int aTexCoord;
+        private boolean glChecked;
 
         Renderer(Surface input, Bitmap still, Bitmap photo, float[] area, int width, int height) throws IOException {
             this.width = width;
@@ -333,6 +337,9 @@ final class XpanDevelopingVideo {
                 GLES20.glUniform1i(GLES20.glGetUniformLocation(program, names[i]), i);
             }
             GLES20.glUniform4f(GLES20.glGetUniformLocation(program, "uArea"), area[0], area[1], area[2], area[3]);
+            uNegative = GLES20.glGetUniformLocation(program, "uNegative");
+            aPosition = GLES20.glGetAttribLocation(program, "aPosition");
+            aTexCoord = GLES20.glGetAttribLocation(program, "aTexCoord");
             vertices = ByteBuffer.allocateDirect(QUAD.length * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
             vertices.put(QUAD).position(0);
         }
@@ -340,17 +347,18 @@ final class XpanDevelopingVideo {
         void draw(float negative, long timestampNs) throws IOException {
             GLES20.glViewport(0, 0, width, height);
             GLES20.glUseProgram(program);
-            GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uNegative"), negative);
-            int position = GLES20.glGetAttribLocation(program, "aPosition");
-            int texCoord = GLES20.glGetAttribLocation(program, "aTexCoord");
+            GLES20.glUniform1f(uNegative, negative);
             vertices.position(0);
-            GLES20.glEnableVertexAttribArray(position);
-            GLES20.glVertexAttribPointer(position, 2, GLES20.GL_FLOAT, false, 16, vertices);
+            GLES20.glEnableVertexAttribArray(aPosition);
+            GLES20.glVertexAttribPointer(aPosition, 2, GLES20.GL_FLOAT, false, 16, vertices);
             vertices.position(2);
-            GLES20.glEnableVertexAttribArray(texCoord);
-            GLES20.glVertexAttribPointer(texCoord, 2, GLES20.GL_FLOAT, false, 16, vertices);
+            GLES20.glEnableVertexAttribArray(aTexCoord);
+            GLES20.glVertexAttribPointer(aTexCoord, 2, GLES20.GL_FLOAT, false, 16, vertices);
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
-            if (GLES20.glGetError() != GLES20.GL_NO_ERROR) throw new IOException("GL draw failed");
+            if (!glChecked) {
+                glChecked = true;
+                if (GLES20.glGetError() != GLES20.GL_NO_ERROR) throw new IOException("GL draw failed");
+            }
             EGLExt.eglPresentationTimeANDROID(display, surface, timestampNs);
             if (!EGL14.eglSwapBuffers(display, surface)) throw new IOException("EGL swap failed");
         }

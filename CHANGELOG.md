@@ -1,5 +1,13 @@
 # 更新日志
 
+## v2.50 (versionCode 61) — 2027-01-01
+
+### 复核整改第五批：XPan 编码性能与当前验收清单
+- `XpanDevelopingVideo.Renderer` 缓存 GL uniform/attrib location，减少每帧 `glGetUniformLocation/glGetAttribLocation` 查询；GL 错误检查只在首帧执行一次，减少每帧 GPU 同步开销。
+- 新增 `docs/acceptance_v2.50.md` 当前验收清单；`module/README.md` 更新验收引用并补充相册版本/资源状态说明。
+- 内置 APK 升级到 AiCompositionOnly 1.16.18（versionCode 83）。
+
+
 ## v2.49 (versionCode 60) — 2027-01-01
 
 ### 复核整改第四批：YUV 生命周期、资源状态与发布签名准备
