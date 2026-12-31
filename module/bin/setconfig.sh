@@ -6,6 +6,11 @@ read_cur() {
   grep "^$1=" "$CFG" 2>/dev/null | head -n 1 | cut -d= -f2
 }
 
+old_pop=$(read_cur pop_enable)
+old_tilt=$(read_cur tilt_enable)
+old_vid4k=$(read_cur video_filter_4k60_enable)
+old_hp_fx=$(read_cur highpixel_effects_enable)
+
 iso="$1"
 en="$2"
 mode="$3"
@@ -69,6 +74,11 @@ case "$log_level" in 0|1|2) ;; *) log_level=1 ;; esac
   echo "log_level=$log_level"
 } > "$CFG"
 chmod 644 "$CFG"
+
+# Restart-required config switches: mark pending soft reboot only when an active value changes.
+if [ -n "$old_pop" ] && { [ "$old_pop" != "$pop" ] || [ "$old_tilt" != "$tilt" ] || [ "$old_vid4k" != "$vid4k" ] || [ "$old_hp_fx" != "$hp_fx" ]; }; then
+  echo 1 > "$MODDIR/.need_reboot"
+fi
 
 setprop persist.sys.muse_highpixel.zoom_mode "$mode" 2>/dev/null
 setprop persist.sys.muse_highpixel.ai_canvas "$canvas" 2>/dev/null

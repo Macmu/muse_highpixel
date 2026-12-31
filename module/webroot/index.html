@@ -88,6 +88,7 @@ pre{background:#0c0e13;border:1px solid var(--line);border-radius:12px;padding:1
   <div class="row"><span>配置变体</span><b id="stVariant">—</b></div>
   <div class="row"><span>挂载方式</span><b id="stMount">—</b></div>
   <div class="row"><span>日志等级</span><b id="stLogLevel">—</b></div>
+  <div class="row"><span>生效状态</span><b id="stReboot">—</b></div>
 </div>
 
 <div class="card">
@@ -176,6 +177,16 @@ pre{background:#0c0e13;border:1px solid var(--line);border-radius:12px;padding:1
 </div>
 
 <div class="card">
+  <h2>调试日志</h2>
+  <div class="chips" id="logChips">
+    <div class="chip" data-log="0">关闭</div>
+    <div class="chip" data-log="1">精简</div>
+    <div class="chip" data-log="2">详细</div>
+  </div>
+  <p class="hint" id="logHint"></p>
+</div>
+
+<div class="card">
   <button class="btn" id="save">保存设置</button>
   <button class="btn ghost" id="restart">仅重开相机（部分功能生效）</button>
   <button class="btn ghost" id="restartGallery">仅重开相册（调色盘生效）</button>
@@ -214,7 +225,7 @@ pre{background:#0c0e13;border:1px solid var(--line);border-radius:12px;padding:1
 const MOD = '/data/adb/modules/muse_highpixel';
 const PKG = 'com.oplus.camera';
 const GALLERY_PKG = 'com.coloros.gallery3d';
-let state = { enable: 1, iso: 4800, zoomMode: 'native', canvas: 1024, palette: 1, pop: 1, popSdr: 0, popHp: 0, tilt: 1, vid4k: 1, xpanLive: 1, xpanClean: 0, hpFx: 1 };
+let state = { enable: 1, iso: 4800, zoomMode: 'native', canvas: 1024, palette: 1, pop: 1, popSdr: 0, popHp: 0, tilt: 1, vid4k: 1, xpanLive: 1, xpanClean: 0, hpFx: 1, logLevel: 1 };
 
 function toast(msg){
   const t = document.getElementById('toast');
@@ -261,6 +272,13 @@ function render(){
   document.querySelectorAll('.chip[data-iso]').forEach(c=>c.classList.toggle('active', parseInt(c.dataset.iso) === state.iso));
   document.querySelectorAll('#zoomChips .chip').forEach(c=>c.classList.toggle('active', c.dataset.mode === state.zoomMode));
   document.querySelectorAll('#canvasChips .chip').forEach(c=>c.classList.toggle('active', parseInt(c.dataset.canvas) === state.canvas));
+  document.querySelectorAll('#logChips .chip').forEach(c=>c.classList.toggle('active', parseInt(c.dataset.log) === state.logLevel));
+  const lh = document.getElementById('logHint');
+  if(lh) lh.innerHTML = state.logLevel === 0
+    ? '<b>关闭：</b>不写入脚本与钩子诊断日志，适合日常使用。'
+    : (state.logLevel === 2
+      ? '<b>详细：</b>输出移轴 mask 角度、对焦诊断与模块详细轨迹，问题排查时使用。'
+      : '<b>精简：</b>默认只保留模块加载、兼容与关键保存日志。');
   const ch = document.getElementById('canvasHint');
   if(ch) ch.innerHTML = state.canvas === 768
     ? '<b>省流 768：</b>上传长边 768，流量和耗时更低，构图定位精度可能略有下降。'
@@ -285,6 +303,7 @@ function loadConfig(){
   const xlive = /^xpan_live_enable\s*=\s*(\d)/m.exec(txt);
   const xclean = /^xpan_clean_enable\s*=\s*(\d)/m.exec(txt);
   const hpfx = /^highpixel_effects_enable\s*=\s*(\d)/m.exec(txt);
+  const lvl = /^log_level\s*=\s*(\d)/m.exec(txt);
   state.zoomMode = zm ? zm[1] : 'native';
   state.canvas = cv ? parseInt(cv[1]) : 1024;
   state.enable = en ? (en[1] === '1' ? 1 : 0) : 1;
@@ -298,6 +317,8 @@ function loadConfig(){
   state.xpanLive = xlive ? (xlive[1] === '1' ? 1 : 0) : 1;
   state.xpanClean = xclean ? (xclean[1] === '1' ? 1 : 0) : 0;
   state.hpFx = hpfx ? (hpfx[1] === '1' ? 1 : 0) : 1;
+  state.logLevel = lvl ? parseInt(lvl[1]) : 1;
+  if(state.logLevel < 0 || state.logLevel > 2) state.logLevel = 1;
   if(state.iso < 2000) state.iso = 2000;
   if(state.iso > 6400) state.iso = 6400;
   render();
@@ -313,6 +334,11 @@ function updateStaticStatus(){
   set('stMount', fb === '1' ? '回退 bind（无 NoMount）' : 'NoMount VFS');
   const ll = (sh('getprop persist.sys.muse_highpixel.log_level') || '').trim();
   set('stLogLevel', ll === '0' ? '关闭' : (ll === '2' ? '详细' : (ll === '1' ? '精简' : '—')));
+  const rebootEl = document.getElementById('stReboot');
+  if(rebootEl){
+    const need = (sh('cat ' + MOD + '/.need_reboot 2>/dev/null') || '').trim() === '1';
+    rebootEl.innerHTML = need ? '<i class="dot bad"></i>待软重启' : '<i class="dot on"></i>已生效';
+  }
   const compatEl = document.getElementById('stCompat');
   if(compatEl){
     const ok = (sh('getprop persist.sys.muse_highpixel.compat_ok') || '').trim();
@@ -402,12 +428,14 @@ function save(){
   const xlive = document.getElementById('xpanLiveEnable').checked ? 1 : 0;
   const xclean = document.getElementById('xpanCleanEnable').checked ? 1 : 0;
   const hpfx = document.getElementById('hpFxEnable').checked ? 1 : 0;
-  const out = sh('sh ' + MOD + '/bin/setconfig.sh ' + iso + ' ' + en + ' ' + mode + ' ' + canvas + ' ' + pal + ' ' + pop + ' ' + sdr + ' ' + hp + ' ' + tilt + ' ' + vid4k + ' ' + xlive + ' ' + xclean + ' ' + hpfx);
-  if(out.indexOf('iso_gate=' + iso) >= 0 && out.indexOf('zoom_mode=' + mode) >= 0 && out.indexOf('ai_canvas=' + canvas) >= 0 && out.indexOf('highpixel_effects_enable=' + hpfx) >= 0){
+  const lvl = state.logLevel;
+  const out = sh('sh ' + MOD + '/bin/setconfig.sh ' + iso + ' ' + en + ' ' + mode + ' ' + canvas + ' ' + pal + ' ' + pop + ' ' + sdr + ' ' + hp + ' ' + tilt + ' ' + vid4k + ' ' + xlive + ' ' + xclean + ' ' + hpfx + ' ' + lvl);
+  if(out.indexOf('iso_gate=' + iso) >= 0 && out.indexOf('zoom_mode=' + mode) >= 0 && out.indexOf('ai_canvas=' + canvas) >= 0 && out.indexOf('highpixel_effects_enable=' + hpfx) >= 0 && out.indexOf('log_level=' + lvl) >= 0){
     state.iso = iso; state.enable = en; state.palette = pal; state.pop = pop; state.popSdr = sdr; state.popHp = hp;
-    state.tilt = tilt; state.vid4k = vid4k; state.xpanLive = xlive; state.xpanClean = xclean; state.hpFx = hpfx;
+    state.tilt = tilt; state.vid4k = vid4k; state.xpanLive = xlive; state.xpanClean = xclean; state.hpFx = hpfx; state.logLevel = lvl;
     render(); loadStatus();
-    toast('已保存（按提示重开应用或软重启后生效）');
+    const need = (sh('cat ' + MOD + '/.need_reboot 2>/dev/null') || '').trim() === '1';
+    toast(need ? '已保存，配置开关需软重启生效' : '已保存，重开相机或相册生效');
   }else{
     toast('保存失败：' + (out || '无返回').slice(0, 60));
   }
@@ -440,6 +468,13 @@ document.querySelectorAll('#zoomChips .chip').forEach(c=>{
 document.querySelectorAll('#canvasChips .chip').forEach(c=>{
   c.addEventListener('click', ()=>{
     state.canvas = parseInt(c.dataset.canvas);
+    render();
+  });
+});
+
+document.querySelectorAll('#logChips .chip').forEach(c=>{
+  c.addEventListener('click', ()=>{
+    state.logLevel = parseInt(c.dataset.log);
     render();
   });
 });

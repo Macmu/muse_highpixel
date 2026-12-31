@@ -1,5 +1,19 @@
 # 更新日志
 
+## v2.27 (versionCode 38) — 2026-12-31
+
+### WebUI 与状态提示
+- WebUI 新增「调试日志」三档选择（关闭 / 精简 / 详细），保存时把 `log_level` 作为第 14 参数传给 `setconfig.sh`，状态卡实时显示日志等级。
+- WebUI 新增「生效状态」：修改 POP、移轴、4K60 滤镜或哈苏超清效果开关后由 `setconfig.sh` 写入 `.need_reboot`，界面显示「待软重启」；`service.sh` 启动后清除标记恢复「已生效」。
+- `setconfig.sh` 仅在配置类开关实际变化时写标记，仅改 ISO / 日志等级等无需重启项不会误报。
+
+### 兼容状态
+- `service.sh` 在 NoMount `nm module load` 失败、或回退 bind 挂载失败与目标缺失时将 `compat_ok` 置 0，不再出现挂载失败仍显示兼容的状态。
+
+### 验证
+- 脚本语法与 WebUI 脚本语法校验通过；设备软重启后 `compat_ok=1`、NoMount 加载正常，预置 `.need_reboot` 启动后清除。
+- 设备实测 `setconfig.sh` 日志等级切换与 `.need_reboot` 标记生成均符合预期，测试后配置与属性已恢复。
+
 ## v2.26 (versionCode 37) — 2026-12-31
 
 ### 移轴横屏方向

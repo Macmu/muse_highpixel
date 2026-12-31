@@ -53,6 +53,7 @@ setprop persist.sys.muse_highpixel.highpixel_effects_enable "$HP_FX" 2>/dev/null
 setprop persist.sys.muse_highpixel.log_level "$LOG_LEVEL" 2>/dev/null
 
 : > "$LOG"
+rm -f "$MODDIR/.need_reboot" 2>/dev/null
 logk "service start palette=$PALETTE_EN pop=$POP_EN sdr=$POP_SDR hp=$POP_HP tilt=$TILT_EN vid4k=$VID4K_EN xpan_live=$XPAN_LIVE xpan_clean=$XPAN_CLEAN hp_fx=$HP_FX log_level=$LOG_LEVEL"
 
 BUILD_ID=$(getprop ro.build.display.id 2>/dev/null)
@@ -95,17 +96,31 @@ if [ -x "$NM" ]; then
         sleep 1
         i=$((i + 1))
     done
-    "$NM" module load "$MODDIR" >> "$LOG" 2>&1 && logk "nm module load ok"
+    if "$NM" module load "$MODDIR" >> "$LOG" 2>&1; then
+        logk "nm module load ok"
+    else
+        COMPAT_OK=0
+        setprop persist.sys.muse_highpixel.compat_ok 0 2>/dev/null
+        logk "nm module load failed; compat_ok=0"
+    fi
 else
     ODM_STAGE="$MODDIR/system/odm"
     CFG_DIR="/odm/etc/camera/config"
+    MOUNT_FAIL_FILE="$MODDIR/.mount_fail"
+    rm -f "$MOUNT_FAIL_FILE"
     bind_existing() {
         src="$1"; dst="$2"
         [ -f "$src" ] || return 0
         if [ -e "$dst" ]; then
-            mount --bind "$src" "$dst" >> "$LOG" 2>&1 && logk "bound $dst" || true
+            if mount --bind "$src" "$dst" >> "$LOG" 2>&1; then
+                logk "bound $dst"
+            else
+                logk "bind failed $dst"
+                echo 1 > "$MOUNT_FAIL_FILE"
+            fi
         else
             logk "fallback skipped missing target $dst (requires NoMount)"
+            echo 1 > "$MOUNT_FAIL_FILE"
         fi
     }
     logk "nomount absent; applying fallback bind mounts after compat check"
@@ -121,6 +136,12 @@ else
             bind_existing "$f" "/odm/etc/camera/$sub/$rel"
         done
     done
+    if [ -f "$MOUNT_FAIL_FILE" ]; then
+        COMPAT_OK=0
+        setprop persist.sys.muse_highpixel.compat_ok 0 2>/dev/null
+        logk "fallback mount failed or missing target; compat_ok=0"
+    fi
+    rm -f "$MOUNT_FAIL_FILE"
 fi
 
 # 2. Wait briefly for /data/user/0 after boot decrypt

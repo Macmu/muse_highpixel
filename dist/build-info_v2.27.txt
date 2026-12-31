@@ -1,0 +1,14 @@
+muse_highpixel v2.27 构建信息
+构建日期: 2026-12-31
+模块版本: v2.27 (versionCode 38)
+内置 APK: AiCompositionOnly 1.16.2 (versionCode 67)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.27_full.zip
+大小: 43008197 bytes
+SHA256: 5762147fde1c0bbbb3818375d3edb842c1973eb81c0da877affddd9191ca67e0
+内置 APK 大小: 3700859 bytes
+内置 APK MD5: 59d309fe08d8c73b9a4db15532874b74
+主要整改:
+- WebUI 新增调试日志等级选择（关闭/精简/详细），保存脚本写入 log_level
+- WebUI 新增生效状态展示与待软重启标记，配置类开关切换后提示软重启
+- service.sh 在 NoMount 加载失败或回退 bind 失败/缺失目标时将 compat_ok 置 0
