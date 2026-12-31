@@ -255,15 +255,11 @@ pre{background:var(--pre);border:1px solid var(--line-soft);border-radius:12px;p
       <label class="switch"><input type="checkbox" id="vid4kEnable" aria-label="普通录像 4K 与 60fps 滤镜"><span class="track"></span></label>
     </div>
     <div class="row">
-      <div><b class="row-title">XPan 显影实况照片</b><span class="row-desc">XPan 拍照自动合成带快门声的负片显影实况照片</span></div>
-      <label class="switch"><input type="checkbox" id="xpanLiveEnable" aria-label="XPan 显影实况照片"><span class="track"></span></label>
-    </div>
-    <div class="row">
       <div><b class="row-title">超清滤镜与调色盘<span class="tag">需软重启</span></b><span class="row-desc">高像素模式显示为超清，补齐滤镜/调色盘/柔光</span></div>
       <label class="switch"><input type="checkbox" id="hpFxEnable" aria-label="超清滤镜与调色盘"><span class="track"></span></label>
     </div>
   </div>
-  <p class="hint">LSPosed 中需同时勾选 <b>相机 (com.oplus.camera)</b> 与 <b>相册 (com.coloros.gallery3d)</b>。ISO、门限、灵感构图、XPan 实况重开相机生效；相册调色盘重开相册生效；<b>POP、移轴、超清及 4K60 滤镜开关修改后需软重启</b>才会重新挂载配置。</p>
+  <p class="hint">LSPosed 中需同时勾选 <b>相机 (com.oplus.camera)</b> 与 <b>相册 (com.coloros.gallery3d)</b>。ISO、门限、灵感构图重开相机生效；相册调色盘重开相册生效；<b>POP、移轴、超清及 4K60 滤镜开关修改后需软重启</b>才会重新挂载配置。</p>
 </section>
 
 <section class="card">
@@ -290,7 +286,7 @@ pre{background:var(--pre);border:1px solid var(--line-soft);border-radius:12px;p
     <button class="btn ghost" id="restartGallery">重开相册</button>
   </div>
   <button class="btn ghost warn-btn" id="softReboot">软重启设备</button>
-  <p class="hint">重开相机用于 ISO、XPan 实况等即时生效项；重开相册用于调色盘；软重启用于 POP、移轴、超清与 4K60 等需要重新挂载配置的改动。</p>
+  <p class="hint">重开相机用于 ISO 等即时生效项；重开相册用于调色盘；软重启用于 POP、移轴、超清与 4K60 等需要重新挂载配置的改动。</p>
 </section>
 
 <details class="card fold">
@@ -347,7 +343,7 @@ pre{background:var(--pre);border:1px solid var(--line-soft);border-radius:12px;p
 const MOD = '/data/adb/modules/muse_highpixel';
 const PKG = 'com.oplus.camera';
 const GALLERY_PKG = 'com.coloros.gallery3d';
-let state = { enable: 1, iso: 4800, zoomMode: 'native', canvas: 1024, palette: 1, pop: 1, tilt: 1, vid4k: 1, xpanLive: 1, hpFx: 1, logLevel: 1 };
+let state = { enable: 1, iso: 4800, zoomMode: 'native', canvas: 1024, palette: 1, pop: 1, tilt: 1, vid4k: 1, hpFx: 1, logLevel: 1 };
 
 function toast(msg){
   const t = document.getElementById('toast');
@@ -378,7 +374,6 @@ function render(){
   document.getElementById('popEnable').checked = !!state.pop;
   document.getElementById('tiltEnable').checked = !!state.tilt;
   document.getElementById('vid4kEnable').checked = !!state.vid4k;
-  document.getElementById('xpanLiveEnable').checked = !!state.xpanLive;
   document.getElementById('hpFxEnable').checked = !!state.hpFx;
   const s = document.getElementById('iso');
   s.value = String(state.iso);
@@ -424,7 +419,6 @@ function loadConfig(){
   const pop = /^pop_enable\s*=\s*(\d)/m.exec(txt);
   const tilt = /^tilt_enable\s*=\s*(\d)/m.exec(txt);
   const vid4k = /^video_filter_4k60_enable\s*=\s*(\d)/m.exec(txt);
-  const xlive = /^xpan_live_enable\s*=\s*(\d)/m.exec(txt);
   const hpfx = /^highpixel_effects_enable\s*=\s*(\d)/m.exec(txt);
   const lvl = /^log_level\s*=\s*(\d)/m.exec(txt);
   state.zoomMode = zm ? zm[1] : 'native';
@@ -435,7 +429,6 @@ function loadConfig(){
   state.pop = pop ? (pop[1] === '1' ? 1 : 0) : 1;
   state.tilt = tilt ? (tilt[1] === '1' ? 1 : 0) : 1;
   state.vid4k = vid4k ? (vid4k[1] === '1' ? 1 : 0) : 1;
-  state.xpanLive = xlive ? (xlive[1] === '1' ? 1 : 0) : 1;
   state.hpFx = hpfx ? (hpfx[1] === '1' ? 1 : 0) : 1;
   state.logLevel = lvl ? parseInt(lvl[1]) : 1;
   if(state.logLevel < 0 || state.logLevel > 2) state.logLevel = 1;
@@ -572,13 +565,13 @@ function save(){
   const pop = document.getElementById('popEnable').checked ? 1 : 0;
   const tilt = document.getElementById('tiltEnable').checked ? 1 : 0;
   const vid4k = document.getElementById('vid4kEnable').checked ? 1 : 0;
-  const xlive = document.getElementById('xpanLiveEnable').checked ? 1 : 0;
+  const xlive = 1;
   const hpfx = document.getElementById('hpFxEnable').checked ? 1 : 0;
   const lvl = state.logLevel;
   const out = sh('sh ' + MOD + '/bin/setconfig.sh ' + iso + ' ' + en + ' ' + mode + ' ' + canvas + ' ' + pal + ' ' + pop + ' ' + tilt + ' ' + vid4k + ' ' + xlive + ' ' + hpfx + ' ' + lvl);
   if(out.indexOf('iso_gate=' + iso) >= 0 && out.indexOf('zoom_mode=' + mode) >= 0 && out.indexOf('ai_canvas=' + canvas) >= 0 && out.indexOf('highpixel_effects_enable=' + hpfx) >= 0 && out.indexOf('log_level=' + lvl) >= 0){
     state.iso = iso; state.enable = en; state.palette = pal; state.pop = pop;
-    state.tilt = tilt; state.vid4k = vid4k; state.xpanLive = xlive; state.hpFx = hpfx; state.logLevel = lvl;
+    state.tilt = tilt; state.vid4k = vid4k; state.hpFx = hpfx; state.logLevel = lvl;
     render(); loadStatus();
     const need = (sh('cat ' + MOD + '/.need_reboot 2>/dev/null') || '').trim() === '1';
     toast(need ? '已保存，配置开关需软重启生效' : '已保存，重开相机或相册生效');

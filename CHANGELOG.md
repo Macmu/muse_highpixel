@@ -1,5 +1,14 @@
 # 更新日志
 
+## v2.44 (versionCode 55) — 2026-12-31
+
+### XPan 显影实况改为固定开启，WebUI 移除开关
+- WebUI「影像功能扩展」移除「XPan 显影实况照片」一行，不再显示该开关；相关生效提示同步清理。
+- `FeaturePrefs` 中 XPan 显影实况只受兼容门禁控制，不再读取开关属性；`service.sh` / `post-fs-data.sh` 固定同步 `xpan_live_enable=1`，旧配置中的 0 也会被忽略。
+- `setconfig.sh` 固定写入 `xpan_live_enable=1`，旧缓存 WebUI 传 0 也不会关闭功能。
+- 内置 APK 升级到 AiCompositionOnly 1.16.13（versionCode 78）。
+
+
 ## v2.43 (versionCode 54) — 2026-12-31
 
 ### ISO 滑轨下限收敛到 3200，均衡档居中

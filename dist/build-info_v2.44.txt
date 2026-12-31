@@ -1,0 +1,13 @@
+muse_highpixel v2.44 构建信息
+构建日期: 2026-12-31
+模块版本: v2.44 (versionCode 55)
+内置 APK: AiCompositionOnly 1.16.13 (versionCode 78)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.44_full.zip
+大小: 43008139 bytes
+SHA256: 0c5cffe5b45adeaf2d2059ede7f94a555de94f140b2cfa0e76fbce2fb5c9baef
+内置 APK 大小: 3684475 bytes
+内置 APK MD5: dcb19e6f46b1364b87413e8d8e885001
+主要整改:
+- WebUI 移除 XPan 显影实况照片开关
+- XPan 显影实况固定开启，不读取开关属性

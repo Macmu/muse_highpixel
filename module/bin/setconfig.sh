@@ -19,7 +19,8 @@ palette="${5:-$(read_cur palette_enable)}"
 pop="${6:-$(read_cur pop_enable)}"
 tilt="${7:-$(read_cur tilt_enable)}"
 vid4k="${8:-$(read_cur video_filter_4k60_enable)}"
-xpan_live="${9:-$(read_cur xpan_live_enable)}"
+# XPan 显影实况固定开启，不提供关闭入口
+xpan_live=1
 hp_fx="${10:-$(read_cur highpixel_effects_enable)}"
 log_level="${11:-$(read_cur log_level)}"
 
@@ -33,7 +34,6 @@ case "$palette" in 0|1) ;; *) palette=1 ;; esac
 case "$pop" in 0|1) ;; *) pop=1 ;; esac
 case "$tilt" in 0|1) ;; *) tilt=1 ;; esac
 case "$vid4k" in 0|1) ;; *) vid4k=1 ;; esac
-case "$xpan_live" in 0|1) ;; *) xpan_live=1 ;; esac
 case "$hp_fx" in 0|1) ;; *) hp_fx=1 ;; esac
 case "$log_level" in 0|1|2) ;; *) log_level=1 ;; esac
 
@@ -46,7 +46,7 @@ case "$log_level" in 0|1|2) ;; *) log_level=1 ;; esac
   echo "# pop_enable=1 启用 POP 复古相机模式，0 关闭恢复原厂"
   echo "# tilt_enable=1 启用官方移轴模式 (tilt_shift_mode)，0 关闭恢复原厂"
   echo "# video_filter_4k60_enable=1 解锁普通录像 4K/60fps 滤镜，0 关闭"
-  echo "# xpan_live_enable=1 启用 XPan 显影实况照片，0 关闭"
+  echo "# xpan_live_enable=1 固定开启 XPan 显影实况照片（WebUI 不提供开关）"
   echo "# highpixel_effects_enable=1 启用超清滤镜/调色盘/柔光，0 关闭"
   echo "# log_level=0 关闭脚本日志，1 精简（默认），2 详细"
   echo "enable=$en"

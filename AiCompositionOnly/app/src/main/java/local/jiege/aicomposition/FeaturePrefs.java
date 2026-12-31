@@ -17,7 +17,6 @@ public final class FeaturePrefs {
     public static final String PROP_POP_ENABLE = "persist.sys.muse_highpixel.pop_enable";
     public static final String PROP_TILT_ENABLE = "persist.sys.muse_highpixel.tilt_enable";
     public static final String PROP_VIDEO_FILTER_4K60 = "persist.sys.muse_highpixel.video_filter_4k60_enable";
-    public static final String PROP_XPAN_LIVE = "persist.sys.muse_highpixel.xpan_live_enable";
     public static final String PROP_HIGHPIXEL_EFFECTS = "persist.sys.muse_highpixel.highpixel_effects_enable";
     public static final String PROP_COMPAT_OK = "persist.sys.muse_highpixel.compat_ok";
     public static final String PROP_LOG_LEVEL = "persist.sys.muse_highpixel.log_level";
@@ -41,7 +40,7 @@ public final class FeaturePrefs {
             this.pop = ok && readBoolProp(PROP_POP_ENABLE, false);
             this.tilt = ok && readBoolProp(PROP_TILT_ENABLE, false);
             this.videoFilter4k60 = ok && readBoolProp(PROP_VIDEO_FILTER_4K60, false);
-            this.xpanLive = ok && readBoolProp(PROP_XPAN_LIVE, false);
+            this.xpanLive = ok;
             this.highPixelEffects = ok && readBoolProp(PROP_HIGHPIXEL_EFFECTS, false);
             String raw = readProp(PROP_LOG_LEVEL, "1");
             this.logLevel = "0".equals(raw) ? 0 : ("2".equals(raw) ? 2 : 1);

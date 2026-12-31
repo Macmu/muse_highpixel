@@ -31,7 +31,7 @@ case "$LOG_LEVEL" in 0|1|2) ;; *) LOG_LEVEL=1 ;; esac
 logk() { [ "$LOG_LEVEL" = "0" ] && return 0; echo "$*" >> "$LOG"; }
 logv() { [ "$LOG_LEVEL" = "2" ] || return 0; echo "$*" >> "$LOG"; }
 VID4K_EN=$(read_flag video_filter_4k60_enable 1)
-XPAN_LIVE=$(read_flag xpan_live_enable 1)
+XPAN_LIVE=1
 ZOOM_MODE=$(grep "^zoom_mode=" "$MODDIR/config.prop" 2>/dev/null | head -n 1 | cut -d= -f2)
 case "$ZOOM_MODE" in official|native) ;; *) ZOOM_MODE=native ;; esac
 AI_CANVAS=$(grep "^ai_canvas=" "$MODDIR/config.prop" 2>/dev/null | head -n 1 | cut -d= -f2)
