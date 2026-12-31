@@ -47,6 +47,7 @@ set_prop persist.sys.muse_highpixel.video_filter_4k60_enable "$VID4K_EN"
 set_prop persist.sys.muse_highpixel.xpan_live_enable "$XPAN_LIVE"
 set_prop persist.sys.muse_highpixel.highpixel_effects_enable "$HP_FX_EN"
 set_prop persist.sys.muse_highpixel.log_level "$LOG_LEVEL"
+set_prop persist.sys.muse_highpixel.config_variant ""
 
 : > "$LOG"
 : > "$STATE"
@@ -101,8 +102,7 @@ label_tree() {
     DIR="$1"
     CTX="${2:-u:object_r:vendor_configs_file:s0}"
     chown -R root:root "$DIR" 2>/dev/null
-    find "$DIR" -type d -exec chmod 0755 {} \; 2>/dev/null
-    find "$DIR" -type f -exec chmod 0644 {} \; 2>/dev/null
+    chmod -R u=rwX,go=rX "$DIR" 2>/dev/null
     chcon -R "$CTX" "$DIR" 2>/dev/null
 }
 
@@ -182,6 +182,7 @@ fi
 if [ -n "$CFG_TAG" ] && [ -f "$MODDIR/config/camera_unit_config$CFG_TAG" ]; then
     cp -f "$MODDIR/config/camera_unit_config$CFG_TAG" "$ODM_STAGE/etc/camera/config/camera_unit_config"
 fi
+set_prop persist.sys.muse_highpixel.config_variant "cfg=${CFG_TAG:-base} pb=${PB_TAG:-base}"
 logk "config_variant cfg=${CFG_TAG:-base} pb=${PB_TAG:-base} hp_fx=$HP_FX_EN"
 
 if [ "$POP_EN" = "1" ] && [ -d "$MODDIR/payload/meishe_lut" ]; then

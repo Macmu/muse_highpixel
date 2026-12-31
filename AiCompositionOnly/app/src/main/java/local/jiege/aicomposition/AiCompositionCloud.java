@@ -20,6 +20,8 @@ import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.ZipEntry;
@@ -81,6 +83,20 @@ final class AiCompositionCloud {
     private static final long REQUEST_TIMEOUT_MS = 6500;
     private static final int MAX_ATTEMPTS = 4;
     private static final long RETRY_INTERVAL_MS = 1500;
+
+    private static final ExecutorService CLOUD_POOL = Executors.newCachedThreadPool(r -> {
+        Thread t = new Thread(r, "AiCompositionCloud");
+        t.setDaemon(true);
+        return t;
+    });
+
+    private static void logK(String line) {
+        if (FeaturePrefs.logLevel() >= 1) XposedBridge.log(line);
+    }
+
+    private static void logV(String line) {
+        if (FeaturePrefs.diagLog()) XposedBridge.log(line);
+    }
 
     private static final AtomicBoolean fallbackLogged = new AtomicBoolean(false);
     private static final Object gate = new Object();
@@ -154,18 +170,18 @@ final class AiCompositionCloud {
             // A new composition round must not wait up to REQUEST_TIMEOUT_MS for an old IPC call.
             // Retire the old session; the old worker sees cancelled(token) and will not touch the
             // new session or deliver a late answer.
-            XposedBridge.log(TAG + "superseding active cloud request");
+            logV(TAG + "superseding active cloud request");
             resetSession();
         }
         final int rawW = buffer.getWidth(), rawH = buffer.getHeight();
         Bitmap master = scale(buffer);
         if (master == null) {
             finish(myToken);
-            XposedBridge.log(TAG + "cloud skipped: frame unusable");
+            logK(TAG + "cloud skipped: frame unusable");
             return false;
         }
         final float base = baseZoom > 0.1f && Float.isFinite(baseZoom) ? baseZoom : 1.0f;
-        Thread worker = new Thread(() -> {
+        final Runnable worker = () -> {
             long overallStart = SystemClock.elapsedRealtime();
             String lastError = "no result";
             String json = null;
@@ -204,17 +220,17 @@ final class AiCompositionCloud {
                         String raw = invokeWithTimeout(sess, method, request(1.0f), handed, timeout);
                         long cost = SystemClock.elapsedRealtime() - start;
                         if (raw == null || raw.isEmpty()) {
-                            XposedBridge.log(TAG + "cloud attempt " + attempt + " returned nothing after " + cost + " ms");
+                            logV(TAG + "cloud attempt " + attempt + " returned nothing after " + cost + " ms");
                             lastError = "empty response";
                             continue;
                         }
-                        XposedBridge.log(TAG + "cloud answered in " + cost + " ms (attempt " + attempt + "): raw="
+                        logV(TAG + "cloud answered in " + cost + " ms (attempt " + attempt + "): raw="
                             + rawW + "x" + rawH + " canvas=" + master.getWidth() + "x" + master.getHeight()
                             + " base=" + base + " " + raw);
                         Box box = Box.parse(raw, master.getWidth(), master.getHeight());
                         if (box == null) { lastError = "unusable result"; continue; }
                         if (reanchor && box.isDefaultCenter()) {
-                            XposedBridge.log(TAG + "reanchor: no subject found on new lens");
+                            logV(TAG + "reanchor: no subject found on new lens");
                             lastError = "no subject on new lens";
                             continue;
                         }
@@ -223,7 +239,7 @@ final class AiCompositionCloud {
                         // lens whose closest focus distance is farther than the current subject.
                         FocusGuard.Snapshot focus = FocusGuard.snapshot(base);
                         if (focus.valid && focus.tooClose && !FocusGuard.anyLensCanFocus(focus)) {
-                            XposedBridge.log(TAG + "focus guard: subject too close for every lens, aborting round (" + focus + ")");
+                            logV(TAG + "focus guard: subject too close for every lens, aborting round (" + focus + ")");
                             tooCloseAbort = true;
                             lastError = "too_close";
                             break;
@@ -233,13 +249,13 @@ final class AiCompositionCloud {
                         // absolute (and sub-1.2x requests at 10x) so a bad answer cannot jump to 30x.
                         double maxAbs = box.zoom < MIN_ZOOM - 0.001 ? 10.0 : 16.0;
                         if (wantedAbs > maxAbs) {
-                            XposedBridge.log(TAG + "cloud zoom clamped " + wantedAbs + " -> " + maxAbs);
+                            logV(TAG + "cloud zoom clamped " + wantedAbs + " -> " + maxAbs);
                             wantedAbs = maxAbs;
                         }
                         double baselineAbs = nearestValidOfficialZoom(base, wantedAbs);
                         double targetAbs = chooseTargetAbs(base, wantedAbs, focus);
                         if (targetAbs < 0) {
-                            XposedBridge.log(TAG + "focus guard: current lens cannot focus, aborting round (" + focus + ")");
+                            logV(TAG + "focus guard: current lens cannot focus, aborting round (" + focus + ")");
                             tooCloseAbort = true;
                             lastError = "too_close";
                             break;
@@ -253,7 +269,7 @@ final class AiCompositionCloud {
                         lastTargetAbs = (float) (base * rel);
                         boolean focusAffected = keptBase || Math.abs(targetAbs - baselineAbs) > 0.02;
                         if (Math.abs(rel - box.zoom) > 0.02 || Math.abs(targetAbs - wantedAbs) > 0.02) {
-                            XposedBridge.log(TAG + "lens snap mode=" + zoomMode()
+                            logV(TAG + "lens snap mode=" + zoomMode()
                                 + " base=" + base + " cloudZoom=" + box.zoom
                                 + " wantedAbs=" + wantedAbs + " -> " + targetAbs + " rel=" + rel
                                 + " keptBase=" + keptBase + " focusAffected=" + focusAffected
@@ -269,7 +285,7 @@ final class AiCompositionCloud {
                     } catch (Throwable error) {
                         long cost = SystemClock.elapsedRealtime() - start;
                         lastError = String.valueOf(error);
-                        XposedBridge.log(TAG + "cloud attempt " + attempt + " failed in " + cost + " ms: " + error);
+                        logK(TAG + "cloud attempt " + attempt + " failed in " + cost + " ms: " + error);
                         if (copy != null) {
                             try { copy.recycle(); } catch (Throwable ignored) {}
                         }
@@ -281,7 +297,7 @@ final class AiCompositionCloud {
                     }
                 }
                 if (cancelled(myToken)) {
-                    XposedBridge.log(TAG + "cloud round cancelled: " + lastError);
+                    logV(TAG + "cloud round cancelled: " + lastError);
                     return;
                 }
                 if (tooCloseAbort) {
@@ -289,20 +305,19 @@ final class AiCompositionCloud {
                 } else if (json != null) {
                     answer.onSuccess(json);
                 } else {
-                    XposedBridge.log(TAG + "cloud round failed after " + (SystemClock.elapsedRealtime() - overallStart)
+                    logK(TAG + "cloud round failed after " + (SystemClock.elapsedRealtime() - overallStart)
                         + " ms: " + lastError);
                     answer.onFailure(lastError);
                 }
             } catch (Throwable error) {
-                XposedBridge.log(TAG + "cloud worker crashed: " + error);
+                logK(TAG + "cloud worker crashed: " + error);
                 if (!cancelled(myToken)) answer.onFailure("worker: " + error);
             } finally {
                 try { master.recycle(); } catch (Throwable ignored) {}
                 finish(myToken);
             }
-        }, "AiCompositionCloud");
-        worker.setDaemon(true);
-        worker.start();
+        };
+        CLOUD_POOL.execute(worker);
         return true;
     }
 
@@ -331,10 +346,10 @@ final class AiCompositionCloud {
                 Method request = sessionClass.getMethod("request", Bitmap.class, String.class);
                 session = created;
                 requestMethod = request;
-                XposedBridge.log(TAG + "cloud channel ready");
+                logV(TAG + "cloud channel ready");
                 return true;
             } catch (Throwable error) {
-                XposedBridge.log(TAG + "cloud channel unavailable: " + error);
+                logK(TAG + "cloud channel unavailable: " + error);
                 session = null;
                 requestMethod = null;
                 return false;
@@ -371,16 +386,15 @@ final class AiCompositionCloud {
             requestMethod = null;
         }
         if (old == null) return;
-        Thread closer = new Thread(() -> {
+        final Runnable closer = () -> {
             try {
                 Method close = old.getClass().getMethod("close");
                 close.invoke(old);
             } catch (Throwable error) {
-                XposedBridge.log(TAG + "close old session failed: " + error);
+                logK(TAG + "close old session failed: " + error);
             }
-        }, "AiCompositionCloudClose");
-        closer.setDaemon(true);
-        closer.start();
+        };
+        CLOUD_POOL.execute(closer);
     }
 
     private static String invokeWithTimeout(Object sess, Method method, String request, Bitmap bitmap, long timeoutMs)
@@ -388,7 +402,7 @@ final class AiCompositionCloud {
         final CountDownLatch latch = new CountDownLatch(1);
         final String[] out = new String[1];
         final Throwable[] err = new Throwable[1];
-        Thread call = new Thread(() -> {
+        final Runnable callTask = () -> {
             try {
                 out[0] = invoke(sess, method, request, bitmap);
             } catch (Throwable error) {
@@ -397,9 +411,8 @@ final class AiCompositionCloud {
                 try { bitmap.recycle(); } catch (Throwable ignored) {}
                 latch.countDown();
             }
-        }, "AiCompositionCloudIpc");
-        call.setDaemon(true);
-        call.start();
+        };
+        CLOUD_POOL.execute(callTask);
         boolean done;
         try {
             done = latch.await(Math.max(300, timeoutMs), TimeUnit.MILLISECONDS);
@@ -457,7 +470,7 @@ final class AiCompositionCloud {
             hardware = Bitmap.wrapHardwareBuffer(buffer, null);
         } catch (Throwable error) {
             if (fallbackLogged.compareAndSet(false, true)) {
-                XposedBridge.log(TAG + "buffer wrap failed, using camera copy: " + error);
+                logV(TAG + "buffer wrap failed, using camera copy: " + error);
             }
         }
         Bitmap source = hardware;
@@ -473,7 +486,7 @@ final class AiCompositionCloud {
             }
             return result;
         } catch (Throwable error) {
-            XposedBridge.log(TAG + "frame scale failed: " + error);
+            logV(TAG + "frame scale failed: " + error);
             return null;
         }
     }
@@ -491,7 +504,7 @@ final class AiCompositionCloud {
             Method toPlanes = utils.getMethod("copyHwBufferToPlanes", HardwareBuffer.class);
             ByteBuffer[] planes = (ByteBuffer[]) toPlanes.invoke(null, buffer);
             if (planes == null || planes.length < 2 || planes[0] == null) {
-                XposedBridge.log(TAG + "yuv planes unavailable: " + (planes == null ? "null" : planes.length));
+                logV(TAG + "yuv planes unavailable: " + (planes == null ? "null" : planes.length));
                 return null;
             }
             int w = buffer.getWidth(), h = buffer.getHeight();
@@ -515,7 +528,7 @@ final class AiCompositionCloud {
                     ByteBuffer p2 = planes[2].duplicate(); p2.position(0);
                     sb.append(" p2first=").append(p2.get(0) & 255).append(",").append(p2.get(1) & 255);
                 }
-                XposedBridge.log(TAG + sb);
+                logV(TAG + sb);
             }
             Bitmap out = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888);
             ByteBuffer yPlane = planes[0].duplicate();
@@ -563,7 +576,7 @@ final class AiCompositionCloud {
             if (isNearlyBlack(out)) { out.recycle(); return null; }
             return out;
         } catch (Throwable error) {
-            XposedBridge.log(TAG + "yuv frame conversion failed: " + error);
+            logV(TAG + "yuv frame conversion failed: " + error);
             return null;
         }
     }
@@ -582,7 +595,7 @@ final class AiCompositionCloud {
             return target;
         } catch (Throwable error) {
             if (fallbackLogged.compareAndSet(false, true)) {
-                XposedBridge.log(TAG + "buffer copy failed: " + error);
+                logV(TAG + "buffer copy failed: " + error);
             }
             return null;
         }
@@ -601,9 +614,9 @@ final class AiCompositionCloud {
                 double[] parsed = readOfficialZooms();
                 if (parsed != null && parsed.length >= 4) {
                     officialZooms = parsed;
-                    XposedBridge.log(TAG + "official zoom ladder from camera config: " + java.util.Arrays.toString(parsed));
+                    logV(TAG + "official zoom ladder from camera config: " + java.util.Arrays.toString(parsed));
                 } else {
-                    XposedBridge.log(TAG + "official zoom ladder fallback: " + java.util.Arrays.toString(FALLBACK_OFFICIAL_ZOOMS));
+                    logV(TAG + "official zoom ladder fallback: " + java.util.Arrays.toString(FALLBACK_OFFICIAL_ZOOMS));
                 }
             }
         }
@@ -702,7 +715,7 @@ final class AiCompositionCloud {
         }
         // No upward zoom is focusable, but the active lens can still focus the subject as-is:
         // keep the current focal length rather than rejecting the round.
-        XposedBridge.log(TAG + "focus guard: no upward focusable zoom from base=" + base
+        logV(TAG + "focus guard: no upward focusable zoom from base=" + base
             + " wanted=" + wantedAbs + " focus=[" + focus + "], keeping base lens");
         return base;
     }
@@ -892,7 +905,7 @@ final class AiCompositionCloud {
                 if (parsed.right <= parsed.left || parsed.bottom <= parsed.top) return null;
                 return parsed;
             } catch (Throwable error) {
-                XposedBridge.log(TAG + "cloud result unusable: " + error);
+                logK(TAG + "cloud result unusable: " + error);
                 return null;
             }
         }
@@ -917,11 +930,11 @@ final class AiCompositionCloud {
                 .put("version", "cloud")
                 .put("confidenceLevel", 100)
                 .put("compositionDesc", description));
-            XposedBridge.log(TAG + "crop sent zoom=" + box.zoom + " rect=" + crops.optJSONObject(0).optJSONArray("srcCrop")
+            logV(TAG + "crop sent zoom=" + box.zoom + " rect=" + crops.optJSONObject(0).optJSONArray("srcCrop")
                 + " raw=" + rawW + "x" + rawH + " canvas=" + (int) box.canvasW + "x" + (int) box.canvasH);
             return new JSONObject().put("outputNum", crops.length()).put("crops", crops).toString();
         } catch (Throwable error) {
-            XposedBridge.log(TAG + "camera json failed: " + error);
+            logK(TAG + "camera json failed: " + error);
             return null;
         }
     }

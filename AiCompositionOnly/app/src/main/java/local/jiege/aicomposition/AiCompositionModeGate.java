@@ -142,14 +142,26 @@ public final class AiCompositionModeGate {
                     }
                 }
             });
+            // Some POP transitions reveal the button by animating alpha while visibility stays
+            // VISIBLE, so keep a narrowly-filtered alpha guard as the last line of defense.
             XposedBridge.hookAllMethods(View.class, "setAlpha", new XC_MethodHook() {
-                @Override protected void afterHookedMethod(MethodHookParam param) {
+                @Override protected void beforeHookedMethod(MethodHookParam param) {
                     if (!(param.thisObject instanceof View)) return;
                     View v = (View) param.thisObject;
-                    boolean hide = isLegacyLeft(v) ? "retroCamera".equals(activeMode)
-                            : (isGuarded(v) && !ALLOWED.contains(activeMode));
-                    if (!hide) return;
-                    if (v.getVisibility() != View.GONE) {
+                    int id = v.getId();
+                    boolean legacy = legacyLeftButtonId != 0 && id == legacyLeftButtonId;
+                    boolean ai = (aiButtonId != 0 && id == aiButtonId)
+                            || (guideButtonId != 0 && id == guideButtonId)
+                            || "AICompositionEnterButton".equals(v.getClass().getSimpleName());
+                    if (!legacy && !ai) return;
+                    if (legacy) {
+                        if ("retroCamera".equals(activeMode) && v.getVisibility() != View.GONE) {
+                            v.setVisibility(View.GONE);
+                            hiddenByUs.put(v, Boolean.TRUE);
+                        }
+                        return;
+                    }
+                    if (!ALLOWED.contains(activeMode) && v.getVisibility() != View.GONE) {
                         v.setVisibility(View.GONE);
                         hiddenByUs.put(v, Boolean.TRUE);
                     }

@@ -1,0 +1,16 @@
+muse_highpixel v2.37 构建信息
+构建日期: 2026-12-31
+模块版本: v2.37 (versionCode 48)
+内置 APK: AiCompositionOnly 1.16.9 (versionCode 74)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.37_full.zip
+大小: 43007741 bytes
+SHA256: 26d335f34851c89489767fc157e9bb48124b6899a2e14564afbf180e664d9c2d
+内置 APK 大小: 3684475 bytes
+内置 APK MD5: 5fbe6a45f0eaa2e63a122b719e58e2c4
+主要整改:
+- 完整包与 porting 目录不再纳入 Git 跟踪
+- 相机版本未知时不再按兼容放行；配置变体与诊断状态独立于日志等级
+- POP 资源暂存加版本戳记跳过重复复制，权限设置合并为 chmod -R
+- 灵感构图云端复用共享线程池并按日志等级输出
+- WebUI 对比度/字号/无障碍/安全区/防连点与诊断来源修正

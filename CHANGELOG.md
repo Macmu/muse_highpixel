@@ -1,5 +1,26 @@
 # 更新日志
 
+## v2.37 (versionCode 48) — 2026-12-31
+
+### 工程与兼容性
+- 发布完整包不再纳入 Git 跟踪：`.gitignore` 忽略 `dist/*_full.zip`、`dist/archive/` 与 `porting/`，减少后续每次发版的仓库膨胀。
+- `service.sh` 收紧兼容判断：系统 Build 匹配但 30 秒内读不到相机版本时，`compat_ok` 保持 0 并跳过覆盖加载，不再当作兼容继续注入。
+- `post-fs-data.sh` 将生效配置变体写入 `persist.sys.muse_highpixel.config_variant`，WebUI 不再依赖可能被日志等级关闭的 `bind.log` 读取配置变体。
+- `post-fs-data.sh` / `service.sh` 改用 `chmod -R u=rwX,go=rX` 替代逐文件 `find -exec chmod`；POP 资源暂存增加模块版本/UID 戳记 `.asset_stamp`，版本未变时跳过约 12MB 的重复复制、chown 与 restorecon。
+- 灵感构图云端链路改为共享缓存线程池，并按 `log_level` 分级输出：精简档仅保留失败/关键日志，详细档才输出每次尝试与焦段处理过程。
+
+### WebUI
+- 提升亮暗主题次要文字对比度与标签/说明最小字号，降低亮色下小字发灰问题。
+- 开关改为可聚焦的透明覆盖输入并补充 `aria-label`，Toast 适配底部安全区，保存按钮增加 700ms 防连点禁用。
+- 灵感构图诊断改读最新 `modules_*.log`（无则回退 `verbose_*.log`），新增“钩子状态”汇总行，模块日志包含 `MuseAiGate`。
+
+### 验证
+- `service.sh`、`post-fs-data.sh` 通过 `sh -n`；WebUI 内联脚本通过 `node --check` 与标签闭合检查。
+- 真机软重启后 `compat_ok=1`，`config_variant=cfg=.pop_tilt pb=.pop_tilt`，`.asset_stamp=v2.37:10157:1`；APK MD5 `5fbe6a45f0eaa2e63a122b719e58e2c4` 与仓库一致。
+- POP 柔光选择后关闭面板复测：灵感构图与美颜按钮均未出现（保留带快速 id 过滤的 `setAlpha` 守卫，避免移除后按钮借透明度动画复现）。
+- WebUI 钩子状态正则对真实模块日志匹配：POP/移轴/4K60/XPan/超清/调色盘/灵感/门控均命中。
+
+
 ## v2.36 (versionCode 47) — 2026-12-31
 
 ### 恢复 POP 滤镜原厂 Lottie 胶囊

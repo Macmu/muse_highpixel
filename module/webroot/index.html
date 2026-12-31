@@ -11,7 +11,7 @@
 :root{
   color-scheme: dark;
   --bg:#000000; --surface:#13161c; --surface-2:#1b2028; --line:#2a303b; --line-soft:#20252e;
-  --txt:#f2f4f8; --sub:#929bab; --muted:#727b8b;
+  --txt:#f2f4f8; --sub:#a3adbd; --muted:#8a94a6;
   --accent:#6b93ff; --accent-2:#8a6cff; --accent-soft:rgba(107,147,255,.14);
   --ok:#34d399; --ok-soft:rgba(52,211,153,.14); --warn:#fbbf24; --warn-soft:rgba(251,191,36,.13); --danger:#ff6b6b;
   --switch:#2f3642; --knob:#ffffff; --dot-off:#5d6676;
@@ -24,7 +24,7 @@
   :root{
     color-scheme: light;
     --bg:#ffffff; --surface:#f6f7fa; --surface-2:#eef1f6; --line:#e3e8f0; --line-soft:#edf0f5;
-    --txt:#151b26; --sub:#5f6b7d; --muted:#8a95a6;
+    --txt:#151b26; --sub:#526074; --muted:#667085;
     --accent:#2f6bff; --accent-2:#6a5bff; --accent-soft:rgba(47,107,255,.10);
     --ok:#0f9d63; --ok-soft:rgba(15,157,99,.12); --warn:#b45309; --warn-soft:rgba(180,83,9,.10); --danger:#dc2626;
     --switch:#d3dae6; --knob:#ffffff; --dot-off:#9aa5b8;
@@ -57,29 +57,30 @@ main{display:block;max-width:560px;margin:0 auto}
   background:var(--accent-soft);color:var(--accent);flex:0 0 auto}
 .ico svg{width:16px;height:16px;display:block;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .card-head h2{font-size:14.5px;font-weight:650;color:var(--txt);margin:0;letter-spacing:.1px}
-.card-head p{font-size:11.5px;color:var(--sub);margin:2px 0 0;line-height:1.4}
+.card-head p{font-size:12px;color:var(--sub);margin:2px 0 0;line-height:1.4}
 .status-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .status-grid .row{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;
   padding:10px 12px;min-height:62px;min-width:0;border-radius:13px;background:var(--surface-2);border:1px solid var(--line-soft)}
-.status-grid .row span{font-size:11px;color:var(--muted);font-weight:500;letter-spacing:.2px}
+.status-grid .row span{font-size:12px;color:var(--muted);font-weight:500;letter-spacing:.2px}
 .status-grid .row b{font-size:12.5px;font-weight:600;color:var(--txt);text-align:left;line-height:1.35;word-break:break-word;font-variant-numeric:tabular-nums}
 .rows > .row + .row{border-top:1px solid var(--line-soft)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0}
 .row>div:first-child{min-width:0}
 .row-title{display:block;font-size:14.5px;font-weight:600;color:var(--txt);line-height:1.35}
 .row-desc{display:block;font-size:12px;color:var(--sub);margin-top:2px;line-height:1.5}
-.tag{display:inline-flex;align-items:center;font-size:10px;font-weight:600;line-height:1.4;padding:2px 6px;border-radius:6px;
+.tag{display:inline-flex;align-items:center;font-size:11px;font-weight:600;line-height:1.4;padding:2px 6px;border-radius:6px;
   background:var(--warn-soft);color:var(--warn);margin-left:5px;vertical-align:1px}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .on{background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
 .off{background:var(--dot-off)}
 .bad{background:var(--danger);box-shadow:0 0 0 3px rgba(255,93,93,.14)}
 .switch{position:relative;width:48px;height:28px;flex:0 0 auto;cursor:pointer}
-.switch input{display:none}
+.switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:2}
 .track{position:absolute;inset:0;background:var(--switch);border-radius:999px;transition:background .2s}
 .track:after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:var(--knob);
   top:3px;left:3px;transition:transform .2s;box-shadow:0 1px 4px rgba(0,0,0,.30)}
 .switch input:checked+.track{background:var(--accent)}
+.switch input:focus-visible+.track{outline:2px solid var(--accent);outline-offset:3px}
 .switch input:checked+.track:after{transform:translateX(20px)}
 .subpanel{background:var(--surface-2);border:1px solid var(--line-soft);border-radius:15px;padding:14px;margin-top:4px}
 .field-label{font-size:12px;color:var(--sub);font-weight:500}
@@ -91,7 +92,7 @@ input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;
   background:linear-gradient(90deg,var(--accent) var(--pct,66%),var(--switch) var(--pct,66%))}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
   background:var(--knob);margin-top:-8px;box-shadow:0 2px 7px rgba(0,0,0,.30),0 0 0 3px var(--accent-soft)}
-.scale{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:-1px;font-variant-numeric:tabular-nums}
+.scale{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:-1px;font-variant-numeric:tabular-nums}
 .chips{display:flex;gap:4px;margin-top:12px;padding:4px;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:13px}
 .subpanel .chips{margin-top:12px;background:var(--surface);border-color:var(--line)}
 .chip{flex:1;text-align:center;padding:8px 6px;border-radius:9px;background:transparent;border:1px solid transparent;
@@ -101,10 +102,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 .zoom-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px}
 .zoom-item+.zoom-item{border-top:1px solid var(--line-soft)}
 .zoom-lens{font-size:12.5px;font-weight:650;color:var(--txt);line-height:1.35;white-space:nowrap}
-.zoom-lens small{display:block;font-size:10.5px;font-weight:500;color:var(--muted);margin-top:2px}
+.zoom-lens small{display:block;font-size:11.5px;font-weight:500;color:var(--muted);margin-top:2px}
 .zoom-steps{font-size:12px;color:var(--sub);line-height:1.5;text-align:right}
 .zoom-steps b{display:block;font-size:12.5px;font-weight:600;color:var(--txt);font-variant-numeric:tabular-nums}
-.zoom-note{font-size:11.5px;color:var(--muted);margin:10px 2px 0;line-height:1.6}
+.zoom-note{font-size:12px;color:var(--muted);margin:10px 2px 0;line-height:1.6}
 .hint{font-size:12px;color:var(--sub);margin:12px 0 0;line-height:1.65}
 .hint b{color:var(--txt);font-weight:600}
 .btn{display:block;width:100%;padding:14px;border-radius:14px;border:0;font-size:15px;font-weight:650;
@@ -119,7 +120,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
 .btn-row .btn{margin-top:0}
 pre{background:var(--pre);border:1px solid var(--line-soft);border-radius:12px;padding:11px 12px;margin:0;
-  font-size:11.5px;line-height:1.55;color:var(--pre-txt);max-height:210px;overflow:auto;white-space:pre-wrap;word-break:break-all;
+  font-size:12px;line-height:1.55;color:var(--pre-txt);max-height:210px;overflow:auto;white-space:pre-wrap;word-break:break-all;
   font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
 .log-box{margin-top:10px}
 .fold{padding:0;overflow:hidden}
@@ -128,7 +129,7 @@ pre{background:var(--pre);border:1px solid var(--line-soft);border-radius:12px;p
 .fold>summary .ico{width:28px;height:28px;border-radius:9px}
 .fold-title{min-width:0;flex:1}
 .fold-title h2{font-size:14px;font-weight:650;color:var(--txt);margin:0}
-.fold-title p{font-size:11.5px;color:var(--sub);margin:1px 0 0}
+.fold-title p{font-size:12px;color:var(--sub);margin:1px 0 0}
 .chev{width:18px;height:18px;color:var(--muted);flex:0 0 auto;transition:transform .2s}
 .chev svg{width:18px;height:18px;display:block;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .fold[open]>summary .chev{transform:rotate(180deg)}
@@ -137,8 +138,8 @@ pre{background:var(--pre);border:1px solid var(--line-soft);border-radius:12px;p
 .diag-rows .row{padding:10px 0}
 .diag-rows .row span{color:var(--sub);font-size:12.5px}
 .diag-rows .row b{font-size:13px;font-weight:600;text-align:right;max-width:65%;word-break:break-word}
-.foot{text-align:center;font-size:11px;color:var(--muted);margin-top:8px;line-height:1.7;padding:0 8px}
-.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);background:var(--toast-bg);color:var(--toast-txt);
+.foot{text-align:center;font-size:12px;color:var(--muted);margin-top:8px;line-height:1.7;padding:0 8px}
+.toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);background:var(--toast-bg);color:var(--toast-txt);
   padding:11px 18px;border-radius:13px;font-size:13px;opacity:0;transition:.22s;pointer-events:none;
   border:1px solid var(--toast-line);box-shadow:0 10px 28px rgba(0,0,0,.25);max-width:82%;text-align:center;z-index:20}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -186,7 +187,7 @@ pre{background:var(--pre);border:1px solid var(--line-soft);border-radius:12px;p
   <div class="rows">
     <div class="row">
       <div><b class="row-title">启用 25MP 增强</b><span class="row-desc">提高普通拍照进入 25MP 超清链路的触发概率</span></div>
-      <label class="switch"><input type="checkbox" id="enable"><span class="track"></span></label>
+      <label class="switch"><input type="checkbox" id="enable" aria-label="启用普通拍照 25MP 增强"><span class="track"></span></label>
     </div>
   </div>
   <div class="subpanel">
@@ -239,27 +240,27 @@ pre{background:var(--pre);border:1px solid var(--line-soft);border-radius:12px;p
   <div class="rows">
     <div class="row">
       <div><b class="row-title">相册调色盘 / 色彩风格</b><span class="row-desc">ColorOS 相册色彩风格编辑，关闭恢复原厂</span></div>
-      <label class="switch"><input type="checkbox" id="paletteEnable"><span class="track"></span></label>
+      <label class="switch"><input type="checkbox" id="paletteEnable" aria-label="相册调色盘与色彩风格"><span class="track"></span></label>
     </div>
     <div class="row">
       <div><b class="row-title">POP 复古相机模式<span class="tag">需软重启</span></b><span class="row-desc">X9U 官方 retro_camera_mode，关闭需软重启恢复配置</span></div>
-      <label class="switch"><input type="checkbox" id="popEnable"><span class="track"></span></label>
+      <label class="switch"><input type="checkbox" id="popEnable" aria-label="POP 复古相机模式"><span class="track"></span></label>
     </div>
     <div class="row">
       <div><b class="row-title">移轴模式（Tilt-Shift）<span class="tag">需软重启</span></b><span class="row-desc">X9U 官方移轴拍照模式，切换需软重启生效</span></div>
-      <label class="switch"><input type="checkbox" id="tiltEnable"><span class="track"></span></label>
+      <label class="switch"><input type="checkbox" id="tiltEnable" aria-label="移轴模式"><span class="track"></span></label>
     </div>
     <div class="row">
       <div><b class="row-title">普通录像 4K/60fps 滤镜<span class="tag">需软重启</span></b><span class="row-desc">解除 4K 与 60fps 下普通滤镜的回落限制，高于 60fps 保持原厂策略</span></div>
-      <label class="switch"><input type="checkbox" id="vid4kEnable"><span class="track"></span></label>
+      <label class="switch"><input type="checkbox" id="vid4kEnable" aria-label="普通录像 4K 与 60fps 滤镜"><span class="track"></span></label>
     </div>
     <div class="row">
       <div><b class="row-title">XPan 显影实况照片</b><span class="row-desc">XPan 拍照自动合成带快门声的负片显影实况照片</span></div>
-      <label class="switch"><input type="checkbox" id="xpanLiveEnable"><span class="track"></span></label>
+      <label class="switch"><input type="checkbox" id="xpanLiveEnable" aria-label="XPan 显影实况照片"><span class="track"></span></label>
     </div>
     <div class="row">
       <div><b class="row-title">超清滤镜与调色盘<span class="tag">需软重启</span></b><span class="row-desc">高像素模式显示为超清，补齐滤镜/调色盘/柔光</span></div>
-      <label class="switch"><input type="checkbox" id="hpFxEnable"><span class="track"></span></label>
+      <label class="switch"><input type="checkbox" id="hpFxEnable" aria-label="超清滤镜与调色盘"><span class="track"></span></label>
     </div>
   </div>
   <p class="hint">LSPosed 中需同时勾选 <b>相机 (com.oplus.camera)</b> 与 <b>相册 (com.coloros.gallery3d)</b>。ISO、门限、灵感构图、XPan 实况重开相机生效；相册调色盘重开相册生效；<b>POP、移轴、超清及 4K60 滤镜开关修改后需软重启</b>才会重新挂载配置。</p>
@@ -306,6 +307,7 @@ pre{background:var(--pre);border:1px solid var(--line-soft);border-radius:12px;p
       <div class="row"><span>镜头判定</span><b id="dgLens">—</b></div>
       <div class="row"><span>物距</span><b id="dgDist">—</b></div>
       <div class="row"><span>对焦保护</span><b id="dgFocus">—</b></div>
+      <div class="row"><span>钩子状态</span><b id="dgHooks">—</b></div>
     </div>
     <pre class="log-box" id="aiLog">加载中…</pre>
     <button class="btn ghost sm" id="refreshDiag">刷新诊断</button>
@@ -446,8 +448,8 @@ function updateStaticStatus(){
   const set = (id, v)=>{ const el = document.getElementById(id); if(el) el.textContent = v || '—'; };
   const ver = /^version=(.+)$/m.exec(sh('cat ' + MOD + '/module.prop') || '');
   set('stVer', ver ? ver[1].trim() : '—');
-  const variant = (sh("grep 'config_variant ' " + MOD + '/bind.log 2>/dev/null | tail -1') || '').trim();
-  set('stVariant', variant ? variant.replace(/^.*config_variant\s*/, '') : '—');
+  const variant = (sh('getprop persist.sys.muse_highpixel.config_variant') || '').trim();
+  set('stVariant', variant || '—');
   const fb = (sh('getprop persist.sys.muse_highpixel.nomount_fallback') || '').trim();
   set('stMount', fb === '1' ? '回退 bind（无 NoMount）' : 'NoMount VFS');
   const ll = (sh('getprop persist.sys.muse_highpixel.log_level') || '').trim();
@@ -484,8 +486,26 @@ function loadStatus(){
 function loadDiag(){
   const set = (id, v)=>{ document.getElementById(id).textContent = v || '—'; };
   set('dgMode', state.zoomMode === 'native' ? '优先原生' : '优先官方');
-  const file = (sh("ls -t /data/adb/lspd/log/verbose_*.log 2>/dev/null | head -1") || '').trim();
-  if(!file){ set('dgTarget','无日志'); document.getElementById('aiLog').textContent = '未找到 LSPosed 日志'; return; }
+  const modFile = (sh("ls -t /data/adb/lspd/log/modules_*.log 2>/dev/null | head -1") || '').trim();
+  const file = modFile || (sh("ls -t /data/adb/lspd/log/verbose_*.log 2>/dev/null | head -1") || '').trim();
+  if(!file){ set('dgTarget','无日志'); set('dgHooks','无日志'); document.getElementById('aiLog').textContent = '未找到 LSPosed 日志'; return; }
+  const modTxt = sh("grep -E '\\[(MusePOP|MuseTilt|MuseVid4K60|MuseXpanLive|MuseHighPixelFx|MusePalette|MuseSymbols|MuseAiGate|AiComposition)\\]' '" + file + "' | tail -n 300");
+  if(modTxt.trim()){
+    const has = re => re.test(modTxt);
+    const st = [
+      ['POP', /\[MusePOP\].*POP hooks active/],
+      ['移轴', /\[MuseTilt\].*installed/],
+      ['4K60', /\[MuseVid4K60\].*installed/],
+      ['XPan', /\[MuseXpanLive\].*installed/],
+      ['超清', /\[MuseHighPixelFx\].*installed/],
+      ['调色盘', /\[MusePalette\].*(palette bridge active|palette scope hooks installed)/],
+      ['灵感', /AiComposition.*(known feed method hooked|cloud composition on)/],
+      ['门控', /\[MuseAiGate\].*resolved ids/]
+    ].map(x => x[0] + (has(x[1]) ? '✓' : '?')).join(' ');
+    set('dgHooks', st);
+  }else{
+    set('dgHooks', '—');
+  }
   const txt = sh("grep -E 'AiComposition.*(round start|lens snap|suggestion delivered|lens apply check|focus lens=)' '" + file + "' | tail -n 120");
   if(!txt.trim()){ document.getElementById('aiLog').textContent = '暂无灵感构图日志'; return; }
   const snaps = [...txt.matchAll(/lens snap mode=(\w+) base=([\d.]+).*?wantedAbs=[\d.]+ -> ([\d.]+) rel=([\d.]+)/g)];
@@ -527,12 +547,17 @@ function loadModLog(){
   if(bind) parts.push('== bind.log ==\n' + bind);
   const service = (sh('tail -n 12 ' + MOD + '/service.log 2>/dev/null') || '').trim();
   if(service) parts.push('== service.log ==\n' + service);
-  const modLog = (sh("f=$(ls -t /data/adb/lspd/log/modules_*.log 2>/dev/null | head -1); [ -n \"$f\" ] && grep -E 'MuseSymbols|MuseVid4K60|MuseHighPixelFx|MuseTilt|MuseXpanLive|MusePalette|MusePOP' \"$f\" | tail -n 15") || '').trim();
+  const modLog = (sh("f=$(ls -t /data/adb/lspd/log/modules_*.log 2>/dev/null | head -1); [ -n \"$f\" ] && grep -E 'MuseSymbols|MuseVid4K60|MuseHighPixelFx|MuseTilt|MuseXpanLive|MusePalette|MusePOP|MuseAiGate' \"$f\" | tail -n 15") || '').trim();
   if(modLog) parts.push('== LSPosed 钩子 ==\n' + modLog);
   el.textContent = parts.length ? parts.join('\n\n') : '暂无模块日志';
 }
 
+let saveLockUntil = 0;
 function save(){
+  if(Date.now() < saveLockUntil) return;
+  const saveBtn = document.getElementById('save');
+  saveLockUntil = Date.now() + 700;
+  if(saveBtn) saveBtn.disabled = true;
   const iso = parseInt(document.getElementById('iso').value);
   const en = document.getElementById('enable').checked ? 1 : 0;
   const mode = state.zoomMode;
@@ -554,6 +579,7 @@ function save(){
   }else{
     toast('保存失败：' + (out || '无返回').slice(0, 60));
   }
+  if(saveBtn) saveBtn.disabled = false;
 }
 
 document.getElementById('iso').addEventListener('input', e=>{

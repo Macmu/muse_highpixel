@@ -65,8 +65,8 @@ done
 COMPAT_OK=0
 if [ "$BUILD_OK" = "1" ]; then
     if [ -z "$CAM_VER" ]; then
-        COMPAT_OK=1
-        logk "compat camera version unavailable; keeping post-fs-data compat=1"
+        COMPAT_OK=0
+        logk "compat camera version unavailable; keeping stock overlays disabled"
     elif [ "$CAM_VER" = "7.006.430" ]; then
         COMPAT_OK=1
     fi
@@ -75,6 +75,7 @@ setprop persist.sys.muse_highpixel.compat_ok "$COMPAT_OK" 2>/dev/null
 logk "compat build=${BUILD_ID:-unknown} camera=${CAM_VER:-unknown} ok=$COMPAT_OK"
 if [ "$COMPAT_OK" != "1" ]; then
     rm -rf "$MODDIR/system/odm" 2>/dev/null
+    setprop persist.sys.muse_highpixel.config_variant "" 2>/dev/null
     logk "compat mismatch; removed staged overlays and skipped feature staging"
     logk "service done"
     exit 0
@@ -151,18 +152,27 @@ if [ -d "$APP" ]; then
     APP_UID=$(stat -c %u "$APP" 2>/dev/null)
     ASSET_DIR="$APP/files/pop_port"
     PLD_APP="$APP/files/odm/etc/camera/pld_watermark"
+    ASSET_STAMP_FILE="$MODDIR/.asset_stamp"
+    MOD_VER=$(grep '^version=' "$MODDIR/module.prop" 2>/dev/null | head -n 1 | cut -d= -f2)
+    ASSET_STAMP="${MOD_VER:-unknown}:$APP_UID:$POP_EN"
     if [ "$POP_EN" = "1" ] && [ -n "$APP_UID" ]; then
-        mkdir -p "$ASSET_DIR/setting_Retro" "$ASSET_DIR/meishe_lut" "$ASSET_DIR/pld_watermark" "$ASSET_DIR/apk_resources" "$PLD_APP" 2>>"$LOG"
-        [ -d "$MODDIR/payload/setting_Retro" ] && cp -af "$MODDIR/payload/setting_Retro/." "$ASSET_DIR/setting_Retro/" 2>>"$LOG"
-        [ -d "$MODDIR/payload/meishe_lut" ] && cp -af "$MODDIR/payload/meishe_lut/." "$ASSET_DIR/meishe_lut/" 2>>"$LOG"
-        [ -d "$MODDIR/payload/pld_watermark" ] && cp -af "$MODDIR/payload/pld_watermark/." "$ASSET_DIR/pld_watermark/" 2>>"$LOG"
-        [ -d "$MODDIR/payload/pld_watermark" ] && cp -af "$MODDIR/payload/pld_watermark/." "$PLD_APP/" 2>>"$LOG"
-        [ -d "$MODDIR/payload/apk_resources" ] && cp -af "$MODDIR/payload/apk_resources/." "$ASSET_DIR/apk_resources/" 2>>"$LOG"
-        chown -R "$APP_UID:$APP_UID" "$ASSET_DIR" "$APP/files/odm" 2>>"$LOG"
-        find "$ASSET_DIR" "$PLD_APP" -type d -exec chmod 0755 {} \; 2>/dev/null
-        find "$ASSET_DIR" "$PLD_APP" -type f -exec chmod 0644 {} \; 2>/dev/null
-        restorecon -R "$ASSET_DIR" "$APP/files/odm" 2>/dev/null || true
-        logv "pop assets staged uid=$APP_UID"
+        if [ "$(cat "$ASSET_STAMP_FILE" 2>/dev/null)" = "$ASSET_STAMP" ] \
+                && [ -f "$ASSET_DIR/apk_resources/json/filter_retro_basic_capsule_selected_item_anim.json" ] \
+                && [ -f "$ASSET_DIR/pld_watermark/pld/pld.json" ]; then
+            logv "pop assets already staged stamp=$ASSET_STAMP"
+        else
+            mkdir -p "$ASSET_DIR/setting_Retro" "$ASSET_DIR/meishe_lut" "$ASSET_DIR/pld_watermark" "$ASSET_DIR/apk_resources" "$PLD_APP" 2>>"$LOG"
+            [ -d "$MODDIR/payload/setting_Retro" ] && cp -af "$MODDIR/payload/setting_Retro/." "$ASSET_DIR/setting_Retro/" 2>>"$LOG"
+            [ -d "$MODDIR/payload/meishe_lut" ] && cp -af "$MODDIR/payload/meishe_lut/." "$ASSET_DIR/meishe_lut/" 2>>"$LOG"
+            [ -d "$MODDIR/payload/pld_watermark" ] && cp -af "$MODDIR/payload/pld_watermark/." "$ASSET_DIR/pld_watermark/" 2>>"$LOG"
+            [ -d "$MODDIR/payload/pld_watermark" ] && cp -af "$MODDIR/payload/pld_watermark/." "$PLD_APP/" 2>>"$LOG"
+            [ -d "$MODDIR/payload/apk_resources" ] && cp -af "$MODDIR/payload/apk_resources/." "$ASSET_DIR/apk_resources/" 2>>"$LOG"
+            chown -R "$APP_UID:$APP_UID" "$ASSET_DIR" "$APP/files/odm" 2>>"$LOG"
+            chmod -R u=rwX,go=rX "$ASSET_DIR" "$PLD_APP" 2>/dev/null
+            restorecon -R "$ASSET_DIR" "$APP/files/odm" 2>/dev/null || true
+            echo "$ASSET_STAMP" > "$ASSET_STAMP_FILE"
+            logv "pop assets staged uid=$APP_UID stamp=$ASSET_STAMP"
+        fi
         [ -f "$MODDIR/system/odm/lib64/libmsnativefilter.so" ] && setprop debug.aura.fisheye_compat 1 2>/dev/null
     fi
 

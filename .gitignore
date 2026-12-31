@@ -13,3 +13,8 @@ app/src/main/assets/aiunit_bridge.dex
 *.jks
 *.keystore
 keystore.properties
+
+# 发布产物与移植工作区不纳入 Git，避免仓库体积持续膨胀
+dist/*_full.zip
+dist/archive/
+porting/
