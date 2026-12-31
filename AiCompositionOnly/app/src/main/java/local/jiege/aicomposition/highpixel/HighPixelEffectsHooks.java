@@ -9,16 +9,20 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import local.jiege.aicomposition.AiCompositionModeGate;
 import local.jiege.aicomposition.DexSymbolFinder;
 import local.jiege.aicomposition.FeaturePrefs;
 
 /**
  * Hasselblad HighPixel ("哈苏超清" / highPixel): unlock photo mode's filters, palette and soft light.
  *
- * The BeautyModel fallback ("highPixel" -> "common") installs unconditionally so the protobuf's
- * high_pixel_mode beauty feature graph never throws even when highpixel_effects_enable=0.
+ * The BeautyModel fallback ("highPixel" -> "common") is gated by highpixel_effects_enable; when
+ * disabled, stock behavior runs first and the fallback is only retried if the stock lookup throws.
  * All visible UI entries, preview palette engine, filter lists and soft light hooks are strictly
  * gated by FeaturePrefs.highPixelEffectsEnabled().
+ *
+ * capture_defer is disabled only while the camera is in highPixel mode via a scoped hook on
+ * sa.d.b(), keeping stock deferred capture enabled in photo/portrait/video/POP modes.
  */
 public final class HighPixelEffectsHooks {
     private static final String TAG = "[MuseHighPixelFx] ";
@@ -28,11 +32,21 @@ public final class HighPixelEffectsHooks {
     private static final String PALETTE = "key_support_palette";
 
     private static final Set<String> answered = Collections.synchronizedSet(new HashSet<>());
+    private static boolean deferHooked;
 
     private HighPixelEffectsHooks() {}
 
+    /** Install the highPixel-scoped capture_defer guard even if symbol lookup fails. */
+    public static void installCaptureDeferScope(ClassLoader classLoader) {
+        guard("capture-defer-scope", () -> hookHighPixelCaptureDefer(classLoader));
+    }
+
     public static void installCamera(ClassLoader classLoader, DexSymbolFinder.CameraSymbols syms) {
-        // Always guard BeautyModel when protobuf carries high_pixel_mode beauty feature
+        // Capture-defer suppression must only apply in highPixel mode; keep stock capture_defer
+        // enabled for ordinary photo/portrait/video/POP modes.
+        guard("capture-defer-scope", () -> hookHighPixelCaptureDefer(classLoader));
+
+        // Guard BeautyModel; when effects are disabled only fall back if stock lookup throws.
         if (syms.beautyModel != null) {
             guard("beauty-model", () -> hookBeautyModel(syms.beautyModel));
         }
@@ -140,6 +154,28 @@ public final class HighPixelEffectsHooks {
         });
     }
 
+    private static void hookHighPixelCaptureDefer(ClassLoader classLoader) {
+        if (deferHooked) return;
+        final Class<?> vendor = XposedHelpers.findClassIfExists("sa.d", classLoader);
+        if (vendor == null) {
+            XposedBridge.log(TAG + "capture_defer helper sa.d not found; keeping config value");
+            return;
+        }
+        try {
+            XposedHelpers.findAndHookMethod(vendor, "b", new XC_MethodHook() {
+                @Override protected void beforeHookedMethod(MethodHookParam param) {
+                    if (MODE.equals(AiCompositionModeGate.currentMode())) {
+                        param.setResult(Boolean.FALSE);
+                    }
+                }
+            });
+            deferHooked = true;
+            XposedBridge.log(TAG + "capture_defer scoped: disabled only in highPixel mode");
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "capture_defer scope hook failed: " + t);
+        }
+    }
+
     private static void hookBeautyModel(Class<?> model) {
         int hooked = 0;
         for (Method method : model.getDeclaredMethods()) {
@@ -147,11 +183,30 @@ public final class HighPixelEffectsHooks {
             boolean hasString = false;
             for (Class<?> type : types) hasString |= type == String.class;
             if (!hasString || method.isSynthetic()) continue;
+            method.setAccessible(true);
             XposedBridge.hookMethod(method, new XC_MethodHook() {
                 @Override protected void beforeHookedMethod(MethodHookParam param) {
+                    if (!FeaturePrefs.highPixelEffectsEnabled()) return;
                     for (int i = 0; i < param.args.length; i++) {
                         if (MODE.equals(param.args[i])) param.args[i] = "common";
                     }
+                }
+                @Override protected void afterHookedMethod(MethodHookParam param) {
+                    if (!param.hasThrowable() || FeaturePrefs.highPixelEffectsEnabled()) return;
+                    Object[] fallbackArgs = param.args != null ? param.args.clone() : null;
+                    if (fallbackArgs == null) return;
+                    boolean changed = false;
+                    for (int i = 0; i < fallbackArgs.length; i++) {
+                        if (MODE.equals(fallbackArgs[i])) {
+                            fallbackArgs[i] = "common";
+                            changed = true;
+                        }
+                    }
+                    if (!changed) return;
+                    try {
+                        Object result = XposedBridge.invokeOriginalMethod(param.method, param.thisObject, fallbackArgs);
+                        param.setResult(result);
+                    } catch (Throwable ignored) {}
                 }
             });
             hooked++;

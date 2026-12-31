@@ -1,0 +1,17 @@
+muse_highpixel v2.26 构建信息
+构建日期: 2026-12-31
+模块版本: v2.26 (versionCode 37)
+内置 APK: AiCompositionOnly 1.16.2 (versionCode 67)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.26_full.zip
+大小: 43007459 bytes
+SHA256: 8d5b032575af3e144b2d9d986f86d2fe1d6f7808c1c5ecdba27fc8f7665b64bd
+内置 APK 大小: 3700859 bytes
+内置 APK MD5: 59d309fe08d8c73b9a4db15532874b74
+主要整改:
+- 移轴横屏 90°/180° 双状态角度补偿：仅 ±90° 未补偿态补 90°，180° 已补偿态保持
+- XPan 实况改为逐次拍摄 CaptureContext 队列，队列上限、取消、FIFO 匹配与位图提前回收
+- 热路径降功耗：FeaturePrefs 1 秒快照缓存、灵感构图逐帧探针/对焦门控、POP 柔焦反射缓存
+- 全配置变体恢复 capture_defer=1，运行时 sa.d.b 钩子仅在 highPixel 模式返回 false
+- 高像素 BeautyModel 重映射接入 highpixel_effects_enable 门控，关闭时原厂调用失败才回退
+- 修复 POP 柔焦字段反射缓存未遍历父类导致 mRequestEntities 查找失败的问题

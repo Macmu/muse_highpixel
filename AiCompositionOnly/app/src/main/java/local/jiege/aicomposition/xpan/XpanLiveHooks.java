@@ -27,12 +27,15 @@ import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayDeque;
+import java.util.Iterator;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import local.jiege.aicomposition.DexSymbolFinder;
@@ -61,13 +64,17 @@ public final class XpanLiveHooks {
     private static final String PLAIN = ".plain";
     private static final Pattern DATE = Pattern.compile("mDate: (\\d+)");
 
-    private static volatile long requestedAt;
-    private static volatile long requestedWall;
-    private static volatile long composedFor;
-    private static long largestFor;
-    private static long largestArea;
+    private static final int MAX_CONTEXTS = 8;
+    private static final int MAX_PENDING_SAVES = 2;
+    private static final long CONTEXT_KEEP_MS = 60_000L;
+    private static final Object CTX_LOCK = new Object();
+    private static final ArrayDeque<CaptureContext> CONTEXTS = new ArrayDeque<>();
+    private static long lastWall;
     private static final ThreadLocal<Probe> PROBE = new ThreadLocal<>();
+    private static final ThreadLocal<CaptureContext> PROBE_CTX = new ThreadLocal<>();
     private static final Set<String> IN_PROGRESS = ConcurrentHashMap.newKeySet();
+    private static final Set<String> DONE_PATHS = ConcurrentHashMap.newKeySet();
+    private static final AtomicInteger PENDING_SAVES = new AtomicInteger();
     private static final ScheduledExecutorService WORKER = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread thread = new Thread(r, "MuseXpanLive");
         thread.setPriority(Thread.NORM_PRIORITY - 1);
@@ -80,6 +87,21 @@ public final class XpanLiveHooks {
         int outputHeight;
         int photoX = -1;
         int photoY = -1;
+    }
+
+    /** One shutter press. Keeps burst captures from overwriting shared request/probe state. */
+    private static final class CaptureContext {
+        final long request;
+        final long wall;
+        volatile boolean cancelled;
+        volatile boolean composed;
+        volatile boolean attached;
+        volatile long bestArea;
+
+        CaptureContext(long request, long wall) {
+            this.request = request;
+            this.wall = wall;
+        }
     }
 
     private static final class Clean {
@@ -129,11 +151,8 @@ public final class XpanLiveHooks {
         XposedBridge.hookMethod(syms.xpanRequestCaptureOrigin, new XC_MethodHook() {
             @Override protected void beforeHookedMethod(MethodHookParam param) {
                 if (!FeaturePrefs.xpanLiveEnabled()) return;
-                long request = SystemClock.elapsedRealtime();
-                long wall = System.currentTimeMillis();
-                requestedAt = request;
-                requestedWall = wall;
-                WORKER.schedule(() -> markPlain(loader, request, wall), PLAIN_AFTER_MS, TimeUnit.MILLISECONDS);
+                CaptureContext ctx = newContext();
+                WORKER.schedule(() -> markPlain(loader, ctx), PLAIN_AFTER_MS, TimeUnit.MILLISECONDS);
             }
         });
 
@@ -145,21 +164,30 @@ public final class XpanLiveHooks {
         if (assemble == null) throw new NoSuchMethodException(ASSEMBLER + ".assemble");
         XposedBridge.hookMethod(assemble, new XC_MethodHook() {
             @Override protected void beforeHookedMethod(MethodHookParam param) {
+                PROBE.remove();
+                PROBE_CTX.remove();
                 if (!FeaturePrefs.xpanLiveEnabled()) return;
-                long request = requestedAt;
-                if (request == 0 || SystemClock.elapsedRealtime() - request > REQUEST_MS) return;
-                composedFor = request;
+                CaptureContext ctx = latestForAssemble();
+                if (ctx == null) return;
                 try {
                     Bitmap clean = origin(assembler, param.args[2]);
                     long area = (long) clean.getWidth() * clean.getHeight();
-                    synchronized (XpanLiveHooks.class) {
-                        if (largestFor == request && largestArea >= area) return;
-                        largestFor = request;
-                        largestArea = area;
+                    synchronized (ctx) {
+                        if (ctx.cancelled || ctx.attached) {
+                            clean.recycle();
+                            return;
+                        }
+                        if (ctx.bestArea >= area) {
+                            clean.recycle();
+                            return;
+                        }
+                        ctx.bestArea = area;
+                        ctx.composed = true;
                     }
                     Probe probe = new Probe();
                     probe.clean = clean;
                     PROBE.set(probe);
+                    PROBE_CTX.set(ctx);
                 } catch (Throwable error) {
                     XposedBridge.log(TAG + "clean photo unreadable: " + error);
                 }
@@ -167,10 +195,19 @@ public final class XpanLiveHooks {
 
             @Override protected void afterHookedMethod(MethodHookParam param) {
                 Probe probe = PROBE.get();
-                if (probe == null) return;
+                CaptureContext ctx = PROBE_CTX.get();
                 PROBE.remove();
-                if (param.hasThrowable() || probe.outputWidth <= 0 || probe.photoX < 0) return;
-                save(loader, probe, requestedWall);
+                PROBE_CTX.remove();
+                if (probe == null) return;
+                if (param.hasThrowable() || probe.outputWidth <= 0 || probe.photoX < 0) {
+                    recycleProbe(probe);
+                    return;
+                }
+                if (ctx == null || ctx.cancelled) {
+                    recycleProbe(probe);
+                    return;
+                }
+                save(loader, probe, ctx);
             }
         });
         XposedBridge.hookMethod(XposedHelpers.findMethodExact(assembler, "hardwareBufferAllocate", int.class, int.class, int.class),
@@ -196,8 +233,7 @@ public final class XpanLiveHooks {
             @Override protected void afterHookedMethod(MethodHookParam param) {
                 if (param.hasThrowable() || !FeaturePrefs.xpanLiveEnabled()) return;
                 try {
-                    long now = SystemClock.elapsedRealtime();
-                    if (FeaturePrefs.diagLog() && requestedAt != 0 && now - requestedAt < REQUEST_MS) {
+                    if (FeaturePrefs.diagLog() && latestForAssemble() != null) {
                         XposedBridge.log(TAG + "storage callback " + param.method.getName());
                     }
                     schedule(loader, param.args[0]);
@@ -233,34 +269,154 @@ public final class XpanLiveHooks {
                 XposedHelpers.findClass("android.app.ActivityThread", loader), "currentApplication");
     }
 
-    private static void markPlain(ClassLoader loader, long request, long wall) {
-        if (composedFor == request) return;
+    private static CaptureContext newContext() {
+        long request = SystemClock.elapsedRealtime();
+        long wall = System.currentTimeMillis();
+        synchronized (CTX_LOCK) {
+            pruneContextsLocked(request);
+            while (CONTEXTS.size() >= MAX_CONTEXTS) {
+                CaptureContext old = CONTEXTS.pollFirst();
+                if (old != null) old.cancelled = true;
+            }
+            if (wall <= lastWall) wall = lastWall + 1;
+            lastWall = wall;
+            CaptureContext ctx = new CaptureContext(request, wall);
+            CONTEXTS.addLast(ctx);
+            return ctx;
+        }
+    }
+
+    private static void pruneContextsLocked(long now) {
+        Iterator<CaptureContext> it = CONTEXTS.iterator();
+        while (it.hasNext()) {
+            CaptureContext ctx = it.next();
+            if (ctx.cancelled || now - ctx.request > CONTEXT_KEEP_MS) {
+                ctx.cancelled = true;
+                it.remove();
+            }
+        }
+    }
+
+    private static CaptureContext latestForAssemble() {
+        long now = SystemClock.elapsedRealtime();
+        synchronized (CTX_LOCK) {
+            pruneContextsLocked(now);
+            Iterator<CaptureContext> it = CONTEXTS.descendingIterator();
+            while (it.hasNext()) {
+                CaptureContext ctx = it.next();
+                if (!ctx.cancelled && !ctx.attached && now - ctx.request <= REQUEST_MS) return ctx;
+            }
+            return null;
+        }
+    }
+
+    private static CaptureContext latestForSchedule() {
+        long now = SystemClock.elapsedRealtime();
+        synchronized (CTX_LOCK) {
+            pruneContextsLocked(now);
+            Iterator<CaptureContext> it = CONTEXTS.descendingIterator();
+            while (it.hasNext()) {
+                CaptureContext ctx = it.next();
+                if (!ctx.cancelled && !ctx.attached && now - ctx.request <= REQUEST_MS) return ctx;
+            }
+            return null;
+        }
+    }
+
+    /** FIFO match: storage callbacks arrive in shutter order, so avoid nearest-timestamp cross matching. */
+    private static CaptureContext contextForCapture(long takenAt, boolean xpanPicture, boolean requireRecent) {
+        long now = SystemClock.elapsedRealtime();
+        synchronized (CTX_LOCK) {
+            pruneContextsLocked(now);
+            if (xpanPicture && takenAt > 0) {
+                for (CaptureContext ctx : CONTEXTS) {
+                    if (ctx.cancelled || ctx.attached) continue;
+                    if (Math.abs(ctx.wall - takenAt) <= MATCH_TIME_MS) {
+                        ctx.attached = true;
+                        return ctx;
+                    }
+                }
+                return null;
+            }
+            Iterator<CaptureContext> it = CONTEXTS.descendingIterator();
+            while (it.hasNext()) {
+                CaptureContext ctx = it.next();
+                if (ctx.cancelled || ctx.attached) continue;
+                if (requireRecent && now - ctx.request > REQUEST_MS) continue;
+                ctx.attached = true;
+                return ctx;
+            }
+            return null;
+        }
+    }
+
+    private static void removeContext(CaptureContext ctx) {
+        if (ctx == null) return;
+        synchronized (CTX_LOCK) {
+            CONTEXTS.remove(ctx);
+        }
+    }
+
+    private static void recycleProbe(Probe probe) {
+        if (probe == null || probe.clean == null) return;
+        if (!probe.clean.isRecycled()) probe.clean.recycle();
+        probe.clean = null;
+    }
+
+    private static void markPlain(ClassLoader loader, CaptureContext ctx) {
+        if (ctx == null || ctx.cancelled || ctx.composed || !FeaturePrefs.xpanLiveEnabled()) return;
         try {
             File dir = store(app(loader));
             if (!dir.isDirectory() && !dir.mkdirs()) throw new IllegalStateException("cannot create " + dir);
-            Files.write(new File(dir, wall + PLAIN).toPath(), new byte[0]);
-            if (FeaturePrefs.diagLog()) XposedBridge.log(TAG + "capture " + wall + " without watermark");
+            Files.write(new File(dir, ctx.wall + PLAIN).toPath(), new byte[0]);
+            if (FeaturePrefs.diagLog()) XposedBridge.log(TAG + "capture " + ctx.wall + " without watermark");
         } catch (Throwable error) {
             XposedBridge.log(TAG + "plain capture mark failed: " + error);
         }
     }
 
-    private static void save(ClassLoader loader, Probe probe, long wall) {
-        Application app = app(loader);
+    private static void save(ClassLoader loader, Probe probe, CaptureContext ctx) {
+        if (probe == null) return;
+        if (ctx == null || ctx.cancelled || !FeaturePrefs.xpanLiveEnabled()) {
+            recycleProbe(probe);
+            return;
+        }
+        if (PENDING_SAVES.incrementAndGet() > MAX_PENDING_SAVES) {
+            PENDING_SAVES.decrementAndGet();
+            XposedBridge.log(TAG + "save queue full, dropping clean bitmap wall=" + ctx.wall);
+            recycleProbe(probe);
+            return;
+        }
+        final Application app;
+        try {
+            app = app(loader);
+        } catch (Throwable error) {
+            PENDING_SAVES.decrementAndGet();
+            recycleProbe(probe);
+            XposedBridge.log(TAG + "saving capture " + ctx.wall + " failed: " + error);
+            return;
+        }
+        final long wall = ctx.wall;
         WORKER.execute(() -> {
             File dir = new File(store(app), Long.toString(wall));
             File tmp = new File(store(app), wall + ".tmp");
             try {
+                if (ctx.cancelled || !FeaturePrefs.xpanLiveEnabled()) return;
                 deleteTree(tmp);
                 if (!tmp.mkdirs()) throw new IllegalStateException("cannot create " + tmp);
+                Bitmap clean = probe.clean;
+                if (clean == null || clean.isRecycled()) throw new IllegalStateException("clean bitmap recycled");
                 try (FileOutputStream out = new FileOutputStream(new File(tmp, "clean.jpg"))) {
-                    if (!probe.clean.compress(Bitmap.CompressFormat.JPEG, 97, out)) {
+                    if (!clean.compress(Bitmap.CompressFormat.JPEG, 97, out)) {
                         throw new IllegalStateException("JPEG encode failed");
                     }
                 }
                 Matrix landscape = new Matrix();
                 landscape.postRotate(270);
-                Bitmap source = Bitmap.createBitmap(probe.clean, 0, 0, probe.clean.getWidth(), probe.clean.getHeight(), landscape, false);
+                Bitmap source = Bitmap.createBitmap(clean, 0, 0, clean.getWidth(), clean.getHeight(), landscape, false);
+                // Release the full-resolution ARGB clean bitmap before the second JPEG encode so
+                // burst captures do not keep two ~100 MB bitmaps alive at once.
+                recycleProbe(probe);
                 File sourceFile = new File(tmp, "src.jpg");
                 try (FileOutputStream out = new FileOutputStream(sourceFile)) {
                     if (!source.compress(Bitmap.CompressFormat.JPEG, 95, out)) {
@@ -280,7 +436,8 @@ public final class XpanLiveHooks {
             } catch (Throwable error) {
                 XposedBridge.log(TAG + "saving capture " + wall + " failed: " + error);
             } finally {
-                probe.clean.recycle();
+                recycleProbe(probe);
+                PENDING_SAVES.decrementAndGet();
             }
         });
     }
@@ -290,38 +447,54 @@ public final class XpanLiveHooks {
         Application app = app(loader);
         String path = path(app, picture);
         if (path == null) return;
+        if (DONE_PATHS.size() > 128) DONE_PATHS.clear();
+        if (DONE_PATHS.contains(path)) return;
         long takenAt = 0;
         boolean xpanPicture = isXpanJpeg(picture);
         if (xpanPicture) {
             Matcher date = DATE.matcher(picture.toString());
             if (date.find()) takenAt = Long.parseLong(date.group(1));
         }
+        CaptureContext ctx;
         if (takenAt == 0) {
             // Some camera builds tag the saved CameraPicture as xpan_mode/jpg instead of xpan/jpeg;
             // fall back to the XPan capture marker in the JPEG itself when a request is recent.
-            if (requestedAt == 0 || SystemClock.elapsedRealtime() - requestedAt > REQUEST_MS) return;
+            CaptureContext recent = latestForSchedule();
+            if (recent == null) return;
             File saved = new File(path);
             if (saved.isFile() && !isXpanPhoto(saved)) return;
-            takenAt = requestedWall > 0 ? requestedWall : saved.lastModified();
+            takenAt = recent.wall;
+            ctx = contextForCapture(takenAt, false, true);
+            if (ctx == null) return;
             if (FeaturePrefs.diagLog()) XposedBridge.log(TAG + "xpan fallback scheduled for " + saved.getName());
+        } else {
+            ctx = contextForCapture(takenAt, true, false);
         }
         if (!IN_PROGRESS.add(path)) return;
+        if (!DONE_PATHS.add(path)) {
+            IN_PROGRESS.remove(path);
+            return;
+        }
+        final CaptureContext captureCtx = ctx;
         final long captureTime = takenAt;
         final String filePath = path;
         Runnable job = () -> {
             try {
-                attach(app, loader, new File(filePath), captureTime);
+                if (captureCtx != null && captureCtx.cancelled) return;
+                if (!FeaturePrefs.xpanLiveEnabled()) return;
+                attach(app, loader, new File(filePath), captureTime, captureCtx);
             } catch (Throwable error) {
                 XposedBridge.log(TAG + "XPAN live photo failed: " + filePath + " -> " + error);
             } finally {
                 IN_PROGRESS.remove(filePath);
+                removeContext(captureCtx);
             }
         };
         // markPlain is scheduled at request+PLAIN_AFTER_MS on the same single-thread executor;
         // delay attach until after it so the watermark-free plain capture is visible.
         long delay = 0;
-        if (requestedAt != 0) {
-            delay = PLAIN_AFTER_MS + 1_500 - (SystemClock.elapsedRealtime() - requestedAt);
+        if (captureCtx != null) {
+            delay = captureCtx.request + PLAIN_AFTER_MS + 1_500 - SystemClock.elapsedRealtime();
             if (delay > PLAIN_AFTER_MS + 1_500) delay = PLAIN_AFTER_MS + 1_500;
         }
         if (delay > 0) WORKER.schedule(job, delay, TimeUnit.MILLISECONDS);
@@ -371,7 +544,7 @@ public final class XpanLiveHooks {
         return xpan && jpeg;
     }
 
-    private static void attach(Application app, ClassLoader loader, File jpeg, long takenAt) throws Exception {
+    private static void attach(Application app, ClassLoader loader, File jpeg, long takenAt, CaptureContext ctx) throws Exception {
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         for (long until = SystemClock.elapsedRealtime() + WRITE_WAIT_MS; ; Thread.sleep(250)) {
@@ -380,7 +553,7 @@ public final class XpanLiveHooks {
         }
         if (bounds.outWidth <= 0) throw new IllegalStateException("unreadable " + jpeg);
         if (!isXpanPhoto(jpeg)) return;
-        Clean clean = cleanPhoto(app, jpeg, bounds.outWidth, bounds.outHeight, takenAt);
+        Clean clean = cleanPhoto(app, jpeg, bounds.outWidth, bounds.outHeight, takenAt, ctx);
         if (clean == null) {
             XposedBridge.log(TAG + "skipped: no clean/plain capture for " + jpeg.getName());
             return;
@@ -471,12 +644,38 @@ public final class XpanLiveHooks {
         }
     }
 
-    private static Clean cleanPhoto(Application app, File jpeg, int width, int height, long takenAt) throws Exception {
-        File[] entries = store(app).listFiles();
+    private static Clean cleanPhoto(Application app, File jpeg, int width, int height, long takenAt, CaptureContext ctx) throws Exception {
+        File dir = store(app);
+        File[] entries = dir.listFiles();
         if (entries == null) entries = new File[0];
         long now = System.currentTimeMillis();
+        for (File entry : entries) {
+            String name = entry.getName();
+            long at;
+            try {
+                at = Long.parseLong(name.endsWith(PLAIN) ? name.substring(0, name.length() - PLAIN.length()) : name);
+            } catch (NumberFormatException notCapture) {
+                if (now - entry.lastModified() > KEEP_MS) deleteTree(entry);
+                continue;
+            }
+            if (now - at > KEEP_MS) deleteTree(entry);
+        }
+        if (ctx != null) {
+            File exact = new File(dir, Long.toString(ctx.wall));
+            if (new File(exact, "clean.jpg").isFile() && new File(exact, "meta.json").isFile()) {
+                Clean clean = cleanFromDir(exact, width, height);
+                if (clean != null) return clean;
+            }
+            File plainExact = new File(dir, ctx.wall + PLAIN);
+            if (plainExact.isFile()) {
+                return new Clean(Files.readAllBytes(jpeg.toPath()), new Rect(0, 0, width, height), null, new File[]{plainExact});
+            }
+        }
+        // Fallback for captures without a live context (process restarted mid-save or queue eviction).
         File best = null;
         File plain = null;
+        entries = dir.listFiles();
+        if (entries == null) entries = new File[0];
         for (File entry : entries) {
             String name = entry.getName();
             boolean isPlain = name.endsWith(PLAIN);
@@ -484,11 +683,6 @@ public final class XpanLiveHooks {
             try {
                 at = Long.parseLong(isPlain ? name.substring(0, name.length() - PLAIN.length()) : name);
             } catch (NumberFormatException notCapture) {
-                if (now - entry.lastModified() > KEEP_MS) deleteTree(entry);
-                continue;
-            }
-            if (now - at > KEEP_MS) {
-                deleteTree(entry);
                 continue;
             }
             long distance = Math.abs(at - takenAt);
@@ -500,28 +694,33 @@ public final class XpanLiveHooks {
             }
         }
         if (best != null) {
-            JSONObject meta = new JSONObject(new String(Files.readAllBytes(new File(best, "meta.json").toPath()), StandardCharsets.UTF_8));
-            int outputWidth = meta.getInt("outputWidth");
-            int outputHeight = meta.getInt("outputHeight");
-            float aspect = width / (float) height;
-            float outputAspect = outputWidth / (float) outputHeight;
-            if (Math.abs(aspect - outputAspect) > aspect * 0.01f) return null;
-            File cleanFile = new File(best, "clean.jpg");
-            BitmapFactory.Options cleanBounds = new BitmapFactory.Options();
-            cleanBounds.inJustDecodeBounds = true;
-            BitmapFactory.decodeFile(cleanFile.getAbsolutePath(), cleanBounds);
-            float scale = width / (float) outputWidth;
-            int x = meta.getInt("x");
-            int y = meta.getInt("y");
-            Rect area = new Rect(Math.round(x * scale), Math.round(y * scale),
-                    Math.round((x + cleanBounds.outWidth) * scale), Math.round((y + cleanBounds.outHeight) * scale));
-            return new Clean(Files.readAllBytes(cleanFile.toPath()), area,
-                    Files.readAllBytes(new File(best, "src.jpg").toPath()), new File[]{best});
+            Clean clean = cleanFromDir(best, width, height);
+            if (clean != null) return clean;
         }
         if (plain != null) {
             return new Clean(Files.readAllBytes(jpeg.toPath()), new Rect(0, 0, width, height), null, new File[]{plain});
         }
         return null;
+    }
+
+    private static Clean cleanFromDir(File best, int width, int height) throws Exception {
+        JSONObject meta = new JSONObject(new String(Files.readAllBytes(new File(best, "meta.json").toPath()), StandardCharsets.UTF_8));
+        int outputWidth = meta.getInt("outputWidth");
+        int outputHeight = meta.getInt("outputHeight");
+        float aspect = width / (float) height;
+        float outputAspect = outputWidth / (float) outputHeight;
+        if (Math.abs(aspect - outputAspect) > aspect * 0.01f) return null;
+        File cleanFile = new File(best, "clean.jpg");
+        BitmapFactory.Options cleanBounds = new BitmapFactory.Options();
+        cleanBounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(cleanFile.getAbsolutePath(), cleanBounds);
+        float scale = width / (float) outputWidth;
+        int x = meta.getInt("x");
+        int y = meta.getInt("y");
+        Rect area = new Rect(Math.round(x * scale), Math.round(y * scale),
+                Math.round((x + cleanBounds.outWidth) * scale), Math.round((y + cleanBounds.outHeight) * scale));
+        return new Clean(Files.readAllBytes(cleanFile.toPath()), area,
+                Files.readAllBytes(new File(best, "src.jpg").toPath()), new File[]{best});
     }
 
     private static void pruneTempCache(File cache) {

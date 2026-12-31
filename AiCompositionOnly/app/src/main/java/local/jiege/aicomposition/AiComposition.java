@@ -398,6 +398,11 @@ public final class AiComposition {
      * yb.o3.M2 publishes the live camera zoom into CompositionStateMachine.m on every preview frame.
      * Reading it lets the cloud request and the tracker use the real absolute zoom (1x/3x/6x included).
      */
+    /** True while a composition round is waiting for the cloud or tracking its delivered target. */
+    static boolean isSessionActive() {
+        return pending || delivered;
+    }
+
     private static void installZoomProbe(ClassLoader loader) throws Exception {
         Class<?> o3 = XposedHelpers.findClassIfExists("yb.o3", loader);
         Class<?> frame = XposedHelpers.findClassIfExists("fb.e", loader);
@@ -409,17 +414,26 @@ public final class AiComposition {
         }
         XposedHelpers.findAndHookMethod(o3, "M2", frame, glj, glk, int.class, int.class, new XC_MethodHook() {
             @Override protected void afterHookedMethod(MethodHookParam param) {
+                // This runs on every preview frame. Leave non-photo/portrait modes completely
+                // untouched, and only touch the composition state/zoom once a frame when a round
+                // is active. FocusGuard keeps itself fresh at ~2.5 Hz outside an active round.
+                if (!AiCompositionModeGate.isActiveModeAllowed()) return;
                 try {
-                    o3Ref = param.thisObject;
-                    Object csm = XposedHelpers.getObjectField(param.thisObject, "M");
-                    updateStateZoom(csm);
+                    Object current = param.thisObject;
+                    if (current != null && (o3Ref != current || csmRef == null)) {
+                        o3Ref = current;
+                        Object csm = XposedHelpers.getObjectField(current, "M");
+                        if (csm != null) {
+                            csmRef = csm;
+                            updateStateZoom(csm);
+                        }
+                    } else if (pending || delivered) {
+                        updateStateZoom(csmRef);
+                    }
                 } catch (Throwable ignored) {}
                 try {
-                    Object previewFrame = param.args[0];
-                    if (previewFrame != null) {
-                        Object cr = XposedHelpers.callMethod(previewFrame, "d");
-                        FocusGuard.ensureFromPreview(cr);
-                    }
+                    Object previewFrame = param.args != null && param.args.length > 0 ? param.args[0] : null;
+                    if (previewFrame != null) FocusGuard.ensureFromPreviewFrame(previewFrame);
                 } catch (Throwable ignored) {}
             }
         });

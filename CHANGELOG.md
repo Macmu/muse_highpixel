@@ -1,5 +1,30 @@
 # 更新日志
 
+## v2.26 (versionCode 37) — 2026-12-31
+
+### 移轴横屏方向
+- `TiltShiftHooks` 将横屏补偿从“所有角度补 90 度”改为双状态判定：`rotateAngle` 模 180° 为 90°（±90°）时补 90°，为 0°（180° 倍数，App 已补偿）时保持不变；横屏 90°/270° 均适用，斜向角度保持原值。
+- 显示旋转读取增加 250ms 缓存，减少逐帧取 DisplayManager 的开销。
+
+### XPan 显影实况
+- 移除全局 `requestedAt/requestedWall/composedFor/largestArea` 单例状态，改为逐次快门的 `CaptureContext` 队列（上限 8，60 秒过期，取消标记），避免快速连拍互相覆盖和错配。
+- 保存任务限制在途数量（最多 2 个），队列满时丢弃并回收 clean 位图；压缩完成 `src.jpg` 前提前回收原始 ARGB 位图，降低连拍峰值内存。
+- 拍摄落盘按 `mDate` FIFO 匹配未附加上下文；`cleanPhoto` 优先使用精确 `ctx.wall` 的 clean/plain 目录，失败再回退窗口扫描；已完成路径去重。
+
+### 热路径与功耗
+- `FeaturePrefs` 改为 1 秒 TTL 的不可变快照缓存，一次读取全部 `persist.sys.muse_highpixel.*` 属性，预览与滤镜钩子不再每帧反射 `SystemProperties`。
+- 灵感构图预览探针 `yb.o3.M2` 仅在照片/人像白名单模式运行；`M` 字段按 presenter 变化缓存，`CompositionStateMachine` 仅在会话活动时逐帧更新；`FocusGuard` 新增 400ms 新鲜度门控的预览帧回退入口，reader 仅在构图会话期间记录。
+- POP 柔焦 `FilterIpuAdapter.drawFrame` 与 `FilterProcessUnitSDK.drawPreview` 增加 POP 上下文门控；柔焦字段与方法反射结果缓存复用，字段查找补齐父类遍历（修复 `mRequestEntities` 声明在 `BaseProcessUnitSDK` 导致 `soft-focus-temp` 安装失败的问题）。
+
+### 哈苏超清 50MP 与效果门控
+- 8 个 `oplus_camera_config*` 变体恢复 `capture_defer.support=1`，由 `HighPixelEffectsHooks` 在运行时 hook `sa.d.b()`，仅当当前模式为 `highPixel` 时返回 false，普通照片/人像/录像/POP 模式保留原厂延迟拍照路径。
+- `hookBeautyModel` 仅在所有 `highpixel_effects_enable=1` 时执行 `highPixel -> common` 重映射；关闭时先走原厂调用，仅当原厂调用抛异常才使用 common 参数回退调用，避免关闭开关后仍残留高像素美颜效果。
+
+### 验证状态
+- 最终 APK 1.16.2（versionCode 67）与 v2.26 完整包已生成。
+- 已实测（1.16.1 预构建）：`log_level=1` 下新 APK 由相机进程加载，无 FocusGuard 每 4 秒刷屏；`capture_defer=1` 配置下进入哈苏超清拍出 `8192×6144` 50MP HEIC，普通照片输出 `4096×3072` 12.5MP HEIC 正常。
+- 待真机复测（设备在测试中途断开 ADB 连接，最终 1.16.2 尚未部署）：移轴横屏 90°/180° 两态实拍、XPan 实况单拍与连拍、`highpixel_effects_enable=0` 真实属性关闭态、POP 柔焦安装与预览、灵感构图按钮与门禁回归。
+
 ## v2.25 (versionCode 36) — 2026-12-31
 
 ### 配置与兼容门禁修复

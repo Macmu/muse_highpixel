@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import local.jiege.aicomposition.FeaturePrefs;
+import android.os.SystemClock;
 
 /**
  * Official Tilt-Shift ("移轴") mode hooks for Find X8 Ultra (.300):
@@ -118,6 +119,8 @@ public final class TiltShiftHooks {
     }
 
     private static volatile String lastPreviewSig = "";
+    private static volatile int cachedRotation = -2;
+    private static volatile long cachedRotationAt;
 
     private static void hookPreviewLog(ClassLoader classLoader) {
         final Class<?> preview = XposedHelpers.findClassIfExists("com.oplus.camera.tiltshift.TiltShiftPreview", classLoader);
@@ -129,9 +132,11 @@ public final class TiltShiftHooks {
                     float angleRad = (Float) param.args[5];
                     int rot = displayRotation();
                     float outAngle = angleRad;
-                    // X8U 的移轴预览掩码不随横屏方向旋转。横屏时所有清晰带角度都补 90 度，
-                    // 不只是 90 度的竖条，斜向自定义移轴角度也要与成片方向保持一致。
-                    if (rot == 1 || rot == 3) {
+                    // 相机 App 在横屏下对 rotateAngle 有 90 和 180 两种合法状态：
+                    // 冷启动横屏下发 90（未补偿），方向切换/双指手势后下发 180（App 已补偿）。
+                    // 只把 ±90° 的未补偿状态补 90°，180° 的已补偿状态保持不变；否则会把
+                    // 上下模糊转成左右模糊。斜向自定义角度保持原值，需与成片逐角度对照。
+                    if ((rot == 1 || rot == 3) && isQuarterTurn(angleRad)) {
                         outAngle = angleRad + (float) (Math.PI / 2.0);
                         param.args[5] = outAngle;
                     }
@@ -151,7 +156,18 @@ public final class TiltShiftHooks {
         XposedBridge.log(TAG + "preview orientation hooked");
     }
 
+    private static boolean isQuarterTurn(float angleRad) {
+        if (!Float.isFinite(angleRad)) return false;
+        double mod = ((angleRad % Math.PI) + Math.PI) % Math.PI;
+        double deg = Math.toDegrees(mod);
+        return Math.abs(deg - 90.0) < 0.5;
+    }
+
     private static int displayRotation() {
+        long now = SystemClock.uptimeMillis();
+        int cached = cachedRotation;
+        if (cached != -2 && now - cachedRotationAt < 250) return cached;
+        int rot;
         try {
             android.app.Application app = android.app.AndroidAppHelper.currentApplication();
             if (app == null) return -1;
@@ -159,10 +175,13 @@ public final class TiltShiftHooks {
                     (android.hardware.display.DisplayManager) app.getSystemService(android.content.Context.DISPLAY_SERVICE);
             if (dm == null) return -1;
             android.view.Display display = dm.getDisplay(android.view.Display.DEFAULT_DISPLAY);
-            return display == null ? -1 : display.getRotation();
+            rot = display == null ? -1 : display.getRotation();
         } catch (Throwable t) {
-            return -2;
+            rot = -2;
         }
+        cachedRotation = rot;
+        cachedRotationAt = now;
+        return rot;
     }
 
     private static int readIntField(Object obj, String name, int def) {

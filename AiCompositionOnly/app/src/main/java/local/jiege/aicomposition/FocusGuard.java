@@ -107,6 +107,7 @@ final class FocusGuard {
             XposedHelpers.findAndHookMethod(cls, method, CaptureResult.class, new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam param) {
                     try {
+                        if (!AiComposition.isSessionActive()) return;
                         Object result = param.getResult();
                         if (result instanceof Float) {
                             record((CaptureResult) param.args[0], (Float) result);
@@ -161,6 +162,22 @@ final class FocusGuard {
      * inactive in a camera mode), read LENS_FOCUS_DISTANCE straight from the preview's
      * OplusCaptureResult so the guard never silently goes stale.
      */
+    /**
+     * Preview-frame fallback entry. Checks freshness before reflecting previewFrame.d() so the
+     * per-frame probe only pays one reflection call per ~400 ms outside an active composition.
+     */
+    static void ensureFromPreviewFrame(Object previewFrame) {
+        if (previewFrame == null) return;
+        long now = SystemClock.elapsedRealtime();
+        synchronized (lock) {
+            if (Float.isFinite(lastD) && now - lastTime < 400) return;
+        }
+        try {
+            Object cr = XposedHelpers.callMethod(previewFrame, "d");
+            if (cr != null) ensureFromPreview(cr);
+        } catch (Throwable ignored) {}
+    }
+
     static void ensureFromPreview(Object oplusCaptureResult) {
         if (oplusCaptureResult == null) return;
         long now = SystemClock.elapsedRealtime();

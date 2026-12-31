@@ -721,6 +721,7 @@ public final class PopHooks {
         if (ipuAdapter != null && filterParam != null) {
             XposedBridge.hookAllMethods(ipuAdapter, "drawFrame", new XC_MethodHook() {
                 @Override protected void beforeHookedMethod(MethodHookParam param) {
+                    if (!allowRetroRuntime()) return;
                     if (param.args != null && param.args.length > 23 && param.args[23] instanceof Float) {
                         softFocusTemp.set((Float) param.args[23]);
                     }
@@ -769,47 +770,118 @@ public final class PopHooks {
         final Object keyType = XposedHelpers.getStaticObjectField(keySdk, "FILTER_TYPE");
         final Object keyIntensity = XposedHelpers.getStaticObjectField(keySdk, "INTENSITY");
         final Object keyFaceData = XposedHelpers.getStaticObjectField(keySdk, "DETECT_FACE_DATA");
+        final Field entitiesField = findField(unitSdk, "mRequestEntities");
+        final Field previewField = findField(unitSdk, "mPreviewSDK");
+        if (entitiesField == null || previewField == null) {
+            throw new IllegalStateException("FilterProcessUnitSDK fields not found");
+        }
+        entitiesField.setAccessible(true);
+        previewField.setAccessible(true);
+        final Class<?> entitiesClass = entitiesField.getType();
+        final Class<?> previewClass = previewField.getType();
+        final Method getProcessValue = findMethod(entitiesClass, "getProcessValue", 1);
+        final Method setProcessParameter = findMethod(entitiesClass, "setProcessParameter", 2);
+        final Method resetFilter = findMethod(previewClass, "resetFilter", 0);
+        final Method fastUpdateFilter = findMethod(previewClass, "fastUpdateFilter", 1);
+        final Method setEffectBooleanValue = findMethod(previewClass, "setEffectBooleanValue", 2);
+        final Method setFaceData = findMethod(previewClass, "setFaceData", 1);
+        final Method setEffectFloatValue = findMethod(previewClass, "setEffectFloatValue", 2);
+        final Method setIntensity = findMethod(previewClass, "setIntensity", 1);
 
         XposedHelpers.findAndHookMethod(unitSdk, "drawPreview", new XC_MethodHook() {
             @Override protected void beforeHookedMethod(MethodHookParam param) {
-                Object entities = XposedHelpers.getObjectField(param.thisObject, "mRequestEntities");
-                if (entities == null) return;
-                Object ftObj = XposedHelpers.callMethod(entities, "getProcessValue", keyType);
-                if (!(ftObj instanceof String)) return;
-                String ft = (String) ftObj;
-                String pair = stripSoftSuffixIfDualLut(ft);
-                if (pair == null || "portra400_sdr_gen_a_1.bin,portra400_sdr_gen_d_1.bin".equals(pair)) return;
-                Object intObj = XposedHelpers.callMethod(entities, "getProcessValue", keyIntensity);
-                int softInt = intObj instanceof Integer ? (Integer) intObj : 1;
-                pendingSdkSoftFocus.set(new PendingSoftFocus(param.thisObject, ft, pair, softInt));
-                XposedHelpers.callMethod(entities, "setProcessParameter", keyType, pair);
+                if (!allowRetroRuntime()) return;
+                try {
+                    Object entities = entitiesField.get(param.thisObject);
+                    if (entities == null) return;
+                    Object ftObj = getProcessValue != null
+                            ? getProcessValue.invoke(entities, keyType)
+                            : XposedHelpers.callMethod(entities, "getProcessValue", keyType);
+                    if (!(ftObj instanceof String)) return;
+                    String ft = (String) ftObj;
+                    String pair = stripSoftSuffixIfDualLut(ft);
+                    if (pair == null || "portra400_sdr_gen_a_1.bin,portra400_sdr_gen_d_1.bin".equals(pair)) return;
+                    Object intObj = getProcessValue != null
+                            ? getProcessValue.invoke(entities, keyIntensity)
+                            : XposedHelpers.callMethod(entities, "getProcessValue", keyIntensity);
+                    int softInt = intObj instanceof Integer ? (Integer) intObj : 1;
+                    pendingSdkSoftFocus.set(new PendingSoftFocus(param.thisObject, ft, pair, softInt));
+                    if (setProcessParameter != null) setProcessParameter.invoke(entities, keyType, pair);
+                    else XposedHelpers.callMethod(entities, "setProcessParameter", keyType, pair);
+                } catch (Throwable t) {
+                    pendingSdkSoftFocus.remove();
+                }
             }
             @Override protected void afterHookedMethod(MethodHookParam param) {
                 PendingSoftFocus p = pendingSdkSoftFocus.get();
                 pendingSdkSoftFocus.remove();
                 if (p == null || p.unitSdk != param.thisObject) return;
-                Object entities = XposedHelpers.getObjectField(param.thisObject, "mRequestEntities");
-                if (entities != null) {
-                    XposedHelpers.callMethod(entities, "setProcessParameter", keyType, p.originalType);
-                }
+                try {
+                    Object entities = entitiesField.get(param.thisObject);
+                    if (entities != null) {
+                        if (setProcessParameter != null) {
+                            setProcessParameter.invoke(entities, keyType, p.originalType);
+                        } else {
+                            XposedHelpers.callMethod(entities, "setProcessParameter", keyType, p.originalType);
+                        }
+                    }
+                } catch (Throwable ignored) {}
             }
         });
         XposedHelpers.findAndHookMethod(unitSdk, "drawFrame", new XC_MethodHook() {
             @Override protected void beforeHookedMethod(MethodHookParam param) {
                 PendingSoftFocus p = pendingSdkSoftFocus.get();
                 if (p == null || p.unitSdk != param.thisObject) return;
-                Object previewSdk = XposedHelpers.getObjectField(param.thisObject, "mPreviewSDK");
-                if (previewSdk == null) return;
-                Object entities = XposedHelpers.getObjectField(param.thisObject, "mRequestEntities");
-                byte[] face = entities != null ? (byte[]) XposedHelpers.callMethod(entities, "getProcessValue", keyFaceData) : null;
-                XposedHelpers.callMethod(previewSdk, "resetFilter");
-                XposedHelpers.callMethod(previewSdk, "fastUpdateFilter", p.pair);
-                XposedHelpers.callMethod(previewSdk, "setEffectBooleanValue", "Soft Focus Enable", Boolean.TRUE);
-                XposedHelpers.callMethod(previewSdk, "setFaceData", face != null ? face : EMPTY_FACE_DATA);
-                XposedHelpers.callMethod(previewSdk, "setEffectFloatValue", "Soft Focus Thresh", p.intensity / 100.0f);
-                XposedHelpers.callMethod(previewSdk, "setIntensity", 100);
+                try {
+                    Object previewSdk = previewField.get(param.thisObject);
+                    if (previewSdk == null) return;
+                    Object entities = entitiesField.get(param.thisObject);
+                    byte[] face = null;
+                    if (entities != null) {
+                        Object value = getProcessValue != null
+                                ? getProcessValue.invoke(entities, keyFaceData)
+                                : XposedHelpers.callMethod(entities, "getProcessValue", keyFaceData);
+                        if (value instanceof byte[]) face = (byte[]) value;
+                    }
+                    if (resetFilter != null) resetFilter.invoke(previewSdk);
+                    else XposedHelpers.callMethod(previewSdk, "resetFilter");
+                    if (fastUpdateFilter != null) fastUpdateFilter.invoke(previewSdk, p.pair);
+                    else XposedHelpers.callMethod(previewSdk, "fastUpdateFilter", p.pair);
+                    if (setEffectBooleanValue != null) setEffectBooleanValue.invoke(previewSdk, "Soft Focus Enable", Boolean.TRUE);
+                    else XposedHelpers.callMethod(previewSdk, "setEffectBooleanValue", "Soft Focus Enable", Boolean.TRUE);
+                    if (setFaceData != null) setFaceData.invoke(previewSdk, face != null ? face : EMPTY_FACE_DATA);
+                    else XposedHelpers.callMethod(previewSdk, "setFaceData", face != null ? face : EMPTY_FACE_DATA);
+                    if (setEffectFloatValue != null) setEffectFloatValue.invoke(previewSdk, "Soft Focus Thresh", p.intensity / 100.0f);
+                    else XposedHelpers.callMethod(previewSdk, "setEffectFloatValue", "Soft Focus Thresh", p.intensity / 100.0f);
+                    if (setIntensity != null) setIntensity.invoke(previewSdk, 100);
+                    else XposedHelpers.callMethod(previewSdk, "setIntensity", 100);
+                } catch (Throwable ignored) {}
             }
         });
+    }
+
+    private static Field findField(Class<?> cls, String name) {
+        for (Class<?> c = cls; c != null; c = c.getSuperclass()) {
+            try {
+                Field f = c.getDeclaredField(name);
+                f.setAccessible(true);
+                return f;
+            } catch (NoSuchFieldException ignored) {
+            }
+        }
+        return null;
+    }
+
+    private static Method findMethod(Class<?> cls, String name, int paramCount) {
+        for (Class<?> c = cls; c != null; c = c.getSuperclass()) {
+            for (Method m : c.getDeclaredMethods()) {
+                if (m.getName().equals(name) && m.getParameterTypes().length == paramCount) {
+                    m.setAccessible(true);
+                    return m;
+                }
+            }
+        }
+        return null;
     }
 
     // --- 10. MainShutterButton resize geometry fix --------------------------------------------

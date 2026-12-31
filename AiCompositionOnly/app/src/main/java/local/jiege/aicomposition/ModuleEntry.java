@@ -65,6 +65,11 @@ public final class ModuleEntry implements IXposedHookLoadPackage, IXposedHookZyg
             } catch (Throwable t) {
                 XposedBridge.log("[MuseTilt] camera install failed: " + t);
             }
+            try {
+                HighPixelEffectsHooks.installCaptureDeferScope(lpparam.classLoader);
+            } catch (Throwable t) {
+                XposedBridge.log("[MuseHighPixelFx] capture defer scope install failed: " + t);
+            }
 
             DexSymbolFinder.CameraSymbols syms = null;
             try {
