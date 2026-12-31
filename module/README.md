@@ -12,8 +12,9 @@
 6. **普通录像 4K/60fps 滤镜解锁（`video_filter_4k60_enable`）**：解除普通录像（`commonVideo`）4K 与 60fps 下普通 `.bin` 滤镜的分辨率回落限制；4K120 的滤镜选项保持原厂可选状态，模块不额外置灰、弹提示或拦截。
 7. **XPan 显影实况照片（固定开启）**：XPan 拍照自动合成带原厂快门声的 2.5s 负片显影实况照片；相机 XPAN 界面本身没有实况开关，WebUI 不提供开关，模块内固定启用；取景框与显影动画保持官方原样。
 8. **超清滤镜、调色盘与柔光（`highpixel_effects_enable`）**：X8U 的高像素模式与 X9 的哈苏超清是同一个 `highPixel` 模式；开启后把原厂 `com.oplus.camera.hasselblad.super.definition.support` 置 1，相机模式列表中“高像素”显示为“超清”（仍为 5000 万像素路径），并补齐普通滤镜、调色盘预览/成片与柔光入口。
+9. **X9 美颜纹理包（`beauty_enable`）**：通过 NoMount VFS 或 fallback bind 合并挂载 X9 `fb_model` 脸部美颜纹理（60 个文件）；仅替换纹理，不替换 native 库、AI 网络或 shader。启用前校验 X8U 原厂 `libFaceBeautyPre.so`、`libOPAlgoCamFaceBeautyCap.so` 与 `fb_model/100_pre.bin` 的 SHA256，不匹配时自动保持原厂纹理并记录日志。
 
-当前模块版本 **v2.52**（versionCode 63），内置 **AiCompositionOnly 1.16.20**（versionCode 85）。适配基线：`PKU110_17.0.2.300` 与相机 `7.006.430`，不匹配时自动保持原厂配置并在日志/属性中标记（`persist.sys.muse_highpixel.compat_ok=0`）。
+当前模块版本 **v2.53**（versionCode 64），内置 **AiCompositionOnly 1.16.20**（versionCode 85）。适配基线：`PKU110_17.0.2.300` 与相机 `7.006.430`，不匹配时自动保持原厂配置并在日志/属性中标记（`persist.sys.muse_highpixel.compat_ok=0`）。
 
 补充说明：
 - 关闭 `highpixel_effects_enable` 时，若仍开启 POP 或移轴，protobuf 会切换到 `.pop.nohp` / `.tilt.nohp` / `.pop_tilt.nohp` 变体，POP / 移轴继续生效，高像素模式恢复原厂“高像素”定义，不会残留超清项。
@@ -39,4 +40,5 @@
 - `video_filter_4k60_enable=1/0`：普通录像 4K/60fps 滤镜解锁
 - XPan 显影实况照片固定开启，不再保留独立配置键或 WebUI 开关
 - `highpixel_effects_enable=1/0`：哈苏超清滤镜 / 调色盘 / 柔光
+- `beauty_enable=1/0`：X9 美颜纹理包（fb_model，仅换纹理；需软重启）
 - `log_level=0/1/2`：脚本日志等级，0 关闭、1 精简（默认）、2 详细

@@ -174,6 +174,7 @@ pre{background:var(--pre);border:1px solid var(--line-soft);border-radius:12px;p
     <div class="row"><span>兼容基线</span><b id="stCompat">—</b></div>
     <div class="row"><span>相册版本</span><b id="stGallery">—</b></div>
     <div class="row"><span>资源状态</span><b id="stAssets">—</b></div>
+    <div class="row"><span>美颜纹理</span><b id="stBeauty">—</b></div>
     <div class="row"><span>模块版本</span><b id="stVer">—</b></div>
     <div class="row"><span>配置变体</span><b id="stVariant">—</b></div>
     <div class="row"><span>挂载方式</span><b id="stMount">—</b></div>
@@ -261,8 +262,12 @@ pre{background:var(--pre);border:1px solid var(--line-soft);border-radius:12px;p
       <div><b class="row-title">超清滤镜与调色盘<span class="tag">需软重启</span></b><span class="row-desc">高像素模式显示为超清，补齐滤镜/调色盘/柔光</span></div>
       <label class="switch"><input type="checkbox" id="hpFxEnable" aria-label="超清滤镜与调色盘"><span class="track"></span></label>
     </div>
+    <div class="row">
+      <div><b class="row-title">X9 美颜纹理包<span class="tag">需软重启</span></b><span class="row-desc">替换原厂 fb_model 脸部美颜纹理，仅换纹理不改 native / AI 网络</span></div>
+      <label class="switch"><input type="checkbox" id="beautyEnable" aria-label="X9 美颜纹理包"><span class="track"></span></label>
+    </div>
   </div>
-  <p class="hint">LSPosed 中需同时勾选 <b>相机 (com.oplus.camera)</b> 与 <b>相册 (com.coloros.gallery3d)</b>。ISO、门限、灵感构图重开相机生效；相册调色盘重开相册生效；<b>POP、移轴、超清及 4K60 滤镜开关修改后需软重启</b>才会重新挂载配置。</p>
+  <p class="hint">LSPosed 中需同时勾选 <b>相机 (com.oplus.camera)</b> 与 <b>相册 (com.coloros.gallery3d)</b>。ISO、门限、灵感构图重开相机生效；相册调色盘重开相册生效；<b>POP、移轴、超清、X9 美颜纹理及 4K60 滤镜开关修改后需软重启</b>才会重新挂载配置。</p>
 </section>
 
 <section class="card">
@@ -346,7 +351,7 @@ pre{background:var(--pre);border:1px solid var(--line-soft);border-radius:12px;p
 const MOD = '/data/adb/modules/muse_highpixel';
 const PKG = 'com.oplus.camera';
 const GALLERY_PKG = 'com.coloros.gallery3d';
-let state = { enable: 1, iso: 4800, zoomMode: 'native', canvas: 1024, palette: 1, pop: 1, tilt: 1, vid4k: 1, hpFx: 1, logLevel: 1 };
+let state = { enable: 1, iso: 4800, zoomMode: 'native', canvas: 1024, palette: 1, pop: 1, tilt: 1, vid4k: 1, hpFx: 1, beauty: 1, logLevel: 1 };
 
 function toast(msg){
   const t = document.getElementById('toast');
@@ -378,6 +383,7 @@ function render(){
   document.getElementById('tiltEnable').checked = !!state.tilt;
   document.getElementById('vid4kEnable').checked = !!state.vid4k;
   document.getElementById('hpFxEnable').checked = !!state.hpFx;
+  document.getElementById('beautyEnable').checked = !!state.beauty;
   const s = document.getElementById('iso');
   s.value = String(state.iso);
   setPct();
@@ -424,6 +430,7 @@ function loadConfig(){
   const tilt = /^tilt_enable\s*=\s*(\d)/m.exec(txt);
   const vid4k = /^video_filter_4k60_enable\s*=\s*(\d)/m.exec(txt);
   const hpfx = /^highpixel_effects_enable\s*=\s*(\d)/m.exec(txt);
+  const beauty = /^beauty_enable\s*=\s*(\d)/m.exec(txt);
   const lvl = /^log_level\s*=\s*(\d)/m.exec(txt);
   state.zoomMode = zm ? zm[1] : 'native';
   state.canvas = cv ? parseInt(cv[1]) : 1024;
@@ -434,6 +441,7 @@ function loadConfig(){
   state.tilt = tilt ? (tilt[1] === '1' ? 1 : 0) : 1;
   state.vid4k = vid4k ? (vid4k[1] === '1' ? 1 : 0) : 1;
   state.hpFx = hpfx ? (hpfx[1] === '1' ? 1 : 0) : 1;
+  state.beauty = beauty ? (beauty[1] === '1' ? 1 : 0) : 1;
   state.logLevel = lvl ? parseInt(lvl[1]) : 1;
   if(state.logLevel < 0 || state.logLevel > 2) state.logLevel = 1;
   if(state.iso < 3200) state.iso = 3200;
@@ -463,6 +471,14 @@ function updateStaticStatus(){
       ? gv + ' <i class="dot bad"></i>未验证'
       : (gok === '1' ? '<i class="dot on"></i>' + gv : gv);
   } else set('stGallery','—');
+  const beautyEl = document.getElementById('stBeauty');
+  if(beautyEl){
+    const be = (sh('getprop persist.sys.muse_highpixel.beauty_enable') || '').trim();
+    const bo = (sh('getprop persist.sys.muse_highpixel.beauty_ok') || '').trim();
+    beautyEl.innerHTML = be === '0'
+      ? '<i class="dot off"></i>已关闭'
+      : (bo === '1' ? '<i class="dot on"></i>X9 已生效' : (bo === '0' ? '<i class="dot bad"></i>原厂纹理' : '—'));
+  }
   const assetsEl = document.getElementById('stAssets');
   if(assetsEl){
     const av = (sh('getprop persist.sys.muse_highpixel.assets_ok') || '').trim();
@@ -585,11 +601,12 @@ function save(){
   const vid4k = document.getElementById('vid4kEnable').checked ? 1 : 0;
   const xlive = 1;
   const hpfx = document.getElementById('hpFxEnable').checked ? 1 : 0;
+  const beauty = document.getElementById('beautyEnable').checked ? 1 : 0;
   const lvl = state.logLevel;
-  const out = sh('sh ' + MOD + '/bin/setconfig.sh ' + iso + ' ' + en + ' ' + mode + ' ' + canvas + ' ' + pal + ' ' + pop + ' ' + tilt + ' ' + vid4k + ' ' + xlive + ' ' + hpfx + ' ' + lvl);
-  if(out.indexOf('iso_gate=' + iso) >= 0 && out.indexOf('zoom_mode=' + mode) >= 0 && out.indexOf('ai_canvas=' + canvas) >= 0 && out.indexOf('highpixel_effects_enable=' + hpfx) >= 0 && out.indexOf('log_level=' + lvl) >= 0){
+  const out = sh('sh ' + MOD + '/bin/setconfig.sh ' + iso + ' ' + en + ' ' + mode + ' ' + canvas + ' ' + pal + ' ' + pop + ' ' + tilt + ' ' + vid4k + ' ' + xlive + ' ' + hpfx + ' ' + lvl + ' ' + beauty);
+  if(out.indexOf('iso_gate=' + iso) >= 0 && out.indexOf('zoom_mode=' + mode) >= 0 && out.indexOf('ai_canvas=' + canvas) >= 0 && out.indexOf('highpixel_effects_enable=' + hpfx) >= 0 && out.indexOf('beauty_enable=' + beauty) >= 0 && out.indexOf('log_level=' + lvl) >= 0){
     state.iso = iso; state.enable = en; state.palette = pal; state.pop = pop;
-    state.tilt = tilt; state.vid4k = vid4k; state.hpFx = hpfx; state.logLevel = lvl;
+    state.tilt = tilt; state.vid4k = vid4k; state.hpFx = hpfx; state.beauty = beauty; state.logLevel = lvl;
     render(); loadStatus();
     const need = (sh('cat ' + MOD + '/.need_reboot 2>/dev/null') || '').trim() === '1';
     toast(need ? '已保存，配置开关需软重启生效' : '已保存，重开相机或相册生效');

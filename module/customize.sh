@@ -21,6 +21,7 @@ if [ -n "$MODPATH" ] && [ -f "$OLD" ]; then
   grep -q '^tilt_enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'tilt_enable=1' >> "$MODPATH/config.prop"
   grep -q '^video_filter_4k60_enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'video_filter_4k60_enable=1' >> "$MODPATH/config.prop"
   grep -q '^highpixel_effects_enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'highpixel_effects_enable=1' >> "$MODPATH/config.prop"
+  grep -q '^beauty_enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'beauty_enable=1' >> "$MODPATH/config.prop"
   grep -q '^log_level=' "$MODPATH/config.prop" 2>/dev/null || echo 'log_level=1' >> "$MODPATH/config.prop"
   chmod 644 "$MODPATH/config.prop" 2>/dev/null
   ui_print "- 已保留现有 WebUI 设置并补齐新增开关默认值"

@@ -8,6 +8,7 @@
 # tilt_enable=1 启用官方移轴模式 (tilt_shift_mode)，0 关闭恢复原厂
 # video_filter_4k60_enable=1 解锁普通录像 4K/60fps 滤镜，0 关闭
 # highpixel_effects_enable=1 启用超清滤镜/调色盘/柔光，0 关闭
+# beauty_enable=1 启用 X9 美颜纹理包 (fb_model)，0 关闭恢复原厂美颜纹理
 enable=1
 iso_gate=4800
 zoom_mode=native
@@ -17,4 +18,5 @@ pop_enable=1
 tilt_enable=1
 video_filter_4k60_enable=1
 highpixel_effects_enable=1
+beauty_enable=1
 log_level=1

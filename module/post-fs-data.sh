@@ -39,6 +39,7 @@ PALETTE_EN=$(read_flag palette_enable 1)
 POP_EN=$(read_flag pop_enable 1)
 TILT_EN=$(read_flag tilt_enable 1)
 HP_FX_EN=$(read_flag highpixel_effects_enable 1)
+BEAUTY_EN=$(read_flag beauty_enable 1)
 LOG_LEVEL=$(read_flag log_level 1)
 case "$LOG_LEVEL" in 0|1|2) ;; *) LOG_LEVEL=1 ;; esac
 logk() { [ "$LOG_LEVEL" = "0" ] && return 0; echo "$*" >> "$LOG"; }
@@ -57,13 +58,17 @@ set_prop persist.sys.muse_highpixel.pop_enable "$POP_EN"
 set_prop persist.sys.muse_highpixel.tilt_enable "$TILT_EN"
 set_prop persist.sys.muse_highpixel.video_filter_4k60_enable "$VID4K_EN"
 set_prop persist.sys.muse_highpixel.highpixel_effects_enable "$HP_FX_EN"
+set_prop persist.sys.muse_highpixel.beauty_enable "$BEAUTY_EN"
 set_prop persist.sys.muse_highpixel.log_level "$LOG_LEVEL"
 set_prop persist.sys.muse_highpixel.assets_ok 0
+set_prop persist.sys.muse_highpixel.beauty_ok 0
 set_prop persist.sys.muse_highpixel.config_variant ""
 
 : > "$LOG"
 : > "$STATE"
-logk "start palette=$PALETTE_EN pop=$POP_EN tilt=$TILT_EN hp_fx=$HP_FX_EN log_level=$LOG_LEVEL"
+rm -rf "$MODDIR/merged/fb_model" 2>/dev/null
+echo 0 > "$MODDIR/.beauty_stock_ok" 2>/dev/null
+logk "start palette=$PALETTE_EN pop=$POP_EN tilt=$TILT_EN hp_fx=$HP_FX_EN beauty=$BEAUTY_EN log_level=$LOG_LEVEL"
 
 BUILD_ID=$(getprop ro.build.display.id 2>/dev/null)
 COMPAT_OK=0
@@ -84,6 +89,7 @@ $CFG_DIR/oplus_camera_preview_decision_config.json
 /odm/etc/camera/basictone
 /odm/lib64/libmsnativefilter.so
 /odm/lib64/libCaptureBokeh.so
+/odm/etc/camera/fb_model
 "
 
 if [ -x "$NM" ]; then
@@ -226,6 +232,25 @@ fi
 if [ "$TILT_EN" = "1" ] && [ -f "$MODDIR/payload/tilt/oplus_camera_preview_decision_config.json" ]; then
     cp -f "$MODDIR/payload/tilt/oplus_camera_preview_decision_config.json" "$ODM_STAGE/etc/camera/config/oplus_camera_preview_decision_config.json"
     logv "staged tilt MFNR preview_decision_config.json"
+fi
+
+# X9 beauty face textures (fb_model): enabled only when stock X8U fingerprint matches.
+if [ "$BEAUTY_EN" = "1" ]; then
+    FB_LIB_SHA=$(sha256sum /odm/lib64/libFaceBeautyPre.so 2>/dev/null | cut -d' ' -f1)
+    FB_CAP_SHA=$(sha256sum /odm/lib64/libOPAlgoCamFaceBeautyCap.so 2>/dev/null | cut -d' ' -f1)
+    FB_STOCK_SHA=$(sha256sum /odm/etc/camera/fb_model/100_pre.bin 2>/dev/null | cut -d' ' -f1)
+    if [ "$FB_LIB_SHA" = "bdb4f560077d48562759f9fa9ab556a1aca13a9681bd0094d9c693cae49bef71" ] \
+            && [ "$FB_CAP_SHA" = "f9e8cda3dcafd465f70205cf5770557558720e49ebc40f45b666cb1eb65ec838" ] \
+            && [ "$FB_STOCK_SHA" = "323a366b4bd6444451d7728e10b8f4fd3c40a1e64617ca082803c7e1a68df292" ] \
+            && [ -d "$MODDIR/payload/beauty289" ]; then
+        mkdir -p "$ODM_STAGE/etc/camera/fb_model"
+        cp -af "$MODDIR/payload/beauty289/." "$ODM_STAGE/etc/camera/fb_model/"
+        touch "$ODM_STAGE/etc/camera/fb_model/.muse_highpixel_beauty"
+        echo 1 > "$MODDIR/.beauty_stock_ok"
+        logk "staged beauty289 fb_model textures"
+    else
+        logk "beauty289 skipped: stock fingerprint mismatch or payload missing lib=${FB_LIB_SHA:-none} cap=${FB_CAP_SHA:-none} model=${FB_STOCK_SHA:-none}"
+    fi
 fi
 
 label_tree "$ODM_STAGE/etc/camera" "u:object_r:vendor_configs_file:s0"

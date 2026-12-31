@@ -10,6 +10,8 @@ sh -n module/bin/setconfig.sh
 sh -n module/customize.sh
 test -s module/system/app/AiCompositionOnly/AiCompositionOnly.apk
 test -s module/lib/libmuse_photo_v2.so
+test -d module/payload/beauty289
+test "$(find module/payload/beauty289 -type f | wc -l | tr -d ' ')" = "60"
 test -s module/zygisk/arm64-v8a.so
 unzip -tq module/system/app/AiCompositionOnly/AiCompositionOnly.apk >/dev/null
 echo "verify_release ok: $TAG"

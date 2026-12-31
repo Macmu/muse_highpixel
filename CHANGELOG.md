@@ -1,5 +1,15 @@
 # 更新日志
 
+## v2.53 (versionCode 64) — 2027-01-01
+
+### X9 美颜纹理包移植
+- 合入参考模块 `beauty289` 的 60 个 X9 `fb_model` 脸部美颜纹理到 `module/payload/beauty289/`；仅替换纹理，不包含 native 代码、AI 网络或 shader。
+- `post-fs-data.sh` 增加 `beauty_enable`：启用前校验原厂 `libFaceBeautyPre.so`、`libOPAlgoCamFaceBeautyCap.so` 与 `fb_model/100_pre.bin` SHA256；通过后经 NoMount 将纹理合入 `system/odm/etc/camera/fb_model`。
+- `service.sh` 在无 NoMount 回退路径下合成原厂+`beauty289` 的 `merged/fb_model` 并 bind 挂载；失败时回滚并记录日志；新增 `persist.sys.muse_highpixel.beauty_ok`。
+- WebUI 影像功能扩展新增「X9 美颜纹理包」开关（需软重启），`setconfig.sh` 支持第 12 个 `beauty_enable` 参数并纳入 `.need_reboot` 与 `.boot_flags`；`customize.sh` 自动补默认值 1。
+- `THIRD_PARTY_NOTICES.md` 与 README 补充 `payload/beauty289` 来源和无再分发授权提示。
+
+
 ## v2.52 (versionCode 63) — 2027-01-01
 
 ### 复核整改第七批：RGBA 线程减负、DB 备份保护与 CI 构建检查

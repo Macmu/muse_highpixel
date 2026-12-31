@@ -1,0 +1,12 @@
+muse_highpixel v2.53 构建信息
+构建日期: 2027-01-01
+模块版本: v2.53 (versionCode 64)
+内置 APK: AiCompositionOnly 1.16.20 (versionCode 85)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.53_full.zip
+大小: 44049260 bytes
+SHA256: cfbbcb4025af91cc2e4a0e391b501831551456453159af7a272f431ad84ad71a
+内置 APK 大小: 3684475 bytes
+内置 APK MD5: 631021ce1e44026e4f8fb14193ec1d63
+主要整改:
+- v2.53 移植 X9 美颜纹理包 beauty289（fb_model 60 文件），新增 beauty_enable 与 WebUI 开关/状态

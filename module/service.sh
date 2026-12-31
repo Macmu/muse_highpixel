@@ -30,6 +30,8 @@ VID4K_EN=$(read_cfg video_filter_4k60_enable 1)
 case "$VID4K_EN" in 0|1) ;; *) VID4K_EN=1 ;; esac
 HP_FX=$(read_cfg highpixel_effects_enable 1)
 case "$HP_FX" in 0|1) ;; *) HP_FX=1 ;; esac
+BEAUTY_EN=$(read_cfg beauty_enable 1)
+case "$BEAUTY_EN" in 0|1) ;; *) BEAUTY_EN=1 ;; esac
 LOG_LEVEL=$(read_cfg log_level 1)
 case "$LOG_LEVEL" in 0|1|2) ;; *) LOG_LEVEL=1 ;; esac
 logk() { [ "$LOG_LEVEL" = "0" ] && return 0; echo "$*" >> "$LOG"; }
@@ -40,12 +42,13 @@ setprop persist.sys.muse_highpixel.pop_enable "$POP_EN" 2>/dev/null
 setprop persist.sys.muse_highpixel.tilt_enable "$TILT_EN" 2>/dev/null
 setprop persist.sys.muse_highpixel.video_filter_4k60_enable "$VID4K_EN" 2>/dev/null
 setprop persist.sys.muse_highpixel.highpixel_effects_enable "$HP_FX" 2>/dev/null
+setprop persist.sys.muse_highpixel.beauty_enable "$BEAUTY_EN" 2>/dev/null
 setprop persist.sys.muse_highpixel.log_level "$LOG_LEVEL" 2>/dev/null
-echo "$POP_EN $TILT_EN $VID4K_EN $HP_FX" > "$MODDIR/.boot_flags" 2>/dev/null
+echo "$POP_EN $TILT_EN $VID4K_EN $HP_FX $BEAUTY_EN" > "$MODDIR/.boot_flags" 2>/dev/null
 
 : > "$LOG"
 rm -f "$MODDIR/.need_reboot" 2>/dev/null
-logk "service start palette=$PALETTE_EN pop=$POP_EN tilt=$TILT_EN vid4k=$VID4K_EN hp_fx=$HP_FX log_level=$LOG_LEVEL"
+logk "service start palette=$PALETTE_EN pop=$POP_EN tilt=$TILT_EN vid4k=$VID4K_EN hp_fx=$HP_FX beauty=$BEAUTY_EN log_level=$LOG_LEVEL"
 
 BUILD_ID=$(getprop ro.build.display.id 2>/dev/null)
 BUILD_OK=0
@@ -89,6 +92,7 @@ abort_incompat() {
     rm -f "$MODDIR/.mount_fail" 2>/dev/null
     setprop persist.sys.muse_highpixel.compat_ok 0 2>/dev/null
     setprop persist.sys.muse_highpixel.assets_ok 0 2>/dev/null
+    setprop persist.sys.muse_highpixel.beauty_ok 0 2>/dev/null
     setprop persist.sys.muse_highpixel.config_variant "" 2>/dev/null
     logk "service done"
     exit 0
@@ -155,6 +159,24 @@ else
             bind_existing "$f" "/odm/etc/camera/$sub/$rel"
         done
     done
+    if [ "$BEAUTY_EN" = "1" ] && [ -d "$MODDIR/payload/beauty289" ] && [ "$(cat "$MODDIR/.beauty_stock_ok" 2>/dev/null)" = "1" ]; then
+        MERGED_BEAUTY="$MODDIR/merged/fb_model"
+        rm -rf "$MERGED_BEAUTY" 2>/dev/null
+        mkdir -p "$MERGED_BEAUTY" 2>>"$LOG"
+        cp -a /odm/etc/camera/fb_model/. "$MERGED_BEAUTY/" 2>>"$LOG"
+        cp -a "$MODDIR/payload/beauty289/." "$MERGED_BEAUTY/" 2>>"$LOG"
+        touch "$MERGED_BEAUTY/.muse_highpixel_beauty"
+        chown -R root:root "$MERGED_BEAUTY" 2>/dev/null
+        chmod -R u=rwX,go=rX "$MERGED_BEAUTY" 2>/dev/null
+        chcon -R u:object_r:vendor_configs_file:s0 "$MERGED_BEAUTY" 2>/dev/null
+        if mount --bind "$MERGED_BEAUTY" "/odm/etc/camera/fb_model" >> "$LOG" 2>&1; then
+            echo "/odm/etc/camera/fb_model" >> "$BOUND_TARGETS_FILE"
+            logk "bound beauty289 fb_model"
+        else
+            logk "bind failed beauty289 fb_model"
+            echo 1 > "$MOUNT_FAIL_FILE"
+        fi
+    fi
     if [ -f "$MOUNT_FAIL_FILE" ]; then
         abort_incompat "fallback mount failed or missing target"
     fi
@@ -291,6 +313,14 @@ else
         logk "gallery app dir unavailable; palette jar not staged"
     fi
 fi
+BEAUTY_OK=0
+if [ "$BEAUTY_EN" = "1" ] && [ "$(cat "$MODDIR/.beauty_stock_ok" 2>/dev/null)" = "1" ]; then
+    BEAUTY_OK=1
+elif [ "$BEAUTY_EN" = "1" ]; then
+    ASSETS_OK=0
+    logk "beauty289 requested but stock fingerprint mismatch; keeping stock textures"
+fi
+setprop persist.sys.muse_highpixel.beauty_ok "$BEAUTY_OK" 2>/dev/null
 setprop persist.sys.muse_highpixel.assets_ok "$ASSETS_OK" 2>/dev/null
-logk "assets_ok=$ASSETS_OK"
+logk "assets_ok=$ASSETS_OK beauty_ok=$BEAUTY_OK"
 logk "service done"
