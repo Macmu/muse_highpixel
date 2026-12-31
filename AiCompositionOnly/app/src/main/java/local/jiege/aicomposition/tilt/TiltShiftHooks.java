@@ -104,10 +104,12 @@ public final class TiltShiftHooks {
                         updated.add(insertion < 0 ? updated.size() : insertion, TILT_SHIFT_ALGO);
                         XposedHelpers.callMethod(meta, "setParameter", algorithmKey, (Object) updated.toArray(new String[0]));
                     }
-                    XposedBridge.log(TAG + "capture algo=" + updated
-                            + " fmt=" + readIntField(tag, "mRequestFormat", -1)
-                            + " feat=" + readIntField(tag, "mApsDecisionFeatureType", -1)
-                            + " reqNum=" + readIntField(tag, "mRequestNum", -1));
+                    if (FeaturePrefs.diagLog()) {
+                        XposedBridge.log(TAG + "capture algo=" + updated
+                                + " fmt=" + readIntField(tag, "mRequestFormat", -1)
+                                + " feat=" + readIntField(tag, "mApsDecisionFeatureType", -1)
+                                + " reqNum=" + readIntField(tag, "mRequestNum", -1));
+                    }
                 } catch (Throwable t) {
                     XposedBridge.log(TAG + "capture algo update failed: " + t);
                 }
@@ -127,21 +129,19 @@ public final class TiltShiftHooks {
                     float angleRad = (Float) param.args[5];
                     int rot = displayRotation();
                     float outAngle = angleRad;
-                    // X8U 的移轴预览掩码不随横屏方向旋转：横屏时若掩码角度为 90 的奇数倍
-                    // (竖条清晰带)，补 90 度转为水平清晰带，与成片行为保持一致。
+                    // X8U 的移轴预览掩码不随横屏方向旋转。横屏时所有清晰带角度都补 90 度，
+                    // 不只是 90 度的竖条，斜向自定义移轴角度也要与成片方向保持一致。
                     if (rot == 1 || rot == 3) {
-                        double deg = Math.toDegrees(angleRad);
-                        double m = ((deg % 180.0) + 180.0) % 180.0;
-                        if (Math.abs(m - 90.0) < 1.0) {
-                            outAngle = angleRad + (float) (Math.PI / 2.0);
-                            param.args[5] = outAngle;
-                        }
+                        outAngle = angleRad + (float) (Math.PI / 2.0);
+                        param.args[5] = outAngle;
                     }
-                    String sig = param.args[0] + "x" + param.args[1] + " c=" + param.args[2] + "," + param.args[3]
-                            + " d=" + param.args[4] + " a=" + angleRad + "->" + outAngle + " r=" + rot;
-                    if (!sig.equals(lastPreviewSig)) {
-                        lastPreviewSig = sig;
-                        XposedBridge.log(TAG + "mask " + sig + " circle=" + param.args[6]);
+                    if (FeaturePrefs.diagLog()) {
+                        String sig = param.args[0] + "x" + param.args[1] + " c=" + param.args[2] + "," + param.args[3]
+                                + " d=" + param.args[4] + " a=" + angleRad + "->" + outAngle + " r=" + rot;
+                        if (!sig.equals(lastPreviewSig)) {
+                            lastPreviewSig = sig;
+                            XposedBridge.log(TAG + "mask " + sig + " circle=" + param.args[6]);
+                        }
                     }
                 } catch (Throwable t) {
                     XposedBridge.log(TAG + "mask adjust failed: " + t);

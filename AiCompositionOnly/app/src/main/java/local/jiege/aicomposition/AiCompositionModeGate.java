@@ -37,6 +37,16 @@ public final class AiCompositionModeGate {
 
     private AiCompositionModeGate() {}
 
+    /** Current camera mode string, e.g. common / portrait / commonVideo / retroCamera / highPixel. */
+    public static String currentMode() {
+        return activeMode;
+    }
+
+    /** AI composition engine is only allowed in the same modes that may show its entry button. */
+    public static boolean isActiveModeAllowed() {
+        return ALLOWED.contains(activeMode);
+    }
+
     public static void installCamera(ClassLoader loader) {
         try {
             Context ctx = AndroidAppHelper.currentApplication();
@@ -65,7 +75,11 @@ public final class AiCompositionModeGate {
                     if (m == null) return;
                     if (!m.equals(activeMode)) {
                         activeMode = m;
-                        XposedBridge.log(TAG + "mode=" + m + " allowed=" + ALLOWED.contains(m));
+                        boolean allowed = ALLOWED.contains(m);
+                        XposedBridge.log(TAG + "mode=" + m + " allowed=" + allowed);
+                        if (!allowed) {
+                            try { AiComposition.onModeChanged(false); } catch (Throwable ignored) {}
+                        }
                     }
                     final int g = ++gen;
                     applyMode(act, g, 0);

@@ -1,0 +1,18 @@
+muse_highpixel v2.25 构建信息
+构建日期: 2026-12-31
+模块版本: v2.25 (versionCode 36)
+内置 APK: AiCompositionOnly 1.16.1 (versionCode 66)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.25_full.zip
+大小: 43004916 bytes
+SHA256: 3198668414e4888deccf4eb0c6a9970d90d95f92f140e71b4bead50e7d9b5987
+内置 APK 大小: 3684475 bytes
+内置 APK MD5: d30bc88fc12bf63d65b1309e211773ff
+主要整改:
+- setconfig 写入修复与历史错误配置清洗
+- 保留普通拍照 25MP 原生增强，文案与哈苏超清 50MP 解耦
+- 相机版本门禁前移到 overlay 应用之前
+- 灵感构图底层模式门禁与切模式取消
+- POP/移轴/调色盘管线归位
+- 钩子日志等级收敛
+- 全配置变体 capture_defer=0 保证 50MP 直出

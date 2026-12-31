@@ -1,5 +1,27 @@
 # 更新日志
 
+## v2.25 (versionCode 36) — 2026-12-31
+
+### 配置与兼容门禁修复
+- 修复 `setconfig.sh` 将 `log_level` 误拼到 `highpixel_effects_enable` 行导致关闭哈苏超清开关被回落到 1 的问题；`post-fs-data.sh` 和 `service.sh` 启动时会自动清洗历史错误行。
+- WebUI 保存校验新增 `highpixel_effects_enable` 回写检查，并明确普通拍照 25MP 触发增强独立于哈苏超清 50MP 的文案；保留 Zygisk 25MP 原生增强主干不变。
+- 相机版本兼容门禁前移：无 NoMount 时的回退 bind 挂载从 `post-fs-data.sh` 移到 `service.sh`，通过 `7.006.430` 校验后才执行；版本不匹配时删除已暂存的 `system/odm` 覆盖，不再出现覆盖生效但钩子关闭的半失效状态。
+
+### 影像管线归位
+- 灵感构图底层增加模式门禁：`runCompositionStreaming`、云端结果回注和镜头回查只允许照片/人像白名单模式；切换离开白名单模式会取消在途请求并释放相机失败回调。
+- POP 兼容钩子限定到 POP 上下文：闪光灯配置桥接、传感器模式回退缓存、柔焦 `getLightFlowStep` 温度回退、快门几何修正、seamless blur 空值兜底不再全局作用于其他模式。
+- 移轴横屏方向修正从仅 90 度竖条扩展为所有清晰带角度补 90 度，修复斜向移轴预览与成片方向不一致。
+- 相机调色盘默认配方回退限定到已支持的调色盘滤镜名单，避免无调色数据的滤镜也显示调色盘控件。
+- 所有 `oplus_camera_config*` 变体统一下发 `capture_defer.support=0`，高像素 50MP 路径不因关闭哈苏超清效果或切换 POP/移轴配置而回到延迟合成。
+
+### 稳定性与日志
+- 钩子诊断日志接入 `log_level`：默认精简等级不再输出 FocusGuard 每 4 秒对焦明细、镜头表、移轴掩码细节、XPan 例行回调和 POP 传感器修复明细；详细日志需 `log_level=2`。
+- `customize.sh` 升级保留配置时补齐 `log_level` 默认值。
+
+### 真机验证
+- WebUI 保存脚本实测写入 `highpixel_effects_enable=0` / `log_level=1` 可被正确解析；历史错误行清洗命令在设备验证通过。
+- 哈苏超清开启实况实拍：成片 `8192×6144` JPEG 约 25.1MB，包含 `MotionPhoto` 与视频数据，50MP 与实况可共存。
+
 ## v2.24 (versionCode 35) — 2026-12-31
 
 ### 灵感构图入口模式门禁

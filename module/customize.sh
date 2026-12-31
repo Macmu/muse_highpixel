@@ -12,6 +12,7 @@ if [ -n "$MODPATH" ] && [ -f "$OLD" ]; then
   grep -q '^xpan_live_enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'xpan_live_enable=1' >> "$MODPATH/config.prop"
   grep -q '^xpan_clean_enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'xpan_clean_enable=0' >> "$MODPATH/config.prop"
   grep -q '^highpixel_effects_enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'highpixel_effects_enable=1' >> "$MODPATH/config.prop"
+  grep -q '^log_level=' "$MODPATH/config.prop" 2>/dev/null || echo 'log_level=1' >> "$MODPATH/config.prop"
   chmod 644 "$MODPATH/config.prop" 2>/dev/null
   ui_print "- 已保留现有 WebUI 设置并补齐新增开关默认值"
 fi

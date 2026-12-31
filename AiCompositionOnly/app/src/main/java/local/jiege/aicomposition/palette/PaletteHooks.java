@@ -673,6 +673,10 @@ public final class PaletteHooks {
         return out;
     }
 
+    private static boolean isKnownCameraPaletteName(String name) {
+        return name != null && (CAMERA_SEEKBAR_PALETTE.containsKey(name) || "default".equals(name));
+    }
+
     private static void hookCameraPaletteSeekbar(ClassLoader classLoader) {
         Class<?> cls = XposedHelpers.findClassIfExists(
                 "com.oplus.ocs.camera.ipuapi.process.filter.palette.PaletteSeekbarColors", classLoader);
@@ -682,7 +686,9 @@ public final class PaletteHooks {
         XposedHelpers.findAndHookMethod(cls, "get", String.class, new XC_MethodHook() {
             @Override protected void afterHookedMethod(MethodHookParam param) {
                 if (param.hasThrowable() || param.getResult() != null) return;
-                int[] colors = CAMERA_SEEKBAR_PALETTE.get(param.args[0]);
+                String name = param.args[0] instanceof String ? (String) param.args[0] : null;
+                if (!isKnownCameraPaletteName(name)) return;
+                int[] colors = CAMERA_SEEKBAR_PALETTE.get(name);
                 if (colors == null) colors = CAMERA_SEEKBAR_PALETTE.get("default");
                 if (colors != null) {
                     param.setResult(XposedHelpers.newInstance(recipe, new Object[]{colors.clone()}));
@@ -691,9 +697,9 @@ public final class PaletteHooks {
         });
         XposedHelpers.findAndHookMethod(cls, "hasSeekbarColors", String.class, new XC_MethodHook() {
             @Override protected void afterHookedMethod(MethodHookParam param) {
-                if (!param.hasThrowable() && Boolean.FALSE.equals(param.getResult())) {
-                    param.setResult(Boolean.TRUE);
-                }
+                if (param.hasThrowable() || !Boolean.FALSE.equals(param.getResult())) return;
+                String name = param.args[0] instanceof String ? (String) param.args[0] : null;
+                if (isKnownCameraPaletteName(name)) param.setResult(Boolean.TRUE);
             }
         });
     }
@@ -707,15 +713,17 @@ public final class PaletteHooks {
         XposedHelpers.findAndHookMethod(cls, "get", String.class, new XC_MethodHook() {
             @Override protected void afterHookedMethod(MethodHookParam param) {
                 if (param.hasThrowable() || param.getResult() != null) return;
+                String name = param.args[0] instanceof String ? (String) param.args[0] : null;
+                if (!isKnownCameraPaletteName(name)) return;
                 param.setResult(XposedHelpers.newInstance(recipe,
                         new int[]{16777215, 16777215}, new int[]{1051431803, -1280601221}));
             }
         });
         XposedHelpers.findAndHookMethod(cls, "hasPalette", String.class, new XC_MethodHook() {
             @Override protected void afterHookedMethod(MethodHookParam param) {
-                if (!param.hasThrowable() && Boolean.FALSE.equals(param.getResult())) {
-                    param.setResult(Boolean.TRUE);
-                }
+                if (param.hasThrowable() || !Boolean.FALSE.equals(param.getResult())) return;
+                String name = param.args[0] instanceof String ? (String) param.args[0] : null;
+                if (isKnownCameraPaletteName(name)) param.setResult(Boolean.TRUE);
             }
         });
     }

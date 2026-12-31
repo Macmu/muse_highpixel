@@ -234,11 +234,13 @@ final class FocusGuard {
                 lastLogClose = tooClose;
                 lastLogZoom = zoom;
                 lastLogPid = pid;
-                XposedBridge.log(TAG + "focus lens=" + lensLabel(limit) + " d=" + round(d) + "D("
-                    + round(Float.isFinite(d) && d > 0.01f ? 100f / d : 0f) + "cm)"
-                    + " af=" + afState + " mode=" + afMode + " pid=" + pid
-                    + " limit=" + round(limit) + "D zoom=" + round(zoom)
-                    + " close=" + tooClose + " sinceClose=" + (lastCloseTime > 0 ? now - lastCloseTime : -1) + "ms");
+                if (FeaturePrefs.diagLog()) {
+                    XposedBridge.log(TAG + "focus lens=" + lensLabel(limit) + " d=" + round(d) + "D("
+                        + round(Float.isFinite(d) && d > 0.01f ? 100f / d : 0f) + "cm)"
+                        + " af=" + afState + " mode=" + afMode + " pid=" + pid
+                        + " limit=" + round(limit) + "D zoom=" + round(zoom)
+                        + " close=" + tooClose + " sinceClose=" + (lastCloseTime > 0 ? now - lastCloseTime : -1) + "ms");
+                }
             }
         }
     }
@@ -361,7 +363,7 @@ final class FocusGuard {
                         sb.append(id).append(":err=").append(error.getClass().getSimpleName());
                     }
                 }
-                if (sb.length() > 0) XposedBridge.log(TAG + "camera lenses " + sb);
+                if (sb.length() > 0 && FeaturePrefs.diagLog()) XposedBridge.log(TAG + "camera lenses " + sb);
             } catch (Throwable error) {
                 XposedBridge.log(TAG + "camera lens map failed: " + error);
             }

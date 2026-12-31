@@ -197,7 +197,7 @@ public final class XpanLiveHooks {
                 if (param.hasThrowable() || !FeaturePrefs.xpanLiveEnabled()) return;
                 try {
                     long now = SystemClock.elapsedRealtime();
-                    if (requestedAt != 0 && now - requestedAt < REQUEST_MS) {
+                    if (FeaturePrefs.diagLog() && requestedAt != 0 && now - requestedAt < REQUEST_MS) {
                         XposedBridge.log(TAG + "storage callback " + param.method.getName());
                     }
                     schedule(loader, param.args[0]);
@@ -239,7 +239,7 @@ public final class XpanLiveHooks {
             File dir = store(app(loader));
             if (!dir.isDirectory() && !dir.mkdirs()) throw new IllegalStateException("cannot create " + dir);
             Files.write(new File(dir, wall + PLAIN).toPath(), new byte[0]);
-            XposedBridge.log(TAG + "capture " + wall + " without watermark");
+            if (FeaturePrefs.diagLog()) XposedBridge.log(TAG + "capture " + wall + " without watermark");
         } catch (Throwable error) {
             XposedBridge.log(TAG + "plain capture mark failed: " + error);
         }
@@ -303,7 +303,7 @@ public final class XpanLiveHooks {
             File saved = new File(path);
             if (saved.isFile() && !isXpanPhoto(saved)) return;
             takenAt = requestedWall > 0 ? requestedWall : saved.lastModified();
-            XposedBridge.log(TAG + "xpan fallback scheduled for " + saved.getName());
+            if (FeaturePrefs.diagLog()) XposedBridge.log(TAG + "xpan fallback scheduled for " + saved.getName());
         }
         if (!IN_PROGRESS.add(path)) return;
         final long captureTime = takenAt;

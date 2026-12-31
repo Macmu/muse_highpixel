@@ -77,6 +77,29 @@ public final class AiComposition {
         guard("track accept guard", () -> installTrackAcceptGuard(loader));
     }
 
+    /**
+     * Mode gate callback: leaving photo/portrait must cancel any in-flight cloud round and release
+     * the camera side spinner/failure callback, so video/master/POP/highPixel never receive a late
+     * composition suggestion.
+     */
+    static void onModeChanged(boolean allowed) {
+        if (allowed) return;
+        final int gen;
+        final Object cb;
+        synchronized (stateLock) {
+            if (!pending && !delivered) return;
+            gen = roundGen;
+            pending = false;
+            delivered = false;
+            cancelTimeoutLocked();
+            cb = failCallback;
+            failCallback = null;
+        }
+        AiCompositionCloud.reset();
+        XposedBridge.log(TAG + "round cancelled by mode change gen=" + gen);
+        if (cb != null) invokeFailureCallback(gen, cb);
+    }
+
     private interface Step {
         void run() throws Throwable;
     }
@@ -160,6 +183,14 @@ public final class AiComposition {
         Class<?> callback = loader.loadClass(HELPER + "$CompositionStreamCallback");
         XposedHelpers.findAndHookMethod(helper, "runCompositionStreaming", HardwareBuffer.class, callback, new XC_MethodHook() {
             @Override protected void beforeHookedMethod(MethodHookParam param) {
+                if (!AiCompositionModeGate.isActiveModeAllowed()) {
+                    // Entry is only valid in photo/portrait. Do not intercept or upload frames in
+                    // video/master/POP/highPixel; let the camera fail this round cleanly.
+                    param.setResult(Boolean.FALSE);
+                    XposedBridge.log(TAG + "composition skipped: mode not allowed mode="
+                            + AiCompositionModeGate.currentMode());
+                    return;
+                }
                 // The stock native engine reports "not started" on this device, which makes the camera
                 // abort the round immediately ("暂无构图推荐"). Accept the frame ourselves and stream
                 // the cloud suggestion through the callback later.
@@ -222,6 +253,10 @@ public final class AiComposition {
     }
 
     private static void onCloudSuccess(int gen, Object listener, String json) {
+        if (!AiCompositionModeGate.isActiveModeAllowed()) {
+            failRound(gen, "mode_not_allowed");
+            return;
+        }
         final float zoomNow = currentZoom();
         final FocusGuard.Snapshot focusNow = FocusGuard.snapshot(zoomNow);
         final float targetAbs = AiCompositionCloud.lastTargetAbs;
@@ -261,7 +296,7 @@ public final class AiComposition {
         if (timeoutHandler == null) return;
         for (long delay : new long[]{900L, 2200L}) {
             timeoutHandler.postDelayed(() -> {
-                if (gen != roundGen) return;
+                if (gen != roundGen || !AiCompositionModeGate.isActiveModeAllowed()) return;
                 float z = currentZoom();
                 FocusGuard.Snapshot fs = FocusGuard.snapshot(z);
                 XposedBridge.log(TAG + "lens apply check target=" + Math.round(targetAbs * 100f) / 100f

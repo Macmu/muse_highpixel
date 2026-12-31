@@ -5,6 +5,12 @@ STATE="$MODDIR/mounted_rules.list"
 CFG_DIR="/odm/etc/camera/config"
 NM="/data/adb/modules/nomount/bin/nm"
 
+# Repair legacy malformed line written by older setconfig.sh:
+# highpixel_effects_enable=0 log_level=1 -> highpixel_effects_enable=0
+if grep -qE '^highpixel_effects_enable=[01][[:space:]]+log_level=' "$MODDIR/config.prop" 2>/dev/null; then
+    sed -i -E 's/^(highpixel_effects_enable=[01])[[:space:]].*$/\1/' "$MODDIR/config.prop" 2>/dev/null
+fi
+
 read_flag() {
     val=$(grep "^$1=" "$MODDIR/config.prop" 2>/dev/null | head -n 1 | cut -d= -f2)
     case "$val" in 0|1) echo "$val" ;; *) echo "$2" ;; esac
@@ -230,34 +236,13 @@ if [ "$TILT_EN" = "1" ] && [ ! -e "/odm/lib64/libCaptureBokeh.so" ] && [ -f "$MO
     logv "staged libCaptureBokeh.so into system/odm/lib64"
 fi
 
-# If NoMount is installed, let NoMount inject system/odm cleanly across all mount namespaces.
-# Only fall back to manual bind mounts when NoMount is absent.
+# If NoMount is absent, defer fallback bind mounts until service.sh has verified the camera
+# version, so a camera APK update cannot leave X9 overlays active with hooks disabled.
 if [ -x "$NM" ]; then
     logv "nomount detected; system/odm staged for native VFS injection"
 else
-    logk "nomount absent; applying fallback bind mounts"
     set_prop persist.sys.muse_highpixel.nomount_fallback 1
-    bind_existing() {
-        src="$1"; dst="$2"
-        [ -f "$src" ] || return 0
-        if [ -e "$dst" ]; then
-            mount --bind "$src" "$dst" >> "$LOG" 2>&1 && logk "bound $dst" || true
-        else
-            logk "fallback skipped missing target $dst (requires NoMount)"
-        fi
-    }
-    for f in oplus_camera_config camera_unit_feature_config.protobuf camera_unit_config oplus_camera_preview_decision_config.json; do
-        bind_existing "$ODM_STAGE/etc/camera/config/$f" "$CFG_DIR/$f"
-    done
-    bind_existing "$ODM_STAGE/lib64/libmsnativefilter.so" "/odm/lib64/libmsnativefilter.so"
-    bind_existing "$ODM_STAGE/lib64/libCaptureBokeh.so" "/odm/lib64/libCaptureBokeh.so"
-    for sub in meishe_lut basictone/setting_Retro basictone; do
-        [ -d "$ODM_STAGE/etc/camera/$sub" ] || continue
-        find "$ODM_STAGE/etc/camera/$sub" -type f | while read -r f; do
-            rel="${f#$ODM_STAGE/etc/camera/$sub/}"
-            bind_existing "$f" "/odm/etc/camera/$sub/$rel"
-        done
-    done
+    logk "nomount absent; fallback bind mounts deferred until camera version check"
 fi
 
 logk "done"

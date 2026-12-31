@@ -65,7 +65,7 @@ case "$log_level" in 0|1|2) ;; *) log_level=1 ;; esac
   echo "video_filter_4k60_enable=$vid4k"
   echo "xpan_live_enable=$xpan_live"
   echo "xpan_clean_enable=$xpan_clean"
-  echo "highpixel_effects_enable=$hp_fx log_level=$log_level"
+  echo "highpixel_effects_enable=$hp_fx"
   echo "log_level=$log_level"
 } > "$CFG"
 chmod 644 "$CFG"

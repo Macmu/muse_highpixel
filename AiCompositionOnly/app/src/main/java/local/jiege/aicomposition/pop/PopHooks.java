@@ -33,6 +33,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import local.jiege.aicomposition.AiCompositionModeGate;
 import local.jiege.aicomposition.DexSymbolFinder;
 import local.jiege.aicomposition.FeaturePrefs;
 
@@ -73,6 +74,30 @@ public final class PopHooks {
     private static final byte[] EMPTY_FACE_DATA = new byte[0];
 
     private PopHooks() {}
+
+    private static boolean isRetroModeActive() {
+        return RETRO_UI_MODE.equals(AiCompositionModeGate.currentMode());
+    }
+
+    /** Allow overrides while mode is POP or not resolved yet (very early camera startup). */
+    private static boolean allowRetroRuntime() {
+        String m = AiCompositionModeGate.currentMode();
+        return m == null || m.isEmpty() || RETRO_UI_MODE.equals(m);
+    }
+
+    private static boolean isRetroTag(Object tag) {
+        if (tag == null) return false;
+        try {
+            Object mode = XposedHelpers.getObjectField(tag, "mCaptureMode");
+            return mode instanceof String && ((String) mode).toLowerCase(Locale.ROOT).contains("retro");
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static boolean isRetroContext(Object tag) {
+        return isRetroTag(tag) || isRetroModeActive();
+    }
 
     public static void installCamera(ClassLoader classLoader, String apkPath, String dataDir, boolean mainProcess) {
         if (!FeaturePrefs.popEnabled()) {
@@ -118,8 +143,11 @@ public final class PopHooks {
             try {
                 XposedHelpers.findAndHookMethod(apsUtils, "getVendorTagConfig", String.class, new XC_MethodHook() {
                     @Override protected void beforeHookedMethod(MethodHookParam param) {
-                        String val = overrides.get(param.args[0]);
-                        if (val != null) param.setResult(val);
+                        String key = String.valueOf(param.args[0]);
+                        String val = overrides.get(key);
+                        if (val == null) return;
+                        if ("com.oplus.flashlevel.configurable.support".equals(key) && !allowRetroRuntime()) return;
+                        param.setResult(val);
                     }
                 });
             } catch (Throwable ignored) {
@@ -129,7 +157,9 @@ public final class PopHooks {
         if (configCls == null) return;
         XC_MethodHook boolHook = new XC_MethodHook() {
             @Override protected void beforeHookedMethod(MethodHookParam param) {
-                if ("1".equals(overrides.get(param.args[0]))) {
+                String key = String.valueOf(param.args[0]);
+                if ("com.oplus.flashlevel.configurable.support".equals(key) && !allowRetroRuntime()) return;
+                if ("1".equals(overrides.get(key))) {
                     param.setResult(Boolean.TRUE);
                 }
             }
@@ -150,8 +180,11 @@ public final class PopHooks {
             if (wMethod.getReturnType() == String.class) {
                 XposedBridge.hookMethod(wMethod, new XC_MethodHook() {
                     @Override protected void beforeHookedMethod(MethodHookParam param) {
-                        String val = overrides.get(param.args[0]);
-                        if (val != null) param.setResult(val);
+                        String key = String.valueOf(param.args[0]);
+                        String val = overrides.get(key);
+                        if (val == null) return;
+                        if ("com.oplus.flashlevel.configurable.support".equals(key) && !allowRetroRuntime()) return;
+                        param.setResult(val);
                     }
                     @Override protected void afterHookedMethod(MethodHookParam param) {
                         if (param.hasThrowable() || !"com.oplus.camera.mode.data.db.version".equals(param.args[0])) return;
@@ -281,6 +314,7 @@ public final class PopHooks {
                 "getSensorModeFromRequest", reqTag, new XC_MethodHook() {
                     @Override protected void beforeHookedMethod(MethodHookParam param) {
                         Object tag = param.args[0];
+                        if (!isRetroContext(tag)) return;
                         if (tag == null || isUsableSensorModes((int[]) XposedHelpers.getObjectField(tag, "mCaptureSensorModeList"))) {
                             return;
                         }
@@ -296,6 +330,7 @@ public final class PopHooks {
         XposedHelpers.findAndHookMethod("com.oplus.ocs.camera.appinterface.adapter.PreviewResultHelper", classLoader,
                 "setApsDecisionResult", decResult, boolean.class, new XC_MethodHook() {
                     @Override protected void beforeHookedMethod(MethodHookParam param) {
+                        if (!allowRetroRuntime()) return;
                         Object res = param.args[0];
                         if (res == null) return;
                         int[] modes = (int[]) XposedHelpers.getObjectField(res, "mPreviewSensorModeList");
@@ -383,7 +418,7 @@ public final class PopHooks {
             }
             lastValidSensorModes = modes.clone();
             long now = SystemClock.elapsedRealtime();
-            if (now - sensorRepairLogAt > 3000) {
+            if (FeaturePrefs.diagLog() && now - sensorRepairLogAt > 3000) {
                 sensorRepairLogAt = now;
                 XposedBridge.log(TAG + "sensor-mode repaired (" + where + "): " + Arrays.toString(modes));
             }
@@ -715,9 +750,12 @@ public final class PopHooks {
                 if (lightFlow.getReturnType() == float.class) {
                     XposedBridge.hookMethod(lightFlow, new XC_MethodHook() {
                         @Override protected void afterHookedMethod(MethodHookParam param) {
-                            if (!param.hasThrowable() && param.getResult() instanceof Float && (Float) param.getResult() <= 0.0f) {
-                                param.setResult(((SystemClock.uptimeMillis() % 6000) / 1000.0f) + 0.5f);
-                            }
+                            if (param.hasThrowable() || !(param.getResult() instanceof Float) || (Float) param.getResult() > 0.0f) return;
+                            if (!isRetroModeActive()) return;
+                            String name = softFocusFilterName.get();
+                            if (name != null && stripSoftSuffixIfDualLut(name) == null) return;
+                            if (name == null && softFocusTemp.get() == null) return;
+                            param.setResult(((SystemClock.uptimeMillis() % 6000) / 1000.0f) + 0.5f);
                         }
                     });
                 }
@@ -808,6 +846,7 @@ public final class PopHooks {
 
         XposedHelpers.findAndHookMethod(cls, "onSizeChanged", int.class, int.class, int.class, int.class, new XC_MethodHook() {
             @Override protected void afterHookedMethod(MethodHookParam param) {
+                if (!isRetroModeActive()) return;
                 try {
                     int w = (Integer) param.args[0], h = (Integer) param.args[1];
                     int ow = (Integer) param.args[2], oh = (Integer) param.args[3];
@@ -927,6 +966,7 @@ public final class PopHooks {
         if (syms.bitmapCropCenterByScale == null) return;
         XposedBridge.hookMethod(syms.bitmapCropCenterByScale, new XC_MethodHook() {
             @Override protected void afterHookedMethod(MethodHookParam param) {
+                if (!isRetroModeActive()) return;
                 if (!param.hasThrowable() && param.getResult() == null && param.args[0] instanceof Bitmap) {
                     param.setResult(param.args[0]);
                 }

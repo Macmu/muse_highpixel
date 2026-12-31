@@ -18,6 +18,7 @@ public final class FeaturePrefs {
     public static final String PROP_XPAN_CLEAN = "persist.sys.muse_highpixel.xpan_clean_enable";
     public static final String PROP_HIGHPIXEL_EFFECTS = "persist.sys.muse_highpixel.highpixel_effects_enable";
     public static final String PROP_COMPAT_OK = "persist.sys.muse_highpixel.compat_ok";
+    public static final String PROP_LOG_LEVEL = "persist.sys.muse_highpixel.log_level";
 
     private FeaturePrefs() {}
 
@@ -61,12 +62,37 @@ public final class FeaturePrefs {
         return compatOk() && readBoolProp(PROP_HIGHPIXEL_EFFECTS, false);
     }
 
-    private static boolean readBoolProp(String key, boolean fallback) {
+
+    /** Hook diagnostic logging: 0 off, 1 concise default, 2 detailed. */
+    public static int logLevel() {
+        try {
+            String raw = readProp(PROP_LOG_LEVEL, "1");
+            if ("0".equals(raw)) return 0;
+            if ("2".equals(raw)) return 2;
+            return 1;
+        } catch (Throwable ignored) {
+            return 1;
+        }
+    }
+
+    public static boolean diagLog() {
+        return logLevel() >= 2;
+    }
+
+    private static String readProp(String key, String fallback) {
         try {
             Class<?> sp = XposedHelpers.findClass("android.os.SystemProperties", null);
-            String raw = (String) XposedHelpers.callStaticMethod(sp, "get", key, "");
-            if (raw != null) {
-                raw = raw.trim();
+            String raw = (String) XposedHelpers.callStaticMethod(sp, "get", key, fallback);
+            return raw == null ? fallback : raw.trim();
+        } catch (Throwable ignored) {
+            return fallback;
+        }
+    }
+
+    private static boolean readBoolProp(String key, boolean fallback) {
+        try {
+            String raw = readProp(key, "");
+            if (!raw.isEmpty()) {
                 if ("1".equals(raw) || "true".equalsIgnoreCase(raw)) return true;
                 if ("0".equals(raw) || "false".equalsIgnoreCase(raw)) return false;
             }
@@ -74,4 +100,5 @@ public final class FeaturePrefs {
         }
         return fallback;
     }
+
 }

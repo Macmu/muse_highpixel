@@ -4,6 +4,10 @@
 MODDIR=${0%/*}
 LOG="$MODDIR/service.log"
 
+if grep -qE '^highpixel_effects_enable=[01][[:space:]]+log_level=' "$MODDIR/config.prop" 2>/dev/null; then
+    sed -i -E 's/^(highpixel_effects_enable=[01])[[:space:]].*$/\1/' "$MODDIR/config.prop" 2>/dev/null
+fi
+
 read_cfg() {
     val=$(grep "^$1=" "$MODDIR/config.prop" 2>/dev/null | head -n 1 | cut -d= -f2)
     if [ -n "$val" ]; then echo "$val"; else echo "$2"; fi
@@ -76,12 +80,13 @@ fi
 setprop persist.sys.muse_highpixel.compat_ok "$COMPAT_OK" 2>/dev/null
 logk "compat build=${BUILD_ID:-unknown} camera=${CAM_VER:-unknown} ok=$COMPAT_OK"
 if [ "$COMPAT_OK" != "1" ]; then
-    logk "compat mismatch; skipping POP/mode_data/gallery feature staging"
+    rm -rf "$MODDIR/system/odm" 2>/dev/null
+    logk "compat mismatch; removed staged overlays and skipped feature staging"
     logk "service done"
     exit 0
 fi
 
-# 1. Ensure NoMount has loaded all staged system/odm and system/app rules cleanly
+# 1. Apply staged system/odm only after camera version compatibility is verified.
 NM=/data/adb/modules/nomount/bin/nm
 if [ -x "$NM" ]; then
     i=0
@@ -91,6 +96,31 @@ if [ -x "$NM" ]; then
         i=$((i + 1))
     done
     "$NM" module load "$MODDIR" >> "$LOG" 2>&1 && logk "nm module load ok"
+else
+    ODM_STAGE="$MODDIR/system/odm"
+    CFG_DIR="/odm/etc/camera/config"
+    bind_existing() {
+        src="$1"; dst="$2"
+        [ -f "$src" ] || return 0
+        if [ -e "$dst" ]; then
+            mount --bind "$src" "$dst" >> "$LOG" 2>&1 && logk "bound $dst" || true
+        else
+            logk "fallback skipped missing target $dst (requires NoMount)"
+        fi
+    }
+    logk "nomount absent; applying fallback bind mounts after compat check"
+    for f in oplus_camera_config camera_unit_feature_config.protobuf camera_unit_config oplus_camera_preview_decision_config.json; do
+        bind_existing "$ODM_STAGE/etc/camera/config/$f" "$CFG_DIR/$f"
+    done
+    bind_existing "$ODM_STAGE/lib64/libmsnativefilter.so" "/odm/lib64/libmsnativefilter.so"
+    bind_existing "$ODM_STAGE/lib64/libCaptureBokeh.so" "/odm/lib64/libCaptureBokeh.so"
+    for sub in meishe_lut basictone/setting_Retro basictone; do
+        [ -d "$ODM_STAGE/etc/camera/$sub" ] || continue
+        find "$ODM_STAGE/etc/camera/$sub" -type f | while read -r f; do
+            rel="${f#$ODM_STAGE/etc/camera/$sub/}"
+            bind_existing "$f" "/odm/etc/camera/$sub/$rel"
+        done
+    done
 fi
 
 # 2. Wait briefly for /data/user/0 after boot decrypt

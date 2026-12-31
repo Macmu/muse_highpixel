@@ -91,9 +91,9 @@ pre{background:#0c0e13;border:1px solid var(--line);border-radius:12px;padding:1
 </div>
 
 <div class="card">
-  <h2>触发条件</h2>
+  <h2>普通拍照 25MP 触发增强</h2>
   <div class="row">
-    <div><b style="font-size:15px">启用增强</b><div style="font-size:12px;color:var(--sub);margin-top:2px">关闭后相机走原厂决策</div></div>
+    <div><b style="font-size:15px">启用 25MP 增强</b><div style="font-size:12px;color:var(--sub);margin-top:2px">仅影响普通拍照低 ISO 的 25MP 触发，独立于哈苏超清 50MP</div></div>
     <label class="switch"><input type="checkbox" id="enable"><span class="track"></span></label>
   </div>
 
@@ -112,7 +112,7 @@ pre{background:#0c0e13;border:1px solid var(--line);border-radius:12px;padding:1
     <div class="chip" data-iso="6400">激进</div>
   </div>
 
-  <p class="hint">ISO 低于该值时，普通拍照才允许走 25MP 超清链路。<b>门限越高，暗光下越容易出 25MP，噪点也越多。</b>只影响后置普通拍照，夜景、人像、前置不在该链路。</p>
+  <p class="hint">ISO 低于该值时，普通拍照才允许走 25MP 超清链路。<b>门限越高，暗光下越容易出 25MP，噪点也越多。</b>只影响后置普通拍照，夜景、人像、前置不在该链路；哈苏超清 50MP 由下方独立开关控制。</p>
 
 </div>
 
@@ -403,7 +403,7 @@ function save(){
   const xclean = document.getElementById('xpanCleanEnable').checked ? 1 : 0;
   const hpfx = document.getElementById('hpFxEnable').checked ? 1 : 0;
   const out = sh('sh ' + MOD + '/bin/setconfig.sh ' + iso + ' ' + en + ' ' + mode + ' ' + canvas + ' ' + pal + ' ' + pop + ' ' + sdr + ' ' + hp + ' ' + tilt + ' ' + vid4k + ' ' + xlive + ' ' + xclean + ' ' + hpfx);
-  if(out.indexOf('iso_gate=' + iso) >= 0 && out.indexOf('zoom_mode=' + mode) >= 0 && out.indexOf('ai_canvas=' + canvas) >= 0){
+  if(out.indexOf('iso_gate=' + iso) >= 0 && out.indexOf('zoom_mode=' + mode) >= 0 && out.indexOf('ai_canvas=' + canvas) >= 0 && out.indexOf('highpixel_effects_enable=' + hpfx) >= 0){
     state.iso = iso; state.enable = en; state.palette = pal; state.pop = pop; state.popSdr = sdr; state.popHp = hp;
     state.tilt = tilt; state.vid4k = vid4k; state.xpanLive = xlive; state.xpanClean = xclean; state.hpFx = hpfx;
     render(); loadStatus();
