@@ -7,8 +7,8 @@
 3. **相册调色盘 / 色彩风格（`palette_enable`）**：在 `com.coloros.gallery3d` 启用 ColorOS 色彩风格编辑；`.300` 自动识别并保留原厂原生 `libBasicTonePhoto.so`（`PaletteSCLut`），`.104/.201` 自动回退内置 X10 桥接；支持大师照片无损透传与二次编辑。
 4. **POP / 复古相机模式（`pop_enable`）**：移植 X9U 官方 `retro_camera_mode`，字段级增量合入配置（保留全部 4 个灵感构图 VendorTag，零 GR 夹带），合并挂载官方 23 个 POP LUT（原厂 `qing_tou.bin` / `hu_po.bin` 优先不覆盖）与 `setting_Retro` / `pld_watermark` / `apk_resources`，并按 ABI SHA256 守卫挂载 `libmsnativefilter.so`。
 5. **官方移轴模式（`tilt_enable`）**：移植 X9U 官方 `tilt_shift_mode`（后置五摄 + `com.oplus.camera.feature.tilt.shift` + `mode_data.db` 一次性自动重建 + `TiltShiftPhotoMode` NV12 用例与 `aps_algo_tilt_shift` 成片注入），不破坏 `.300` 原厂加密决策配置与 25MP 高像素 Hook。
-6. **普通录像 4K/60fps 滤镜解锁（`video_filter_4k60_enable`）**：解除普通录像（`commonVideo`）4K 与 60fps 下普通 `.bin` 滤镜的分辨率回落限制。
-7. **XPan 显影实况照片 & 取景净化（`xpan_live_enable` / `xpan_clean_enable`）**：XPan 拍照自动合成带原厂快门声的 2.5s 负片显影实况照片；可选开启取景净化去除遮罩羽化与显影动画（默认关闭以保留经典体验）。
+6. **普通录像 4K/60fps 滤镜解锁（`video_filter_4k60_enable`）**：解除普通录像（`commonVideo`）4K 与 60fps 下普通 `.bin` 滤镜的分辨率回落限制；高于 60fps（如 4K120）保持原厂冲突策略，选滤镜时按系统提示回落到 1080p30，不再出现“选中但不生效”。
+7. **XPan 显影实况照片 & 取景净化（`xpan_live_enable` / `xpan_clean_enable`）**：XPan 拍照自动合成带原厂快门声的 2.5s 负片显影实况照片（相机 XPAN 界面本身没有实况开关，开关在模块 WebUI）；可选开启取景净化去除遮罩羽化与显影动画（默认关闭以保留经典体验）。
 8. **哈苏超清滤镜、调色盘与柔光（`highpixel_effects_enable`）**：在哈苏超清（`highPixel`）模式补齐普通滤镜、调色盘预览/成片与柔光入口。
 
 当前模块版本 **v2.19**（versionCode 30），内置 **AiCompositionOnly 1.15.0**（versionCode 62）。

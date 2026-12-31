@@ -4,6 +4,7 @@ import android.text.TextUtils;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
@@ -29,6 +30,7 @@ public final class VideoFilter4k60Hooks {
     private static final String NEON = "oplus_video_filter_neon";
 
     private static volatile String activeMode;
+    private static volatile WeakReference<Object> lastPresenter = new WeakReference<>(null);
 
     private VideoFilter4k60Hooks() {}
 
@@ -80,6 +82,16 @@ public final class VideoFilter4k60Hooks {
                 String from = String.valueOf(XposedHelpers.callMethod(param.thisObject, "getFeatureKeyName"));
                 boolean fromSpec = SPEC_KEYS.contains(from);
                 if (!fromSpec && !FILTER_KEY.equals(from)) return;
+                Object presenter = lastPresenter.get();
+                if (presenter == null) return;
+                Spec current;
+                try {
+                    current = readSpec(syms, presenter, sizeKey, fpsKey, aiKey);
+                } catch (Throwable t) {
+                    XposedBridge.log(TAG + "conflict spec read failed: " + t);
+                    return;
+                }
+                if (current == null || !current.allowed()) return;
                 List<?> result = (List<?>) param.getResult();
                 List<Object> kept = new ArrayList<>(result.size());
                 for (Object item : result) {
@@ -96,6 +108,7 @@ public final class VideoFilter4k60Hooks {
             @Override protected void beforeHookedMethod(MethodHookParam param) throws Throwable {
                 if (!FeaturePrefs.videoFilter4k60Enabled()) return;
                 Object w = param.thisObject;
+                lastPresenter = new WeakReference<>(w);
                 if (!MODE.equals(mode(syms, w))) return;
                 Spec spec = readSpec(syms, w, sizeKey, fpsKey, aiKey);
                 if (spec == null || !spec.allowed()) return;
@@ -114,6 +127,7 @@ public final class VideoFilter4k60Hooks {
             @Override protected void afterHookedMethod(MethodHookParam param) throws Throwable {
                 if (!FeaturePrefs.videoFilter4k60Enabled()) return;
                 Object w = param.thisObject;
+                lastPresenter = new WeakReference<>(w);
                 if (!MODE.equals(mode(syms, w))) return;
                 int index = (Integer) param.args[0];
                 if (index <= 0 || index <= noneIndex || (Integer) syms.filterPresenterCurrentIndex.invoke(w) != index) return;
