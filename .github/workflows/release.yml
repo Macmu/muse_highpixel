@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package module and APK
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          (cd module && zip -r -q "../muse_highpixel_${TAG}_full.zip" . -x '*.DS_Store')
+          VER=$(grep -oE 'versionName = "[^"]+"' AiCompositionOnly/app/build.gradle.kts | head -1 | sed -E 's/.*"([^"]+)"/\1/')
+          cp module/system/app/AiCompositionOnly/AiCompositionOnly.apk "AiCompositionOnly-${VER}.apk"
+          ls -lh "muse_highpixel_${TAG}_full.zip" "AiCompositionOnly-${VER}.apk"
+
+      - name: Build release notes
+        run: |
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          tag = os.environ.get('GITHUB_REF_NAME', 'v2.41')
+          text = Path('CHANGELOG.md').read_text()
+          m = re.search(r'^## ' + re.escape(tag) + r'\b.*?(?=^## |\Z)', text, re.M | re.S)
+          body = m.group(0).strip() if m else f'## muse_highpixel {tag}'
+          header = '## muse_highpixel ' + tag + '\n\n适用于 OPPO Find X8 Ultra（PKU110 / Android 17 / 相机 7.006.430）的 KernelSU 单模块整合。\n\n### 本版更新\n\n'
+          Path('release_notes.md').write_text(header + body)
+          PY
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VER=$(grep -oE 'versionName = "[^"]+"' AiCompositionOnly/app/build.gradle.kts | head -1 | sed -E 's/.*"([^"]+)"/\1/')
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "muse_highpixel_${TAG}_full.zip" "AiCompositionOnly-${VER}.apk" --clobber
+          else
+            gh release create "$TAG" "muse_highpixel_${TAG}_full.zip" "AiCompositionOnly-${VER}.apk" \
+              --title "muse_highpixel ${TAG}" \
+              --notes-file release_notes.md
+          fi
