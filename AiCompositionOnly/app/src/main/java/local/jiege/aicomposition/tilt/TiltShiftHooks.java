@@ -38,6 +38,7 @@ public final class TiltShiftHooks {
         guard("config-bridge", () -> hookConfigBridge(classLoader));
         guard("use-case", () -> hookUseCase(classLoader));
         guard("capture-algo", () -> hookCaptureList(classLoader));
+        guard("preview-log", () -> hookPreviewLog(classLoader));
         XposedBridge.log(TAG + "installed");
     }
 
@@ -112,6 +113,56 @@ public final class TiltShiftHooks {
                 }
             }
         });
+    }
+
+    private static volatile String lastPreviewSig = "";
+
+    private static void hookPreviewLog(ClassLoader classLoader) {
+        final Class<?> preview = XposedHelpers.findClassIfExists("com.oplus.camera.tiltshift.TiltShiftPreview", classLoader);
+        if (preview == null) return;
+        XposedBridge.hookAllMethods(preview, "getMaskTexture", new XC_MethodHook() {
+            @Override protected void beforeHookedMethod(MethodHookParam param) {
+                try {
+                    if (!FeaturePrefs.tiltEnabled() || param.args == null || param.args.length < 8) return;
+                    float angleRad = (Float) param.args[5];
+                    int rot = displayRotation();
+                    float outAngle = angleRad;
+                    // X8U 的移轴预览掩码不随横屏方向旋转：横屏时若掩码角度为 90 的奇数倍
+                    // (竖条清晰带)，补 90 度转为水平清晰带，与成片行为保持一致。
+                    if (rot == 1 || rot == 3) {
+                        double deg = Math.toDegrees(angleRad);
+                        double m = ((deg % 180.0) + 180.0) % 180.0;
+                        if (Math.abs(m - 90.0) < 1.0) {
+                            outAngle = angleRad + (float) (Math.PI / 2.0);
+                            param.args[5] = outAngle;
+                        }
+                    }
+                    String sig = param.args[0] + "x" + param.args[1] + " c=" + param.args[2] + "," + param.args[3]
+                            + " d=" + param.args[4] + " a=" + angleRad + "->" + outAngle + " r=" + rot;
+                    if (!sig.equals(lastPreviewSig)) {
+                        lastPreviewSig = sig;
+                        XposedBridge.log(TAG + "mask " + sig + " circle=" + param.args[6]);
+                    }
+                } catch (Throwable t) {
+                    XposedBridge.log(TAG + "mask adjust failed: " + t);
+                }
+            }
+        });
+        XposedBridge.log(TAG + "preview orientation hooked");
+    }
+
+    private static int displayRotation() {
+        try {
+            android.app.Application app = android.app.AndroidAppHelper.currentApplication();
+            if (app == null) return -1;
+            android.hardware.display.DisplayManager dm =
+                    (android.hardware.display.DisplayManager) app.getSystemService(android.content.Context.DISPLAY_SERVICE);
+            if (dm == null) return -1;
+            android.view.Display display = dm.getDisplay(android.view.Display.DEFAULT_DISPLAY);
+            return display == null ? -1 : display.getRotation();
+        } catch (Throwable t) {
+            return -2;
+        }
     }
 
     private static int readIntField(Object obj, String name, int def) {
