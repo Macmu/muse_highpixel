@@ -5,11 +5,9 @@ import android.app.AndroidAppHelper;
 import android.app.Application;
 import android.graphics.Bitmap;
 import android.graphics.Paint;
-import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.SweepGradient;
-import android.graphics.YuvImage;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
 import android.net.Uri;
@@ -21,7 +19,6 @@ import android.view.View;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
@@ -114,8 +111,6 @@ public final class PopHooks {
         guard("sensor-mode-compat", () -> installSensorModeCompat(classLoader));
         guard("face-retouch-guard", () -> installFaceRetouchGuard(classLoader));
         guard("front-fisheye-meta", () -> installFrontFisheyeCompat(classLoader));
-        guard("sdr-style-and-jpeg", () -> installSdrStyleAndJpegCompat(classLoader));
-        guard("pop-high-pixel", () -> installPopHighPixel(classLoader));
         guard("soft-focus-temp", () -> installSoftFocusTemperature(classLoader));
         guard("shutter-geometry", () -> installShutterGeometry(classLoader));
         guard("capture-guards", () -> installCaptureGuards(classLoader));
@@ -123,8 +118,7 @@ public final class PopHooks {
         if (mainProcess) {
             guard("scroll-and-guide-guard", () -> installCamera430UiGuards(classLoader));
         }
-        XposedBridge.log(TAG + "POP hooks active (sdr=" + FeaturePrefs.popSdrStyle()
-                + " highPixel=" + FeaturePrefs.popHighPixel() + ")");
+        XposedBridge.log(TAG + " POP hooks active");
     }
 
     // --- 1. Config & DB version bridge --------------------------------------------------------
@@ -576,125 +570,7 @@ public final class PopHooks {
         }
     }
 
-    // --- 7. SDR style toggle + P010 -> JPEG save compatibility --------------------------------
-
-    private static void installSdrStyleAndJpegCompat(ClassLoader classLoader) throws Throwable {
-        Class<?> cfg = XposedHelpers.findClassIfExists("com.oplus.camera.configure.CameraConfig", classLoader);
-        if (cfg != null) {
-            for (Method m : cfg.getDeclaredMethods()) {
-                if (m.getReturnType() == List.class && m.getParameterCount() == 1 && m.getParameterTypes()[0] == String.class) {
-                    XposedBridge.hookMethod(m, new XC_MethodHook() {
-                        @Override protected void afterHookedMethod(MethodHookParam param) {
-                            if (!"com.oplus.camera.capture.hdr.cap.mode.value".equals(param.args[0])) return;
-                            if (!FeaturePrefs.popSdrStyle() || !(param.getResult() instanceof List)) return;
-                            List<?> list = (List<?>) param.getResult();
-                            if (list.contains(RETRO_UI_MODE)) {
-                                List<Object> copy = new ArrayList<>(list);
-                                copy.remove(RETRO_UI_MODE);
-                                param.setResult(copy);
-                            }
-                        }
-                    });
-                }
-            }
-        }
-
-        Class<?> apsProc = XposedHelpers.findClass("com.oplus.ocs.camera.consumer.ApsProcessor", classLoader);
-        XposedBridge.hookAllMethods(apsProc, "onHeicReceived", new XC_MethodHook() {
-            @Override protected void beforeHookedMethod(MethodHookParam param) {
-                if (!isPopSdrCapture(param.thisObject)) return;
-                Object res = param.args[0];
-                int bufType = XposedHelpers.getIntField(res, "mBufferType");
-                if ((bufType != 2141391882 && bufType != 54) || XposedHelpers.getBooleanField(res, "mbHeifProcessInAps")) {
-                    return;
-                }
-                Object raw = XposedHelpers.getObjectField(res, "mCopyBuffer");
-                if (!(raw instanceof byte[])) return;
-                int w = XposedHelpers.getIntField(res, "mWidth");
-                int h = XposedHelpers.getIntField(res, "mHeight");
-                int stride = XposedHelpers.getIntField(res, "mStride");
-                int scanline = XposedHelpers.getIntField(res, "mScanline");
-                if (stride != w || scanline != h) return;
-                byte[] jpeg = encodeP010ToJpeg((byte[]) raw, w, h);
-                if (jpeg == null) return;
-                XposedHelpers.setObjectField(res, "mCopyBuffer", jpeg);
-                XposedHelpers.setIntField(res, "mBufferType", 256);
-                XposedHelpers.setLongField(res, "mDataSize", jpeg.length);
-                param.setResult(null);
-                XposedHelpers.callMethod(param.thisObject, "onJpegReceived", res);
-            }
-        });
-    }
-
-    private static boolean isPopSdrCapture(Object apsProc) {
-        try {
-            Object apsTag = XposedHelpers.getObjectField(apsProc, "mApsRequestTag");
-            return String.valueOf(XposedHelpers.getObjectField(apsTag, "mModeName")).toLowerCase(Locale.ROOT).contains("retro")
-                    && !XposedHelpers.getBooleanField(apsTag, "mbUltraHdrEnable");
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    private static byte[] encodeP010ToJpeg(byte[] p010, int w, int h) {
-        long pixels = (long) w * h;
-        if (p010 == null || w < 2 || h < 2 || ((w | h) & 1) != 0 || pixels > 16000000L || 3L * pixels != p010.length) {
-            return null;
-        }
-        for (int i = 0; i < p010.length; i += 194) {
-            if ((p010[i] & 63) != 0) return null;
-        }
-        int n = (int) pixels;
-        byte[] nv21 = new byte[(n * 3) / 2];
-        for (int i = 0; i < n; i++) {
-            nv21[i] = p010[(i * 2) + 1];
-        }
-        for (int i = 0; i < n / 4; i++) {
-            int src = (i * 4) + (n * 2);
-            int dst = (i * 2) + n;
-            nv21[dst] = p010[src + 3];
-            nv21[dst + 1] = p010[src + 1];
-        }
-        ByteArrayOutputStream out = new ByteArrayOutputStream(Math.max(65536, n / 3));
-        if (!new YuvImage(nv21, 17, w, h, null).compressToJpeg(new Rect(0, 0, w, h), 100, out)) {
-            return null;
-        }
-        byte[] jpg = out.toByteArray();
-        return (jpg.length > 4 && (jpg[0] & 0xFF) == 0xFF && (jpg[1] & 0xFF) == 0xD8) ? jpg : null;
-    }
-
-    // --- 8. Optional POP high-pixel output ----------------------------------------------------
-
-    private static void installPopHighPixel(ClassLoader classLoader) throws Throwable {
-        Class<?> apsProc = XposedHelpers.findClass("com.oplus.ocs.camera.consumer.ApsProcessor", classLoader);
-        Class<?> reqTag = XposedHelpers.findClass("com.oplus.ocs.camera.common.util.CameraRequestTag", classLoader);
-        for (Method m : apsProc.getDeclaredMethods()) {
-            Class<?>[] pt = m.getParameterTypes();
-            if ("updateUpscaleSize".equals(m.getName()) && pt.length == 3 && pt[2] == reqTag) {
-                XposedBridge.hookMethod(m, new XC_MethodHook() {
-                    @Override protected void beforeHookedMethod(MethodHookParam param) {
-                        if (!FeaturePrefs.popHighPixel()) return;
-                        Object tag = param.args[2];
-                        if (tag == null) return;
-                        Object mode = XposedHelpers.getObjectField(tag, "mCaptureMode");
-                        if (mode instanceof String && ((String) mode).toLowerCase(Locale.ROOT).contains("retro")
-                                && !XposedHelpers.getBooleanField(tag, "mbIsDetectFace")) {
-                            param.setObjectExtra("muse.popSavedMode", mode);
-                            XposedHelpers.setObjectField(tag, "mCaptureMode", PHOTO_MODE);
-                        }
-                    }
-                    @Override protected void afterHookedMethod(MethodHookParam param) {
-                        Object saved = param.getObjectExtra("muse.popSavedMode");
-                        if (saved != null) {
-                            XposedHelpers.setObjectField(param.args[2], "mCaptureMode", saved);
-                        }
-                    }
-                });
-            }
-        }
-    }
-
-    // --- 9. Soft-focus dual-LUT temperature & FilterProcessUnitSDK split fix ------------------
+    // --- 7. Soft-focus dual-LUT temperature & FilterProcessUnitSDK split fix ------------------
 
     private static final class PendingSoftFocus {
         final Object unitSdk;

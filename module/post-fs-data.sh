@@ -10,6 +10,8 @@ NM="/data/adb/modules/nomount/bin/nm"
 if grep -qE '^highpixel_effects_enable=[01][[:space:]]+log_level=' "$MODDIR/config.prop" 2>/dev/null; then
     sed -i -E 's/^(highpixel_effects_enable=[01])[[:space:]].*$/\1/' "$MODDIR/config.prop" 2>/dev/null
 fi
+# Remove retired non-official manual options from older config.prop.
+sed -i -E '/^(pop_sdr_style|pop_high_pixel|xpan_clean_enable)=/d' "$MODDIR/config.prop" 2>/dev/null
 
 read_flag() {
     val=$(grep "^$1=" "$MODDIR/config.prop" 2>/dev/null | head -n 1 | cut -d= -f2)
@@ -28,11 +30,8 @@ LOG_LEVEL=$(read_flag log_level 1)
 case "$LOG_LEVEL" in 0|1|2) ;; *) LOG_LEVEL=1 ;; esac
 logk() { [ "$LOG_LEVEL" = "0" ] && return 0; echo "$*" >> "$LOG"; }
 logv() { [ "$LOG_LEVEL" = "2" ] || return 0; echo "$*" >> "$LOG"; }
-POP_SDR=$(read_flag pop_sdr_style 0)
-POP_HP=$(read_flag pop_high_pixel 0)
 VID4K_EN=$(read_flag video_filter_4k60_enable 1)
 XPAN_LIVE=$(read_flag xpan_live_enable 1)
-XPAN_CLEAN=$(read_flag xpan_clean_enable 0)
 ZOOM_MODE=$(grep "^zoom_mode=" "$MODDIR/config.prop" 2>/dev/null | head -n 1 | cut -d= -f2)
 case "$ZOOM_MODE" in official|native) ;; *) ZOOM_MODE=native ;; esac
 AI_CANVAS=$(grep "^ai_canvas=" "$MODDIR/config.prop" 2>/dev/null | head -n 1 | cut -d= -f2)
@@ -43,12 +42,9 @@ set_prop persist.sys.muse_highpixel.zoom_mode "$ZOOM_MODE"
 set_prop persist.sys.muse_highpixel.ai_canvas "$AI_CANVAS"
 set_prop persist.sys.muse_highpixel.palette_enable "$PALETTE_EN"
 set_prop persist.sys.muse_highpixel.pop_enable "$POP_EN"
-set_prop persist.sys.muse_highpixel.pop_sdr_style "$POP_SDR"
-set_prop persist.sys.muse_highpixel.pop_high_pixel "$POP_HP"
 set_prop persist.sys.muse_highpixel.tilt_enable "$TILT_EN"
 set_prop persist.sys.muse_highpixel.video_filter_4k60_enable "$VID4K_EN"
 set_prop persist.sys.muse_highpixel.xpan_live_enable "$XPAN_LIVE"
-set_prop persist.sys.muse_highpixel.xpan_clean_enable "$XPAN_CLEAN"
 set_prop persist.sys.muse_highpixel.highpixel_effects_enable "$HP_FX_EN"
 set_prop persist.sys.muse_highpixel.log_level "$LOG_LEVEL"
 

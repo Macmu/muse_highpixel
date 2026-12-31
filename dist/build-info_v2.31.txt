@@ -1,0 +1,15 @@
+muse_highpixel v2.31 构建信息
+构建日期: 2026-12-31
+模块版本: v2.31 (versionCode 42)
+内置 APK: AiCompositionOnly 1.16.3 (versionCode 68)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.31_full.zip
+大小: 43004477 bytes
+SHA256: f76b0a98944b168c433727b20c249d0f520b186b25cadeba8318094d85a88d7a
+内置 APK 大小: 3684475 bytes
+内置 APK MD5: f9c5ac9f1d4c13490679c79d509071a0
+主要整改:
+- 删除非官方 XPan 取景净化功能与钩子，恢复官方 XPan 取景框与显影动画
+- 删除 POP SDR 风格、POP 后置高像素输出两个非官方手工选项及钩子
+- WebUI、配置脚本、保存参数同步清理，旧配置自动移除废弃键
+- 保留官方功能开关与 XPan 显影实况照片模块功能

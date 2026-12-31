@@ -15,12 +15,9 @@ import de.robv.android.xposed.XposedHelpers;
 public final class FeaturePrefs {
     public static final String PROP_PALETTE_ENABLE = "persist.sys.muse_highpixel.palette_enable";
     public static final String PROP_POP_ENABLE = "persist.sys.muse_highpixel.pop_enable";
-    public static final String PROP_POP_SDR_STYLE = "persist.sys.muse_highpixel.pop_sdr_style";
-    public static final String PROP_POP_HIGH_PIXEL = "persist.sys.muse_highpixel.pop_high_pixel";
     public static final String PROP_TILT_ENABLE = "persist.sys.muse_highpixel.tilt_enable";
     public static final String PROP_VIDEO_FILTER_4K60 = "persist.sys.muse_highpixel.video_filter_4k60_enable";
     public static final String PROP_XPAN_LIVE = "persist.sys.muse_highpixel.xpan_live_enable";
-    public static final String PROP_XPAN_CLEAN = "persist.sys.muse_highpixel.xpan_clean_enable";
     public static final String PROP_HIGHPIXEL_EFFECTS = "persist.sys.muse_highpixel.highpixel_effects_enable";
     public static final String PROP_COMPAT_OK = "persist.sys.muse_highpixel.compat_ok";
     public static final String PROP_LOG_LEVEL = "persist.sys.muse_highpixel.log_level";
@@ -31,12 +28,9 @@ public final class FeaturePrefs {
         final long at;
         final boolean palette;
         final boolean pop;
-        final boolean popSdrStyle;
-        final boolean popHighPixel;
         final boolean tilt;
         final boolean videoFilter4k60;
         final boolean xpanLive;
-        final boolean xpanClean;
         final boolean highPixelEffects;
         final int logLevel;
 
@@ -45,12 +39,9 @@ public final class FeaturePrefs {
             boolean ok = readBoolProp(PROP_COMPAT_OK, true);
             this.palette = ok && readBoolProp(PROP_PALETTE_ENABLE, false);
             this.pop = ok && readBoolProp(PROP_POP_ENABLE, false);
-            this.popSdrStyle = ok && readBoolProp(PROP_POP_SDR_STYLE, false);
-            this.popHighPixel = ok && readBoolProp(PROP_POP_HIGH_PIXEL, false);
             this.tilt = ok && readBoolProp(PROP_TILT_ENABLE, false);
             this.videoFilter4k60 = ok && readBoolProp(PROP_VIDEO_FILTER_4K60, false);
             this.xpanLive = ok && readBoolProp(PROP_XPAN_LIVE, false);
-            this.xpanClean = ok && readBoolProp(PROP_XPAN_CLEAN, false);
             this.highPixelEffects = ok && readBoolProp(PROP_HIGHPIXEL_EFFECTS, false);
             String raw = readProp(PROP_LOG_LEVEL, "1");
             this.logLevel = "0".equals(raw) ? 0 : ("2".equals(raw) ? 2 : 1);
@@ -83,14 +74,6 @@ public final class FeaturePrefs {
         return current().pop;
     }
 
-    public static boolean popSdrStyle() {
-        return current().popSdrStyle;
-    }
-
-    public static boolean popHighPixel() {
-        return current().popHighPixel;
-    }
-
     public static boolean tiltEnabled() {
         return current().tilt;
     }
@@ -101,10 +84,6 @@ public final class FeaturePrefs {
 
     public static boolean xpanLiveEnabled() {
         return current().xpanLive;
-    }
-
-    public static boolean xpanCleanEnabled() {
-        return current().xpanClean;
     }
 
     public static boolean highPixelEffectsEnabled() {

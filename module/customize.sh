@@ -3,14 +3,12 @@
 OLD=/data/adb/modules/muse_highpixel/config.prop
 if [ -n "$MODPATH" ] && [ -f "$OLD" ]; then
   cp -f "$OLD" "$MODPATH/config.prop" 2>/dev/null
+  sed -i -E '/^(pop_sdr_style|pop_high_pixel|xpan_clean_enable)=/d' "$MODPATH/config.prop" 2>/dev/null
   grep -q '^palette_enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'palette_enable=1' >> "$MODPATH/config.prop"
   grep -q '^pop_enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'pop_enable=1' >> "$MODPATH/config.prop"
-  grep -q '^pop_sdr_style=' "$MODPATH/config.prop" 2>/dev/null || echo 'pop_sdr_style=0' >> "$MODPATH/config.prop"
-  grep -q '^pop_high_pixel=' "$MODPATH/config.prop" 2>/dev/null || echo 'pop_high_pixel=0' >> "$MODPATH/config.prop"
   grep -q '^tilt_enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'tilt_enable=1' >> "$MODPATH/config.prop"
   grep -q '^video_filter_4k60_enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'video_filter_4k60_enable=1' >> "$MODPATH/config.prop"
   grep -q '^xpan_live_enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'xpan_live_enable=1' >> "$MODPATH/config.prop"
-  grep -q '^xpan_clean_enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'xpan_clean_enable=0' >> "$MODPATH/config.prop"
   grep -q '^highpixel_effects_enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'highpixel_effects_enable=1' >> "$MODPATH/config.prop"
   grep -q '^log_level=' "$MODPATH/config.prop" 2>/dev/null || echo 'log_level=1' >> "$MODPATH/config.prop"
   chmod 644 "$MODPATH/config.prop" 2>/dev/null

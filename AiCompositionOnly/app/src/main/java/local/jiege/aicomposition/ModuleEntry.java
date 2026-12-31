@@ -9,7 +9,6 @@ import local.jiege.aicomposition.palette.PaletteHooks;
 import local.jiege.aicomposition.pop.PopHooks;
 import local.jiege.aicomposition.tilt.TiltShiftHooks;
 import local.jiege.aicomposition.video.VideoFilter4k60Hooks;
-import local.jiege.aicomposition.xpan.XpanCleanHooks;
 import local.jiege.aicomposition.xpan.XpanLiveHooks;
 
 /**
@@ -87,11 +86,6 @@ public final class ModuleEntry implements IXposedHookLoadPackage, IXposedHookZyg
                     HighPixelEffectsHooks.installCamera(lpparam.classLoader, syms);
                 } catch (Throwable t) {
                     XposedBridge.log("[MuseHighPixelFx] camera install failed: " + t);
-                }
-                try {
-                    XpanCleanHooks.installCamera(lpparam.classLoader, syms);
-                } catch (Throwable t) {
-                    XposedBridge.log("[MuseXpanClean] camera install failed: " + t);
                 }
                 try {
                     XpanLiveHooks.installCamera(lpparam.classLoader, syms);

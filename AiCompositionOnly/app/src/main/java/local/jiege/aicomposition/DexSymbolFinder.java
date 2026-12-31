@@ -58,9 +58,7 @@ public final class DexSymbolFinder {
         // Mode switch
         public java.lang.reflect.Method modeSwitch;
 
-        // XPan Clean & Live
-        public Class<?> xpanMaskDrawer;
-        public java.lang.reflect.Method xpanMaskReleaseTexture;
+        // XPan Live
         public Class<?> xpanMode;
         public java.lang.reflect.Method modeHeicCodecFormat;
         public java.lang.reflect.Method xpanRequestCaptureOrigin;
@@ -141,8 +139,6 @@ public final class DexSymbolFinder {
         out.modeSwitch = safeMethod(loader, cache, "ModeSwitch.switch");
 
         // XPan
-        out.xpanMaskDrawer = safeClass(loader, cache, "XpanMaskDrawer");
-        out.xpanMaskReleaseTexture = safeMethod(loader, cache, "XpanMaskDrawer.releaseTexture");
         out.xpanMode = safeClass(loader, cache, "XpanMode");
         out.modeHeicCodecFormat = safeMethod(loader, cache, "Mode.heicCodecFormat");
         out.xpanRequestCaptureOrigin = safeMethod(loader, cache, "XpanPresenter.requestCaptureOrigin");
@@ -189,7 +185,6 @@ public final class DexSymbolFinder {
                 + " apkRes=" + (out.apkResourcesUri != null)
                 + " crop=" + (out.bitmapCropCenterByScale != null)
                 + " modeSw=" + (out.modeSwitch != null)
-                + " xpanClean=" + (out.xpanMaskDrawer != null && out.xpanMaskReleaseTexture != null)
                 + " xpanLive=" + (out.xpanMode != null && out.modeHeicCodecFormat != null
                     && out.xpanRequestCaptureOrigin != null && out.storageUpdateQuick != null
                     && out.storageUpdateImage != null)

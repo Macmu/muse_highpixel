@@ -7,6 +7,8 @@ LOG="$MODDIR/service.log"
 if grep -qE '^highpixel_effects_enable=[01][[:space:]]+log_level=' "$MODDIR/config.prop" 2>/dev/null; then
     sed -i -E 's/^(highpixel_effects_enable=[01])[[:space:]].*$/\1/' "$MODDIR/config.prop" 2>/dev/null
 fi
+# Remove retired non-official manual options from older config.prop.
+sed -i -E '/^(pop_sdr_style|pop_high_pixel|xpan_clean_enable)=/d' "$MODDIR/config.prop" 2>/dev/null
 
 read_cfg() {
     val=$(grep "^$1=" "$MODDIR/config.prop" 2>/dev/null | head -n 1 | cut -d= -f2)
@@ -22,18 +24,12 @@ PALETTE_EN=$(read_cfg palette_enable 1)
 case "$PALETTE_EN" in 0|1) ;; *) PALETTE_EN=1 ;; esac
 POP_EN=$(read_cfg pop_enable 1)
 case "$POP_EN" in 0|1) ;; *) POP_EN=1 ;; esac
-POP_SDR=$(read_cfg pop_sdr_style 0)
-case "$POP_SDR" in 0|1) ;; *) POP_SDR=0 ;; esac
-POP_HP=$(read_cfg pop_high_pixel 0)
-case "$POP_HP" in 0|1) ;; *) POP_HP=0 ;; esac
 TILT_EN=$(read_cfg tilt_enable 1)
 case "$TILT_EN" in 0|1) ;; *) TILT_EN=1 ;; esac
 VID4K_EN=$(read_cfg video_filter_4k60_enable 1)
 case "$VID4K_EN" in 0|1) ;; *) VID4K_EN=1 ;; esac
 XPAN_LIVE=$(read_cfg xpan_live_enable 1)
 case "$XPAN_LIVE" in 0|1) ;; *) XPAN_LIVE=1 ;; esac
-XPAN_CLEAN=$(read_cfg xpan_clean_enable 0)
-case "$XPAN_CLEAN" in 0|1) ;; *) XPAN_CLEAN=0 ;; esac
 HP_FX=$(read_cfg highpixel_effects_enable 1)
 case "$HP_FX" in 0|1) ;; *) HP_FX=1 ;; esac
 LOG_LEVEL=$(read_cfg log_level 1)
@@ -43,18 +39,15 @@ logv() { [ "$LOG_LEVEL" = "2" ] || return 0; echo "$*" >> "$LOG"; }
 
 setprop persist.sys.muse_highpixel.palette_enable "$PALETTE_EN" 2>/dev/null
 setprop persist.sys.muse_highpixel.pop_enable "$POP_EN" 2>/dev/null
-setprop persist.sys.muse_highpixel.pop_sdr_style "$POP_SDR" 2>/dev/null
-setprop persist.sys.muse_highpixel.pop_high_pixel "$POP_HP" 2>/dev/null
 setprop persist.sys.muse_highpixel.tilt_enable "$TILT_EN" 2>/dev/null
 setprop persist.sys.muse_highpixel.video_filter_4k60_enable "$VID4K_EN" 2>/dev/null
 setprop persist.sys.muse_highpixel.xpan_live_enable "$XPAN_LIVE" 2>/dev/null
-setprop persist.sys.muse_highpixel.xpan_clean_enable "$XPAN_CLEAN" 2>/dev/null
 setprop persist.sys.muse_highpixel.highpixel_effects_enable "$HP_FX" 2>/dev/null
 setprop persist.sys.muse_highpixel.log_level "$LOG_LEVEL" 2>/dev/null
 
 : > "$LOG"
 rm -f "$MODDIR/.need_reboot" 2>/dev/null
-logk "service start palette=$PALETTE_EN pop=$POP_EN sdr=$POP_SDR hp=$POP_HP tilt=$TILT_EN vid4k=$VID4K_EN xpan_live=$XPAN_LIVE xpan_clean=$XPAN_CLEAN hp_fx=$HP_FX log_level=$LOG_LEVEL"
+logk "service start palette=$PALETTE_EN pop=$POP_EN tilt=$TILT_EN vid4k=$VID4K_EN xpan_live=$XPAN_LIVE hp_fx=$HP_FX log_level=$LOG_LEVEL"
 
 BUILD_ID=$(getprop ro.build.display.id 2>/dev/null)
 BUILD_OK=0
