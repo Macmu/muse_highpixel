@@ -1,5 +1,6 @@
 package local.jiege.aicomposition.highpixel;
 
+import android.content.res.Resources;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
@@ -32,13 +33,40 @@ public final class HighPixelEffectsHooks {
     private static final String PALETTE = "key_support_palette";
 
     private static final Set<String> answered = Collections.synchronizedSet(new HashSet<>());
+    private static final int RES_MODE_NAME = 0x7f110380;      // string/camera_hasselblad_super_definition
+    private static final int RES_SHORTCUT_NAME = 0x7f1106f2;  // string/camera_shortcut_hasselblad_super_definition
+    private static final String MODE_SHORT_NAME = "超清";
     private static boolean deferHooked;
+    private static boolean modeNameHooked;
 
     private HighPixelEffectsHooks() {}
 
     /** Install the highPixel-scoped capture_defer guard even if symbol lookup fails. */
     public static void installCaptureDeferScope(ClassLoader classLoader) {
         guard("capture-defer-scope", () -> hookHighPixelCaptureDefer(classLoader));
+    }
+
+    /** Shorten the highPixel/hasselblad mode label from "哈苏超清" to "超清". */
+    public static void installShortModeName() {
+        guard("short-mode-name", HighPixelEffectsHooks::hookShortModeName);
+    }
+
+    private static void hookShortModeName() {
+        if (modeNameHooked) return;
+        final XC_MethodHook nameHook = new XC_MethodHook() {
+            @Override protected void afterHookedMethod(MethodHookParam param) {
+                if (!FeaturePrefs.highPixelEffectsEnabled()) return;
+                if (param.args == null || param.args.length == 0 || !(param.args[0] instanceof Integer)) return;
+                int id = (Integer) param.args[0];
+                if (id == RES_MODE_NAME || id == RES_SHORTCUT_NAME) {
+                    param.setResult(MODE_SHORT_NAME);
+                }
+            }
+        };
+        XposedBridge.hookAllMethods(Resources.class, "getString", nameHook);
+        XposedBridge.hookAllMethods(Resources.class, "getText", nameHook);
+        modeNameHooked = true;
+        XposedBridge.log(TAG + "mode name shortened to " + MODE_SHORT_NAME);
     }
 
     public static void installCamera(ClassLoader classLoader, DexSymbolFinder.CameraSymbols syms) {

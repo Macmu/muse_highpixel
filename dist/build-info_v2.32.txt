@@ -1,0 +1,14 @@
+muse_highpixel v2.32 构建信息
+构建日期: 2026-12-31
+模块版本: v2.32 (versionCode 43)
+内置 APK: AiCompositionOnly 1.16.4 (versionCode 69)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.32_full.zip
+大小: 43004673 bytes
+SHA256: a866521f52bd464ebe973b1f371f962fefae9a24fa663dfdeb13ba84854650ef
+内置 APK 大小: 3684475 bytes
+内置 APK MD5: 7a3e2c6f00128efb1f6cd4fab27c44cb
+主要整改:
+- 相机高像素模式名称由“哈苏超清”缩短为“超清”
+- 通过资源字符串钩子覆盖模式名与快捷方式名，仅 highpixel_effects_enable 开启时生效
+- WebUI、模块说明与配置注释同步使用“超清”
