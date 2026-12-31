@@ -63,6 +63,25 @@ case "$log_level" in 0|1|2) ;; *) log_level=1 ;; esac
 } > "$CFG"
 chmod 644 "$CFG"
 
+# 旧版相册（<17.24.80）的调色盘回退 jar：开启调色盘时立即补齐，避免必须软重启才能生效
+if [ "$palette" = "1" ]; then
+  GALLERY=/data/user/0/com.coloros.gallery3d
+  JAR_SRC="$MODDIR/payload/ipu/com.oplus.camera.unit.sdk.jar"
+  JAR_DST="$GALLERY/files/jiege_ipu/com.oplus.camera.unit.sdk.jar"
+  if [ -f "$JAR_SRC" ] && [ -d "$GALLERY" ] && [ ! -f "$JAR_DST" ]; then
+    GALLERY_UID=$(stat -c %u "$GALLERY" 2>/dev/null)
+    mkdir -p "$GALLERY/files/jiege_ipu" 2>/dev/null
+    cp -f "$JAR_SRC" "$JAR_DST" 2>/dev/null
+    if [ -n "$GALLERY_UID" ]; then
+      chown "$GALLERY_UID:$GALLERY_UID" "$GALLERY/files/jiege_ipu" 2>/dev/null
+    fi
+    chmod 0711 "$GALLERY/files/jiege_ipu" 2>/dev/null
+    chown 0:0 "$JAR_DST" 2>/dev/null
+    chmod 0444 "$JAR_DST" 2>/dev/null
+    restorecon "$GALLERY/files/jiege_ipu" 2>/dev/null || true
+  fi
+fi
+
 if [ -n "$old_pop" ] && { [ "$old_pop" != "$pop" ] || [ "$old_tilt" != "$tilt" ] || [ "$old_vid4k" != "$vid4k" ] || [ "$old_hp_fx" != "$hp_fx" ]; }; then
   echo 1 > "$MODDIR/.need_reboot"
 fi

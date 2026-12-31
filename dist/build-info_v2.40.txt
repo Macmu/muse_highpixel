@@ -1,0 +1,14 @@
+muse_highpixel v2.40 构建信息
+构建日期: 2026-12-31
+模块版本: v2.40 (versionCode 51)
+内置 APK: AiCompositionOnly 1.16.11 (versionCode 76)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.40_full.zip
+大小: 43007452 bytes
+SHA256: 03be81fe5e27a9a913664b068d6cf408d6f8d16fcdc033426379367107edb9e7
+内置 APK 大小: 3684475 bytes
+内置 APK MD5: 3a53d6fadeb4237ac61f66dc6f23e816
+主要整改:
+- 旧版相册调色盘 jar 在 setconfig 开启时即时补齐
+- WebUI 注入状态兼容仅 LSPosed 场景，配置变体显示可读文案
+- 明确 4K120 滤镜保持原厂可选、不额外拦截

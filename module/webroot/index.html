@@ -449,7 +449,12 @@ function updateStaticStatus(){
   const ver = /^version=(.+)$/m.exec(sh('cat ' + MOD + '/module.prop') || '');
   set('stVer', ver ? ver[1].trim() : '—');
   const variant = (sh('getprop persist.sys.muse_highpixel.config_variant') || '').trim();
-  set('stVariant', variant || '—');
+  const vmap = {'.pop_tilt':'POP + 移轴','.pop':'POP','.tilt':'移轴','.hp':'超清','.pop_tilt.nohp':'POP + 移轴（不带超清）','.pop.nohp':'POP（不带超清）','.tilt.nohp':'移轴（不带超清）'};
+  const vcfg = (/cfg=([^\s]+)/.exec(variant) || [])[1] || '';
+  const vpb = (/pb=([^\s]+)/.exec(variant) || [])[1] || '';
+  const vlabel = vmap[vcfg] || vcfg || '基础';
+  const plabel = (vpb && vpb !== vcfg) ? (vmap[vpb] || vpb) : '';
+  set('stVariant', variant ? (vlabel + (plabel ? ' · 资源 ' + plabel : '')) : '—');
   const fb = (sh('getprop persist.sys.muse_highpixel.nomount_fallback') || '').trim();
   set('stMount', fb === '1' ? '回退 bind（无 NoMount）' : 'NoMount VFS');
   const ll = (sh('getprop persist.sys.muse_highpixel.log_level') || '').trim();
@@ -480,7 +485,8 @@ function loadStatus(){
   }
   procEl.textContent = '运行中 · ' + pid;
   const n = parseInt((sh('grep -c muse /proc/' + pid + '/maps') || '0').trim()) || 0;
-  injEl.innerHTML = n > 0 ? '<i class="dot on"></i>已注入' : '<i class="dot bad"></i>未注入';
+  const lspLoaded = parseInt((sh("f=$(ls -t /data/adb/lspd/log/modules_*.log 2>/dev/null | head -1); [ -n \"$f\" ] && grep -c 'loading into com.oplus.camera' \"$f\"") || '0').trim()) || 0;
+  injEl.innerHTML = (n > 0 || lspLoaded > 0) ? '<i class="dot on"></i>已注入' : '<i class="dot bad"></i>未注入';
 }
 
 function loadDiag(){

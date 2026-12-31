@@ -1,5 +1,17 @@
 # 更新日志
 
+## v2.40 (versionCode 51) — 2026-12-31
+
+### 收尾优化
+- 旧版相册（<17.24.80）调色盘 SDK jar：`setconfig.sh` 在开启 `palette_enable=1` 时立即补齐 `files/jiege_ipu/com.oplus.camera.unit.sdk.jar`，不再需要等软重启后由 `service.sh` 暂存。
+- WebUI 注入状态判定同时参考 Zygisk `muse` 库映射与 LSPosed 最新模块日志中的 `loading into com.oplus.camera`，避免只开 LSPosed 时误报“未注入”。
+- WebUI 配置变体由原始 `cfg=.pop_tilt pb=.pop_tilt` 转为可读文案（如 `POP + 移轴`）。
+- 文案修正：4K120 滤镜保持原厂可选状态，模块不额外置灰、弹提示或拦截；原 APK 1.16.11（versionCode 76）保持不变。
+
+### 验证
+- `sh -n module/bin/setconfig.sh`、WebUI `node --check` 通过；真机软重启后 `compat_ok=1`、`.asset_stamp=v2.40:10157:1`，相册 SDK jar 存在且权限为 root:root 0444。
+
+
 ## v2.39 (versionCode 50) — 2026-12-31
 
 ### 人像模式移除灵感构图入口
