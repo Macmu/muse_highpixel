@@ -28,7 +28,6 @@ TILT_EN=$(read_cfg tilt_enable 1)
 case "$TILT_EN" in 0|1) ;; *) TILT_EN=1 ;; esac
 VID4K_EN=$(read_cfg video_filter_4k60_enable 1)
 case "$VID4K_EN" in 0|1) ;; *) VID4K_EN=1 ;; esac
-XPAN_LIVE=1
 HP_FX=$(read_cfg highpixel_effects_enable 1)
 case "$HP_FX" in 0|1) ;; *) HP_FX=1 ;; esac
 LOG_LEVEL=$(read_cfg log_level 1)
@@ -40,14 +39,13 @@ setprop persist.sys.muse_highpixel.palette_enable "$PALETTE_EN" 2>/dev/null
 setprop persist.sys.muse_highpixel.pop_enable "$POP_EN" 2>/dev/null
 setprop persist.sys.muse_highpixel.tilt_enable "$TILT_EN" 2>/dev/null
 setprop persist.sys.muse_highpixel.video_filter_4k60_enable "$VID4K_EN" 2>/dev/null
-setprop persist.sys.muse_highpixel.xpan_live_enable "$XPAN_LIVE" 2>/dev/null
 setprop persist.sys.muse_highpixel.highpixel_effects_enable "$HP_FX" 2>/dev/null
 setprop persist.sys.muse_highpixel.log_level "$LOG_LEVEL" 2>/dev/null
 echo "$POP_EN $TILT_EN $VID4K_EN $HP_FX" > "$MODDIR/.boot_flags" 2>/dev/null
 
 : > "$LOG"
 rm -f "$MODDIR/.need_reboot" 2>/dev/null
-logk "service start palette=$PALETTE_EN pop=$POP_EN tilt=$TILT_EN vid4k=$VID4K_EN xpan_live=$XPAN_LIVE hp_fx=$HP_FX log_level=$LOG_LEVEL"
+logk "service start palette=$PALETTE_EN pop=$POP_EN tilt=$TILT_EN vid4k=$VID4K_EN hp_fx=$HP_FX log_level=$LOG_LEVEL"
 
 BUILD_ID=$(getprop ro.build.display.id 2>/dev/null)
 BUILD_OK=0
@@ -90,6 +88,7 @@ abort_incompat() {
     rm -rf "$MODDIR/system/odm" 2>/dev/null
     rm -f "$MODDIR/.mount_fail" 2>/dev/null
     setprop persist.sys.muse_highpixel.compat_ok 0 2>/dev/null
+    setprop persist.sys.muse_highpixel.assets_ok 0 2>/dev/null
     setprop persist.sys.muse_highpixel.config_variant "" 2>/dev/null
     logk "service done"
     exit 0
@@ -160,6 +159,7 @@ else
 fi
 setprop persist.sys.muse_highpixel.compat_ok 1 2>/dev/null
 logk "compat verified; overlays active"
+ASSETS_OK=1
 
 # 2. Wait briefly for /data/user/0 after boot decrypt
 APP=/data/user/0/com.oplus.camera
@@ -204,6 +204,12 @@ if [ -d "$APP" ]; then
         fi
         rm -f "$ASSET_STAMP_FILE" 2>/dev/null
     fi
+    if [ "$POP_EN" = "1" ]; then
+        if [ ! -f "$ASSET_DIR/apk_resources/json/filter_retro_basic_capsule_selected_item_anim.json" ] || [ ! -f "$ASSET_DIR/pld_watermark/pld/pld.json" ]; then
+            ASSETS_OK=0
+            logk "pop assets incomplete"
+        fi
+    fi
     XPAN_CACHE="$APP/cache/muse_xpan_live"
     if [ -d "$XPAN_CACHE" ]; then
         find "$XPAN_CACHE" -type f -mmin +1440 -delete 2>/dev/null || true
@@ -234,6 +240,9 @@ if [ -d "$APP" ]; then
             logv "mode_data.db ok (tilt_en=$TILT_EN has_tilt=$HAS_TILT)"
         fi
     fi
+else
+    ASSETS_OK=0
+    logk "camera app dir unavailable; assets not staged"
 fi
 
 # 4. Stage Gallery camera unit SDK jar (only when palette_enable=1)
@@ -263,6 +272,16 @@ if [ -d "$GALLERY" ]; then
         rm -f "$JAR_DST" 2>/dev/null
         logk "gallery sdk jar cleaned (palette disabled)"
     fi
+    if [ "$PALETTE_EN" = "1" ] && [ ! -f "$JAR_DST" ]; then
+        ASSETS_OK=0
+        logk "gallery palette sdk jar missing"
+    fi
+else
+    if [ "$PALETTE_EN" = "1" ]; then
+        ASSETS_OK=0
+        logk "gallery app dir unavailable; palette jar not staged"
+    fi
 fi
-
+setprop persist.sys.muse_highpixel.assets_ok "$ASSETS_OK" 2>/dev/null
+logk "assets_ok=$ASSETS_OK"
 logk "service done"

@@ -1,5 +1,15 @@
 # 更新日志
 
+## v2.49 (versionCode 60) — 2027-01-01
+
+### 复核整改第四批：YUV 生命周期、资源状态与发布签名准备
+- `AiCompositionCloud.copyYuvPlanes()` 在相机线程将 helper 返回的 YUV 平面复制为独立 ByteBuffer，worker 不再依赖相机 HardwareBuffer 生命周期。
+- `service.sh` 增加 `assets_ok` 状态：POP 资源不完整、相机/相册应用目录不可用或调色盘 SDK jar 缺失时置 0；WebUI 运行状态卡新增「资源状态」。
+- 删除废弃 `xpan_live_enable` 配置键及属性写入：`customize.sh`、`post-fs-data.sh`、`setconfig.sh`、`service.sh`、默认 `config.prop`、README 同步清理；旧配置中的该键在开机/升级时移除。
+- `build.gradle.kts` 支持根目录 `keystore.properties` 存在时自动使用 release 签名；未提供时保持 debug 签名兼容旧安装。
+- 内置 APK 升级到 AiCompositionOnly 1.16.17（versionCode 82）。
+
+
 ## v2.48 (versionCode 59) — 2027-01-01
 
 ### 复核整改第三批：云端 IPC 隔离、挂载回滚与资源解析时机

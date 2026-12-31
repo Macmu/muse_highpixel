@@ -27,8 +27,7 @@ palette="${5:-$(read_cur palette_enable)}"
 pop="${6:-$(read_cur pop_enable)}"
 tilt="${7:-$(read_cur tilt_enable)}"
 vid4k="${8:-$(read_cur video_filter_4k60_enable)}"
-# XPan 显影实况固定开启，不提供关闭入口
-xpan_live=1
+# 第 9 位参数为旧版 XPan 开关占位，固定忽略（功能始终开启）
 hp_fx="${10:-$(read_cur highpixel_effects_enable)}"
 log_level="${11:-$(read_cur log_level)}"
 
@@ -54,7 +53,6 @@ case "$log_level" in 0|1|2) ;; *) log_level=1 ;; esac
   echo "# pop_enable=1 启用 POP 复古相机模式，0 关闭恢复原厂"
   echo "# tilt_enable=1 启用官方移轴模式 (tilt_shift_mode)，0 关闭恢复原厂"
   echo "# video_filter_4k60_enable=1 解锁普通录像 4K/60fps 滤镜，0 关闭"
-  echo "# xpan_live_enable=1 固定开启 XPan 显影实况照片（WebUI 不提供开关）"
   echo "# highpixel_effects_enable=1 启用超清滤镜/调色盘/柔光，0 关闭"
   echo "# log_level=0 关闭脚本日志，1 精简（默认），2 详细"
   echo "enable=$en"
@@ -65,7 +63,6 @@ case "$log_level" in 0|1|2) ;; *) log_level=1 ;; esac
   echo "pop_enable=$pop"
   echo "tilt_enable=$tilt"
   echo "video_filter_4k60_enable=$vid4k"
-  echo "xpan_live_enable=$xpan_live"
   echo "highpixel_effects_enable=$hp_fx"
   echo "log_level=$log_level"
 } > "$CFG.tmp" || { rm -f "$CFG.tmp"; echo "write failed" >&2; exit 1; }
@@ -103,8 +100,7 @@ setprop persist.sys.muse_highpixel.palette_enable "$palette" 2>/dev/null
 setprop persist.sys.muse_highpixel.pop_enable "$pop" 2>/dev/null
 setprop persist.sys.muse_highpixel.tilt_enable "$tilt" 2>/dev/null
 setprop persist.sys.muse_highpixel.video_filter_4k60_enable "$vid4k" 2>/dev/null
-setprop persist.sys.muse_highpixel.xpan_live_enable "$xpan_live" 2>/dev/null
 setprop persist.sys.muse_highpixel.highpixel_effects_enable "$hp_fx" 2>/dev/null
 setprop persist.sys.muse_highpixel.log_level "$log_level" 2>/dev/null
 
-echo "enable=$en iso_gate=$iso zoom_mode=$mode ai_canvas=$canvas palette_enable=$palette pop_enable=$pop tilt_enable=$tilt video_filter_4k60_enable=$vid4k xpan_live_enable=$xpan_live highpixel_effects_enable=$hp_fx log_level=$log_level"
+echo "enable=$en iso_gate=$iso zoom_mode=$mode ai_canvas=$canvas palette_enable=$palette pop_enable=$pop tilt_enable=$tilt video_filter_4k60_enable=$vid4k highpixel_effects_enable=$hp_fx log_level=$log_level"

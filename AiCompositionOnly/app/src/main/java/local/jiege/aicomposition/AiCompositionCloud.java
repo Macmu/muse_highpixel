@@ -605,7 +605,19 @@ final class AiCompositionCloud {
                 }
                 logV(TAG + sb);
             }
-            return planes;
+            // Make ownership independent from the camera buffer/helper lifetime before the worker runs.
+            ByteBuffer[] owned = new ByteBuffer[planes.length];
+            for (int i = 0; i < planes.length; i++) {
+                ByteBuffer p = planes[i];
+                if (p == null) continue;
+                ByteBuffer dup = p.duplicate();
+                dup.position(0);
+                ByteBuffer copy = ByteBuffer.allocate(dup.remaining());
+                copy.put(dup);
+                copy.flip();
+                owned[i] = copy;
+            }
+            return owned;
         } catch (Throwable error) {
             logV(TAG + "yuv plane copy failed: " + error);
             return null;
