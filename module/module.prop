@@ -1,6 +1,6 @@
 id=muse_highpixel
-name=高像素增强 + AI 灵感构图 + 调色盘/POP
-version=v2.18
-versionCode=29
-author=Ran
-description=单模块增量整合（兼容 NoMount）：① 高像素触发增强（Zygisk 25MP 链路 + WebUI ISO 门限）② AI 灵感构图（内置 LSPosed 1.14.0）③ ColorOS 相册调色盘/色彩风格 ④ X9U 官方 POP 复古相机模式（支持 WebUI 独立开关与安全降级）。
+name=X8 Ultra 25MP 高像素与官方影像能力补全
+version=v2.19
+versionCode=30
+author=muse_highpixel
+description=X8 Ultra 25MP 触发增强 + AI 灵感构图 + 相册调色盘 + 官方 POP 复古 + 移轴模式 + 普通录像 4K60 滤镜 + XPan 实况/取景净化 + 哈苏超清滤镜调色盘，全功能独立开关可还原。

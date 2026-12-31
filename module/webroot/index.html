@@ -147,7 +147,27 @@ pre{background:#0c0e13;border:1px solid var(--line);border-radius:12px;padding:1
     <div><b style="font-size:14px">POP 后置高像素输出</b><div style="font-size:12px;color:var(--sub);margin-top:2px">后置非人像场景使用普通模式高像素尺寸</div></div>
     <label class="switch"><input type="checkbox" id="popHighPixel"><span class="track"></span></label>
   </div>
-  <p class="hint">LSPosed 中需同时勾选 <b>相机 (com.oplus.camera)</b> 与 <b>相册 (com.coloros.gallery3d)</b>；切换 POP / 调色盘总开关后建议软重启使挂载同步生效。</p>
+  <div class="row">
+    <div><b style="font-size:15px">移轴模式（Tilt-Shift）</b><div style="font-size:12px;color:var(--sub);margin-top:2px">X9U 官方移轴拍照模式，切换后建议软重启刷新模式库</div></div>
+    <label class="switch"><input type="checkbox" id="tiltEnable"><span class="track"></span></label>
+  </div>
+  <div class="row">
+    <div><b style="font-size:15px">普通录像 4K/60fps 滤镜</b><div style="font-size:12px;color:var(--sub);margin-top:2px">解除 4K 与 60fps 下普通滤镜的分辨率回落限制</div></div>
+    <label class="switch"><input type="checkbox" id="vid4kEnable"><span class="track"></span></label>
+  </div>
+  <div class="row">
+    <div><b style="font-size:15px">XPan 显影实况照片</b><div style="font-size:12px;color:var(--sub);margin-top:2px">XPan 拍照自动合成带快门声的负片显影实况照片</div></div>
+    <label class="switch"><input type="checkbox" id="xpanLiveEnable"><span class="track"></span></label>
+  </div>
+  <div class="row">
+    <div><b style="font-size:15px">XPan 取景净化</b><div style="font-size:12px;color:var(--sub);margin-top:2px">去除 XPan 取景遮罩羽化与拍摄显影动画（默认关闭）</div></div>
+    <label class="switch"><input type="checkbox" id="xpanCleanEnable"><span class="track"></span></label>
+  </div>
+  <div class="row">
+    <div><b style="font-size:15px">哈苏超清滤镜与调色盘</b><div style="font-size:12px;color:var(--sub);margin-top:2px">在哈苏超清（高像素）模式补齐普通滤镜、调色盘与柔光</div></div>
+    <label class="switch"><input type="checkbox" id="hpFxEnable"><span class="track"></span></label>
+  </div>
+  <p class="hint">LSPosed 中需同时勾选 <b>相机 (com.oplus.camera)</b> 与 <b>相册 (com.coloros.gallery3d)</b>；切换 POP / 移轴 / 调色盘总开关后建议软重启使挂载同步生效。</p>
 </div>
 
 <div class="card">
@@ -182,7 +202,7 @@ pre{background:#0c0e13;border:1px solid var(--line);border-radius:12px;padding:1
 const MOD = '/data/adb/modules/muse_highpixel';
 const PKG = 'com.oplus.camera';
 const GALLERY_PKG = 'com.coloros.gallery3d';
-let state = { enable: 1, iso: 4800, zoomMode: 'native', canvas: 1024, palette: 1, pop: 1, popSdr: 0, popHp: 0 };
+let state = { enable: 1, iso: 4800, zoomMode: 'native', canvas: 1024, palette: 1, pop: 1, popSdr: 0, popHp: 0, tilt: 1, vid4k: 1, xpanLive: 1, xpanClean: 0, hpFx: 1 };
 
 function toast(msg){
   const t = document.getElementById('toast');
@@ -213,6 +233,11 @@ function render(){
   document.getElementById('popEnable').checked = !!state.pop;
   document.getElementById('popSdrStyle').checked = !!state.popSdr;
   document.getElementById('popHighPixel').checked = !!state.popHp;
+  document.getElementById('tiltEnable').checked = !!state.tilt;
+  document.getElementById('vid4kEnable').checked = !!state.vid4k;
+  document.getElementById('xpanLiveEnable').checked = !!state.xpanLive;
+  document.getElementById('xpanCleanEnable').checked = !!state.xpanClean;
+  document.getElementById('hpFxEnable').checked = !!state.hpFx;
   const s = document.getElementById('iso');
   s.value = String(state.iso);
   setPct();
@@ -243,6 +268,11 @@ function loadConfig(){
   const pop = /^pop_enable\s*=\s*(\d)/m.exec(txt);
   const sdr = /^pop_sdr_style\s*=\s*(\d)/m.exec(txt);
   const hp = /^pop_high_pixel\s*=\s*(\d)/m.exec(txt);
+  const tilt = /^tilt_enable\s*=\s*(\d)/m.exec(txt);
+  const vid4k = /^video_filter_4k60_enable\s*=\s*(\d)/m.exec(txt);
+  const xlive = /^xpan_live_enable\s*=\s*(\d)/m.exec(txt);
+  const xclean = /^xpan_clean_enable\s*=\s*(\d)/m.exec(txt);
+  const hpfx = /^highpixel_effects_enable\s*=\s*(\d)/m.exec(txt);
   state.zoomMode = zm ? zm[1] : 'native';
   state.canvas = cv ? parseInt(cv[1]) : 1024;
   state.enable = en ? (en[1] === '1' ? 1 : 0) : 1;
@@ -251,6 +281,11 @@ function loadConfig(){
   state.pop = pop ? (pop[1] === '1' ? 1 : 0) : 1;
   state.popSdr = sdr ? (sdr[1] === '1' ? 1 : 0) : 0;
   state.popHp = hp ? (hp[1] === '1' ? 1 : 0) : 0;
+  state.tilt = tilt ? (tilt[1] === '1' ? 1 : 0) : 1;
+  state.vid4k = vid4k ? (vid4k[1] === '1' ? 1 : 0) : 1;
+  state.xpanLive = xlive ? (xlive[1] === '1' ? 1 : 0) : 1;
+  state.xpanClean = xclean ? (xclean[1] === '1' ? 1 : 0) : 0;
+  state.hpFx = hpfx ? (hpfx[1] === '1' ? 1 : 0) : 1;
   if(state.iso < 2000) state.iso = 2000;
   if(state.iso > 6400) state.iso = 6400;
   render();
@@ -317,9 +352,15 @@ function save(){
   const pop = document.getElementById('popEnable').checked ? 1 : 0;
   const sdr = document.getElementById('popSdrStyle').checked ? 1 : 0;
   const hp = document.getElementById('popHighPixel').checked ? 1 : 0;
-  const out = sh('sh ' + MOD + '/bin/setconfig.sh ' + iso + ' ' + en + ' ' + mode + ' ' + canvas + ' ' + pal + ' ' + pop + ' ' + sdr + ' ' + hp);
+  const tilt = document.getElementById('tiltEnable').checked ? 1 : 0;
+  const vid4k = document.getElementById('vid4kEnable').checked ? 1 : 0;
+  const xlive = document.getElementById('xpanLiveEnable').checked ? 1 : 0;
+  const xclean = document.getElementById('xpanCleanEnable').checked ? 1 : 0;
+  const hpfx = document.getElementById('hpFxEnable').checked ? 1 : 0;
+  const out = sh('sh ' + MOD + '/bin/setconfig.sh ' + iso + ' ' + en + ' ' + mode + ' ' + canvas + ' ' + pal + ' ' + pop + ' ' + sdr + ' ' + hp + ' ' + tilt + ' ' + vid4k + ' ' + xlive + ' ' + xclean + ' ' + hpfx);
   if(out.indexOf('iso_gate=' + iso) >= 0 && out.indexOf('zoom_mode=' + mode) >= 0 && out.indexOf('ai_canvas=' + canvas) >= 0){
     state.iso = iso; state.enable = en; state.palette = pal; state.pop = pop; state.popSdr = sdr; state.popHp = hp;
+    state.tilt = tilt; state.vid4k = vid4k; state.xpanLive = xlive; state.xpanClean = xclean; state.hpFx = hpfx;
     render(); loadStatus();
     toast('已保存（重启对应应用或软重启后生效）');
   }else{

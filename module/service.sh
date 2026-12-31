@@ -1,6 +1,6 @@
 #!/system/bin/sh
-# Sync module properties, load system/odm rules via NoMount, and stage app-private resources
-# for ColorOS Gallery Palette and POP Retro Camera.
+# Sync module properties, load system/odm rules via NoMount, stage app-private resources,
+# and ensure mode_data.db stays in sync with tilt_enable.
 MODDIR=${0%/*}
 LOG="$MODDIR/service.log"
 
@@ -22,14 +22,29 @@ POP_SDR=$(read_cfg pop_sdr_style 0)
 case "$POP_SDR" in 0|1) ;; *) POP_SDR=0 ;; esac
 POP_HP=$(read_cfg pop_high_pixel 0)
 case "$POP_HP" in 0|1) ;; *) POP_HP=0 ;; esac
+TILT_EN=$(read_cfg tilt_enable 1)
+case "$TILT_EN" in 0|1) ;; *) TILT_EN=1 ;; esac
+VID4K_EN=$(read_cfg video_filter_4k60_enable 1)
+case "$VID4K_EN" in 0|1) ;; *) VID4K_EN=1 ;; esac
+XPAN_LIVE=$(read_cfg xpan_live_enable 1)
+case "$XPAN_LIVE" in 0|1) ;; *) XPAN_LIVE=1 ;; esac
+XPAN_CLEAN=$(read_cfg xpan_clean_enable 0)
+case "$XPAN_CLEAN" in 0|1) ;; *) XPAN_CLEAN=0 ;; esac
+HP_FX=$(read_cfg highpixel_effects_enable 1)
+case "$HP_FX" in 0|1) ;; *) HP_FX=1 ;; esac
 
 setprop persist.sys.muse_highpixel.palette_enable "$PALETTE_EN" 2>/dev/null
 setprop persist.sys.muse_highpixel.pop_enable "$POP_EN" 2>/dev/null
 setprop persist.sys.muse_highpixel.pop_sdr_style "$POP_SDR" 2>/dev/null
 setprop persist.sys.muse_highpixel.pop_high_pixel "$POP_HP" 2>/dev/null
+setprop persist.sys.muse_highpixel.tilt_enable "$TILT_EN" 2>/dev/null
+setprop persist.sys.muse_highpixel.video_filter_4k60_enable "$VID4K_EN" 2>/dev/null
+setprop persist.sys.muse_highpixel.xpan_live_enable "$XPAN_LIVE" 2>/dev/null
+setprop persist.sys.muse_highpixel.xpan_clean_enable "$XPAN_CLEAN" 2>/dev/null
+setprop persist.sys.muse_highpixel.highpixel_effects_enable "$HP_FX" 2>/dev/null
 
 : > "$LOG"
-echo "service start palette=$PALETTE_EN pop=$POP_EN sdr=$POP_SDR hp=$POP_HP" >> "$LOG"
+echo "service start palette=$PALETTE_EN pop=$POP_EN sdr=$POP_SDR hp=$POP_HP tilt=$TILT_EN vid4k=$VID4K_EN xpan_live=$XPAN_LIVE xpan_clean=$XPAN_CLEAN hp_fx=$HP_FX" >> "$LOG"
 
 # 1. Ensure NoMount has loaded all staged system/odm and system/app rules cleanly
 NM=/data/adb/modules/nomount/bin/nm
@@ -52,7 +67,7 @@ while [ ! -d "$APP" ] && [ "$w" -lt 60 ]; do
     w=$((w + 1))
 done
 
-# 3. Stage POP camera assets (only when pop_enable=1)
+# 3. Stage POP camera assets & sync mode_data.db for tilt_enable
 if [ -d "$APP" ]; then
     APP_UID=$(stat -c %u "$APP" 2>/dev/null)
     ASSET_DIR="$APP/files/pop_port"
@@ -70,6 +85,28 @@ if [ -d "$APP" ]; then
         restorecon -R "$ASSET_DIR" "$APP/files/odm" 2>/dev/null || true
         echo "pop assets staged uid=$APP_UID" >> "$LOG"
         [ -f "$MODDIR/system/odm/lib64/libmsnativefilter.so" ] && setprop debug.aura.fisheye_compat 1 2>/dev/null
+    fi
+
+    # One-shot mode_data.db rebuild when tilt_enable state mismatches DB content
+    MODE_DB="$APP/databases/mode_data.db"
+    TILT_STATE_FILE="$MODDIR/.tilt_db_state"
+    LAST_TILT_STATE=$(cat "$TILT_STATE_FILE" 2>/dev/null || echo "")
+    if [ -f "$MODE_DB" ]; then
+        HAS_TILT=0
+        grep -a -q "tiltShift" "$MODE_DB" 2>/dev/null && HAS_TILT=1
+        if [ "$TILT_EN" = "1" ] && [ "$HAS_TILT" = "0" ] && [ "$LAST_TILT_STATE" != "1" ]; then
+            am force-stop com.oplus.camera >/dev/null 2>&1 || true
+            rm -f "$MODE_DB" "${MODE_DB}-wal" "${MODE_DB}-shm" "${MODE_DB}-journal" 2>>"$LOG"
+            echo "1" > "$TILT_STATE_FILE"
+            echo "mode_data.db reset once to register tiltShift" >> "$LOG"
+        elif [ "$TILT_EN" = "0" ] && [ "$HAS_TILT" = "1" ] && [ "$LAST_TILT_STATE" != "0" ]; then
+            am force-stop com.oplus.camera >/dev/null 2>&1 || true
+            rm -f "$MODE_DB" "${MODE_DB}-wal" "${MODE_DB}-shm" "${MODE_DB}-journal" 2>>"$LOG"
+            echo "0" > "$TILT_STATE_FILE"
+            echo "mode_data.db reset once to remove tiltShift" >> "$LOG"
+        else
+            echo "mode_data.db ok (tilt_en=$TILT_EN has_tilt=$HAS_TILT)" >> "$LOG"
+        fi
     fi
 fi
 

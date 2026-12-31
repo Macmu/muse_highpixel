@@ -12,10 +12,12 @@ read_flag() {
 
 PALETTE_EN=$(read_flag palette_enable 1)
 POP_EN=$(read_flag pop_enable 1)
+TILT_EN=$(read_flag tilt_enable 1)
+HP_FX_EN=$(read_flag highpixel_effects_enable 1)
 
 : > "$LOG"
 : > "$STATE"
-echo "start palette_enable=$PALETTE_EN pop_enable=$POP_EN" >> "$LOG"
+echo "start palette=$PALETTE_EN pop=$POP_EN tilt=$TILT_EN hp_fx=$HP_FX_EN" >> "$LOG"
 
 # Purge stale NoMount rules and peel stale //deleted bind mounts across ksud soft-reboot
 TARGETS="
@@ -82,14 +84,37 @@ ODM_STAGE="$MODDIR/system/odm"
 rm -rf "$ODM_STAGE"
 mkdir -p "$ODM_STAGE/etc/camera/config"
 
-if [ "$POP_EN" = "1" ] && [ -f "$MODDIR/config/oplus_camera_config.pop" ] && [ -f "$MODDIR/config/camera_unit_feature_config.protobuf.pop" ]; then
-    cp -f "$MODDIR/config/oplus_camera_config.pop" "$ODM_STAGE/etc/camera/config/oplus_camera_config"
-    cp -f "$MODDIR/config/camera_unit_feature_config.protobuf.pop" "$ODM_STAGE/etc/camera/config/camera_unit_feature_config.protobuf"
-    [ -f "$MODDIR/config/camera_unit_config.pop" ] && cp -f "$MODDIR/config/camera_unit_config.pop" "$ODM_STAGE/etc/camera/config/camera_unit_config"
+# Select config matrix variant for (POP_EN, TILT_EN, HP_FX_EN)
+CFG_TAG=""
+if [ "$POP_EN" = "1" ] && [ "$TILT_EN" = "1" ]; then
+    CFG_TAG=".pop_tilt"
+elif [ "$POP_EN" = "1" ]; then
+    CFG_TAG=".pop"
+elif [ "$TILT_EN" = "1" ]; then
+    CFG_TAG=".tilt"
+fi
+
+PB_TAG="$CFG_TAG"
+if [ -z "$PB_TAG" ] && [ "$HP_FX_EN" = "1" ] && [ -f "$MODDIR/config/camera_unit_feature_config.protobuf.hp" ]; then
+    PB_TAG=".hp"
+fi
+
+if [ -n "$CFG_TAG" ] && [ -f "$MODDIR/config/oplus_camera_config$CFG_TAG" ]; then
+    cp -f "$MODDIR/config/oplus_camera_config$CFG_TAG" "$ODM_STAGE/etc/camera/config/oplus_camera_config"
 else
     cp -f "$MODDIR/config/oplus_camera_config" "$ODM_STAGE/etc/camera/config/oplus_camera_config"
+fi
+
+if [ -n "$PB_TAG" ] && [ -f "$MODDIR/config/camera_unit_feature_config.protobuf$PB_TAG" ]; then
+    cp -f "$MODDIR/config/camera_unit_feature_config.protobuf$PB_TAG" "$ODM_STAGE/etc/camera/config/camera_unit_feature_config.protobuf"
+else
     cp -f "$MODDIR/config/camera_unit_feature_config.protobuf" "$ODM_STAGE/etc/camera/config/camera_unit_feature_config.protobuf"
 fi
+
+if [ -n "$CFG_TAG" ] && [ -f "$MODDIR/config/camera_unit_config$CFG_TAG" ]; then
+    cp -f "$MODDIR/config/camera_unit_config$CFG_TAG" "$ODM_STAGE/etc/camera/config/camera_unit_config"
+fi
+echo "config_variant cfg=${CFG_TAG:-base} pb=${PB_TAG:-base}" >> "$LOG"
 
 if [ "$POP_EN" = "1" ] && [ -d "$MODDIR/payload/meishe_lut" ]; then
     mkdir -p "$ODM_STAGE/etc/camera/meishe_lut"
