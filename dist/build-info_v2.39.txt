@@ -1,0 +1,13 @@
+muse_highpixel v2.39 构建信息
+构建日期: 2026-12-31
+模块版本: v2.39 (versionCode 50)
+内置 APK: AiCompositionOnly 1.16.11 (versionCode 76)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.39_full.zip
+大小: 43006885 bytes
+SHA256: d6a59702d4a644d3ccf9f6d3aaae0ba83a245d27afe20dbf72fc4a3631227ee1
+内置 APK 大小: 3684475 bytes
+内置 APK MD5: 3a53d6fadeb4237ac61f66dc6f23e816
+主要整改:
+- 人像模式移除灵感构图允许入口，不再显示辅助构图/灵感构图按钮
+- 人像模式保留原生美颜与虚化能力

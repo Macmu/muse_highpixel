@@ -20,13 +20,13 @@ import java.util.WeakHashMap;
 import android.app.AndroidAppHelper;
 
 /**
- * AI 灵感构图（灵感构图）只属于拍照/人像入口；X9 特征配置把 ai_composition 带进更多模式后，
- * 大师、视频、POP、XPAN、哈苏超清等模式也会残留/复现入口按钮。这里统一按当前相机模式门禁。
+ * AI 灵感构图（灵感构图）只保留在普通拍照入口；X9 特征配置把 ai_composition 带进更多模式后，
+ * 人像、大师、视频、POP、XPAN、哈苏超清等模式也会残留/复现入口按钮，这里统一按当前相机模式门禁。
  */
 public final class AiCompositionModeGate {
     private static final String TAG = "[MuseAiGate] ";
     private static final String CAMERA_PKG = "com.oplus.camera";
-    private static final Set<String> ALLOWED = new HashSet<>(Arrays.asList("common", "photo", "portrait"));
+    private static final Set<String> ALLOWED = new HashSet<>(Arrays.asList("common", "photo"));
     private static final WeakHashMap<View, Boolean> hiddenByUs = new WeakHashMap<>();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static volatile String activeMode = "";
@@ -122,7 +122,7 @@ public final class AiCompositionModeGate {
                         param.args[0] = View.GONE;
                         hiddenByUs.put(v, Boolean.TRUE);
                     } else if (allow && hiddenByUs.containsKey(v) && vis == View.GONE) {
-                        // Native mode transition is requesting a hide; let photo/portrait decide normally.
+                        // Native mode transition is requesting a hide; let photo decide normally.
                         hiddenByUs.remove(v);
                     }
                 }

@@ -1,5 +1,17 @@
 # 更新日志
 
+## v2.39 (versionCode 50) — 2026-12-31
+
+### 人像模式移除灵感构图入口
+- `AiCompositionModeGate` 的允许模式收敛为普通拍照（`common` / `photo`），移除 `portrait`；人像模式不再显示“辅助构图/灵感构图”按钮，AI 构图引擎在人像模式也不接收帧或发起云端请求。
+- `AiCompositionModeGate.installCamera` 继续在人像模式隐藏 `ai_composition_switch_button` / guide 按钮，但保留原生美颜入口与虚化等能力。
+
+### 验证
+- 真机部署 APK 1.16.11（versionCode 76，MD5 `3a53d6fadeb4237ac61f66dc6f23e816`）并软重启，`compat_ok=1`。
+- 人像模式 uiautomator 不再出现 `辅助构图` / `ai_composition_switch_button`，`camera_menu_left_enter_button`（美颜已开启）仍正常显示；日志确认 `mode=portrait allowed=false`。
+- 普通拍照仍保留原允许分支（`common` / `photo`）。
+
+
 ## v2.38 (versionCode 49) — 2026-12-31
 
 ### 日志、死代码与配置清理
