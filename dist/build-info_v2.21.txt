@@ -1,0 +1,19 @@
+muse_highpixel v2.21 构建信息
+构建日期: 2026-12-31
+模块版本: v2.21 (versionCode 32)
+内置 APK: AiCompositionOnly 1.15.1 (versionCode 63)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.21_full.zip
+大小: 43000837 bytes
+SHA256: 7bcec4c132e449ddfd3906d21ba456e9e29832f4cf03a850502a242fd34aa35e
+内置 APK 大小: 3684475 bytes
+内置 APK MD5: ff450d5da1f88b870764822a4a6de00d
+符号缓存版本: v4
+配置矩阵: base / .hp / .pop / .tilt / .pop_tilt / .pop.nohp / .tilt.nohp / .pop_tilt.nohp
+验证设备: OPPO Find X8 Ultra (c751115e), 软重启验证通过
+本轮新增验证:
+- v2.21 冒烟检查 10 项全部通过
+- WebUI 状态卡新增模块与钩子日志面板
+- XPan 快门音频缓存与拍摄缓存清理随包发布
+- 50MP 评估: 室内场景写入 4096x3072 JPEG 约 2.78MB, 18 秒稳定无回填
+- Zygisk libc++_shared 由 /odm/lib64 提供, libmuse 原生库已映射

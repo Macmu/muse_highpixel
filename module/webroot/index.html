@@ -156,7 +156,7 @@ pre{background:#0c0e13;border:1px solid var(--line);border-radius:12px;padding:1
     <label class="switch"><input type="checkbox" id="tiltEnable"><span class="track"></span></label>
   </div>
   <div class="row">
-    <div><b style="font-size:15px">普通录像 4K/60fps 滤镜</b><div style="font-size:12px;color:var(--sub);margin-top:2px">解除 4K 与 60fps 下普通滤镜的回落限制，高于 60fps 不显示滤镜入口</div></div>
+    <div><b style="font-size:15px">普通录像 4K/60fps 滤镜</b><div style="font-size:12px;color:var(--sub);margin-top:2px">解除 4K 与 60fps 下普通滤镜的回落限制，高于 60fps 保持原厂策略</div></div>
     <label class="switch"><input type="checkbox" id="vid4kEnable"><span class="track"></span></label>
   </div>
   <div class="row">
@@ -191,6 +191,12 @@ pre{background:#0c0e13;border:1px solid var(--line);border-radius:12px;padding:1
   <div class="row"><span>对焦保护</span><b id="dgFocus">—</b></div>
   <pre id="aiLog" style="margin-top:10px">加载中…</pre>
   <button class="btn ghost" id="refreshDiag" style="margin-top:10px">刷新诊断</button>
+</div>
+
+<div class="card">
+  <h2>模块与钩子日志</h2>
+  <pre id="modLog">加载中…</pre>
+  <button class="btn ghost" id="refreshModLog" style="margin-top:10px">刷新模块日志</button>
 </div>
 
 <div class="card">
@@ -366,6 +372,19 @@ function loadLog(){
   el.textContent = r || '暂无日志，打开相机后再刷新';
 }
 
+function loadModLog(){
+  const el = document.getElementById('modLog');
+  if(!el) return;
+  const parts = [];
+  const bind = (sh('tail -n 12 ' + MOD + '/bind.log 2>/dev/null') || '').trim();
+  if(bind) parts.push('== bind.log ==\n' + bind);
+  const service = (sh('tail -n 12 ' + MOD + '/service.log 2>/dev/null') || '').trim();
+  if(service) parts.push('== service.log ==\n' + service);
+  const modLog = (sh("f=$(ls -t /data/adb/lspd/log/modules_*.log 2>/dev/null | head -1); [ -n \"$f\" ] && grep -E 'MuseSymbols|MuseVid4K60|MuseHighPixelFx|MuseTilt|MuseXpanLive|MusePalette|MusePOP' \"$f\" | tail -n 15") || '').trim();
+  if(modLog) parts.push('== LSPosed 钩子 ==\n' + modLog);
+  el.textContent = parts.length ? parts.join('\n\n') : '暂无模块日志';
+}
+
 function save(){
   const iso = parseInt(document.getElementById('iso').value);
   const en = document.getElementById('enable').checked ? 1 : 0;
@@ -443,11 +462,13 @@ document.getElementById('softReboot').addEventListener('click', ()=>{
   sh('/data/adb/ksu/bin/ksud soft-reboot');
 });
 document.getElementById('refreshLog').addEventListener('click', loadLog);
+document.getElementById('refreshModLog').addEventListener('click', loadModLog);
 document.getElementById('refreshDiag').addEventListener('click', loadDiag);
 
 loadConfig();
 loadStatus();
 loadLog();
+loadModLog();
 loadDiag();
 setInterval(loadStatus, 5000);
 </script>

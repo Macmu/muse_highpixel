@@ -85,11 +85,13 @@ public final class XpanLiveHooks {
         final byte[] jpeg;
         final Rect area;
         final byte[] source;
+        final File[] captures;
 
-        Clean(byte[] jpeg, Rect area, byte[] source) {
+        Clean(byte[] jpeg, Rect area, byte[] source, File[] captures) {
             this.jpeg = jpeg;
             this.area = area;
             this.source = source;
+            this.captures = captures;
         }
     }
 
@@ -340,6 +342,7 @@ public final class XpanLiveHooks {
 
         File cache = new File(app.getCacheDir(), "muse_xpan_live");
         if (!cache.isDirectory() && !cache.mkdirs()) throw new IllegalStateException("no cache dir " + cache);
+        pruneTempCache(cache);
         File silent = File.createTempFile("silent_", ".mp4", cache);
         File video = File.createTempFile("live_", ".mp4", cache);
         File staged = new File(jpeg.getParentFile(), ".live_" + jpeg.getName());
@@ -365,6 +368,9 @@ public final class XpanLiveHooks {
             Files.move(staged.toPath(), jpeg.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             jpeg.setLastModified(modified);
             MediaScannerConnection.scanFile(app, new String[]{jpeg.getAbsolutePath()}, new String[]{"image/jpeg"}, null);
+            if (clean.captures != null) {
+                for (File capture : clean.captures) deleteTree(capture);
+            }
             XposedBridge.log(TAG + "live photo saved: " + jpeg.getName() + " (" + bounds.outWidth + "x" + bounds.outHeight
                     + "), clip " + clip.width + "x" + clip.height + " " + clip.mime + ", " + video.length() + " bytes");
         } finally {
@@ -464,12 +470,21 @@ public final class XpanLiveHooks {
             Rect area = new Rect(Math.round(x * scale), Math.round(y * scale),
                     Math.round((x + cleanBounds.outWidth) * scale), Math.round((y + cleanBounds.outHeight) * scale));
             return new Clean(Files.readAllBytes(cleanFile.toPath()), area,
-                    Files.readAllBytes(new File(best, "src.jpg").toPath()));
+                    Files.readAllBytes(new File(best, "src.jpg").toPath()), new File[]{best});
         }
         if (plain != null) {
-            return new Clean(Files.readAllBytes(jpeg.toPath()), new Rect(0, 0, width, height), null);
+            return new Clean(Files.readAllBytes(jpeg.toPath()), new Rect(0, 0, width, height), null, new File[]{plain});
         }
         return null;
+    }
+
+    private static void pruneTempCache(File cache) {
+        File[] stale = cache.listFiles();
+        if (stale == null) return;
+        long cutoff = System.currentTimeMillis() - KEEP_MS;
+        for (File file : stale) {
+            if (file.lastModified() < cutoff) deleteTree(file);
+        }
     }
 
     private static long stamp(File entry) {
