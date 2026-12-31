@@ -152,6 +152,13 @@ elif [ "$POP_EN" = "1" ]; then
     echo "libmsnativefilter.so skipped (unverified sha=${MS_SHA:-none}; retaining stock)" >> "$LOG"
 fi
 
+if [ "$TILT_EN" = "1" ] && [ ! -e "/odm/lib64/libCaptureBokeh.so" ] && [ -f "$MODDIR/payload/tilt/libCaptureBokeh.so" ]; then
+    mkdir -p "$ODM_STAGE/lib64"
+    cp -f "$MODDIR/payload/tilt/libCaptureBokeh.so" "$ODM_STAGE/lib64/libCaptureBokeh.so"
+    label_tree "$ODM_STAGE/lib64" "u:object_r:same_process_hal_file:s0"
+    echo "staged libCaptureBokeh.so into system/odm/lib64" >> "$LOG"
+fi
+
 # If NoMount is installed, let NoMount inject system/odm cleanly across all mount namespaces.
 # Only fall back to manual bind mounts when NoMount is absent.
 if [ -x "$NM" ]; then
