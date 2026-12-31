@@ -1,0 +1,14 @@
+muse_highpixel v2.28 构建信息
+构建日期: 2026-12-31
+模块版本: v2.28 (versionCode 39)
+内置 APK: AiCompositionOnly 1.16.2 (versionCode 67)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.28_full.zip
+大小: 43008531 bytes
+SHA256: 0dc94b9d13b6653761eceea990a1a10f6b179d0ec6ecb292f3ff081aba218842
+内置 APK 大小: 3700859 bytes
+内置 APK MD5: 59d309fe08d8c73b9a4db15532874b74
+主要整改:
+- WebUI 自动跟随系统亮色/暗色主题（prefers-color-scheme）
+- 亮色底 #ffffff、暗色底 #000000，同步 theme-color 与页面底色，状态栏区域同色一体
+- 补齐浅色主题卡片、开关、滑块、标签、日志区与提示条配色

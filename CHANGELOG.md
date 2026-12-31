@@ -1,5 +1,15 @@
 # 更新日志
 
+## v2.28 (versionCode 39) — 2026-12-31
+
+### WebUI 亮暗自动主题
+- WebUI 通过 `prefers-color-scheme: light/dark` 自动跟随系统亮暗模式，无需手动切换。
+- 亮色底 `#ffffff`、暗色底 `#000000`，同步 `meta name="theme-color"`（亮暗分别声明）与 `html`/`body` 纯色底；增加 `viewport-fit=cover` 顶部安全区内边距，状态栏与页面底色连成一体。
+- 全部颜色收敛到 CSS 变量，补齐浅色主题下的卡片、边框、开关、滑杆、标签、日志区和 Toast 配色。
+
+### 验证
+- WebUI 内联脚本 `node --check` 通过；新版 `webroot/index.html` 与 `module.prop` 已部署到设备，MD5 与仓库一致。
+
 ## v2.27 (versionCode 38) — 2026-12-31
 
 ### WebUI 与状态提示
