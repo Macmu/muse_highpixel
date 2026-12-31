@@ -21,9 +21,11 @@
 - `hookBeautyModel` 仅在所有 `highpixel_effects_enable=1` 时执行 `highPixel -> common` 重映射；关闭时先走原厂调用，仅当原厂调用抛异常才使用 common 参数回退调用，避免关闭开关后仍残留高像素美颜效果。
 
 ### 验证状态
-- 最终 APK 1.16.2（versionCode 67）与 v2.26 完整包已生成。
-- 已实测（1.16.1 预构建）：`log_level=1` 下新 APK 由相机进程加载，无 FocusGuard 每 4 秒刷屏；`capture_defer=1` 配置下进入哈苏超清拍出 `8192×6144` 50MP HEIC，普通照片输出 `4096×3072` 12.5MP HEIC 正常。
-- 待真机复测（设备在测试中途断开 ADB 连接，最终 1.16.2 尚未部署）：移轴横屏 90°/180° 两态实拍、XPan 实况单拍与连拍、`highpixel_effects_enable=0` 真实属性关闭态、POP 柔焦安装与预览、灵感构图按钮与门禁回归。
+- 最终 APK 1.16.2（versionCode 67）已部署并通过软重启由相机进程加载；POP 柔焦 `soft-focus-temp` 不再报字段缺失。
+- 已验证：`capture_defer=1` 配置下哈苏超清直出 `8192×6144` 50MP，普通照片回落 `4096×3072` 正常；`highpixel_effects_enable=0` 真实属性态进入哈苏超清正常出 50MP 无异常。
+- 已验证：移轴竖屏保持原角度、横屏 ROTATION_90 下 `a=-4.712389->-3.1415925 r=1` 补偿 90°，预览恢复上下虚化；180° 已补偿态由 `isQuarterTurn` 判定保持，270° 反向横屏未取得实机样本。
+- 已验证：XPAN 单拍与连续第二拍均完成 `live photo saved (1516x4096)`、内含 MotionPhoto，临时缓存清空；POP 胶片滤镜切换与预览无异常；照片模式显示灵感构图、高像素/POP/移轴/XPAN 均隐藏。
+- 测试照片已清理，相关属性与旋转设置已恢复。
 
 ## v2.25 (versionCode 36) — 2026-12-31
 
