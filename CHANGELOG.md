@@ -1,5 +1,19 @@
 # 更新日志
 
+## v2.23 (versionCode 34) — 2026-12-31
+
+### XPan 实况修复
+- 修复 `Storage.updateQuick` 回调时 `mPath` 为空、MediaStore `_data` 不可见导致 XPan 实况静默不附加的问题：增加 `mTitle` + `DCIM/Camera` 路径兜底。
+- 修复实况附加与延迟 `markPlain` 任务在同一单线程队列中的时序竞争：附加任务延后到 `PLAIN_AFTER_MS + 1.5s` 之后执行。
+- 实拍验证 `live photo saved (4096x1516, clip 784x2160 HEVC)`，成片后清理对应 `xpan_live` plain/底图缓存与过期临时编码文件。
+
+### 回归结果
+- XPan：通过（修复后）。
+- POP：通过（最终成片 HEIF 5888×4416 / 约 12MB，后台落盘延迟较长）。
+- 移轴：通过（`aps_algo_tilt_shift` 生效，成片正常）。
+- 相册调色盘 / 色彩风格：通过（风格列表与双击调色入口正常）。
+- 哈苏超清 50MP：明亮室内盒体场景仍落盘 4096×3072 JPEG（约 2.98MB），50MP HEIF 未复现，待户外强光复测。
+
 ## v2.22 (versionCode 33) — 2026-12-31
 
 ### 日志分级

@@ -9,6 +9,7 @@ import android.graphics.Rect;
 import android.media.ExifInterface;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
+import android.os.Environment;
 import android.os.SystemClock;
 import android.provider.MediaStore;
 import de.robv.android.xposed.XC_MethodHook;
@@ -195,6 +196,10 @@ public final class XpanLiveHooks {
             @Override protected void afterHookedMethod(MethodHookParam param) {
                 if (param.hasThrowable() || !FeaturePrefs.xpanLiveEnabled()) return;
                 try {
+                    long now = SystemClock.elapsedRealtime();
+                    if (requestedAt != 0 && now - requestedAt < REQUEST_MS) {
+                        XposedBridge.log(TAG + "storage callback " + param.method.getName());
+                    }
                     schedule(loader, param.args[0]);
                 } catch (Throwable error) {
                     XposedBridge.log(TAG + "save callback failed: " + error);
@@ -281,23 +286,46 @@ public final class XpanLiveHooks {
     }
 
     private static void schedule(ClassLoader loader, Object picture) throws Exception {
-        if (picture == null || !isXpanJpeg(picture)) return;
-        Matcher date = DATE.matcher(picture.toString());
-        if (!date.find()) throw new IllegalStateException("no capture time in " + picture);
-        long takenAt = Long.parseLong(date.group(1));
+        if (picture == null) return;
         Application app = app(loader);
         String path = path(app, picture);
-        if (path == null) throw new IllegalStateException("no file for " + picture);
+        if (path == null) return;
+        long takenAt = 0;
+        boolean xpanPicture = isXpanJpeg(picture);
+        if (xpanPicture) {
+            Matcher date = DATE.matcher(picture.toString());
+            if (date.find()) takenAt = Long.parseLong(date.group(1));
+        }
+        if (takenAt == 0) {
+            // Some camera builds tag the saved CameraPicture as xpan_mode/jpg instead of xpan/jpeg;
+            // fall back to the XPan capture marker in the JPEG itself when a request is recent.
+            if (requestedAt == 0 || SystemClock.elapsedRealtime() - requestedAt > REQUEST_MS) return;
+            File saved = new File(path);
+            if (saved.isFile() && !isXpanPhoto(saved)) return;
+            takenAt = requestedWall > 0 ? requestedWall : saved.lastModified();
+            XposedBridge.log(TAG + "xpan fallback scheduled for " + saved.getName());
+        }
         if (!IN_PROGRESS.add(path)) return;
-        WORKER.execute(() -> {
+        final long captureTime = takenAt;
+        final String filePath = path;
+        Runnable job = () -> {
             try {
-                attach(app, loader, new File(path), takenAt);
+                attach(app, loader, new File(filePath), captureTime);
             } catch (Throwable error) {
-                XposedBridge.log(TAG + "XPAN live photo failed: " + path + " -> " + error);
+                XposedBridge.log(TAG + "XPAN live photo failed: " + filePath + " -> " + error);
             } finally {
-                IN_PROGRESS.remove(path);
+                IN_PROGRESS.remove(filePath);
             }
-        });
+        };
+        // markPlain is scheduled at request+PLAIN_AFTER_MS on the same single-thread executor;
+        // delay attach until after it so the watermark-free plain capture is visible.
+        long delay = 0;
+        if (requestedAt != 0) {
+            delay = PLAIN_AFTER_MS + 1_500 - (SystemClock.elapsedRealtime() - requestedAt);
+            if (delay > PLAIN_AFTER_MS + 1_500) delay = PLAIN_AFTER_MS + 1_500;
+        }
+        if (delay > 0) WORKER.schedule(job, delay, TimeUnit.MILLISECONDS);
+        else WORKER.execute(job);
     }
 
     private static String path(Application app, Object picture) throws IllegalAccessException {
@@ -310,7 +338,22 @@ public final class XpanLiveHooks {
             if (uri == null) continue;
             try (Cursor cursor = app.getContentResolver().query(uri, new String[]{MediaStore.MediaColumns.DATA}, null, null, null)) {
                 if (cursor != null && cursor.moveToFirst()) return cursor.getString(0);
+            } catch (Throwable ignored) {
             }
+        }
+        // Scoped storage can hide MediaStore._data while updateQuick runs; the CameraPicture still
+        // carries mTitle and the file is already renamed into DCIM/Camera by this point.
+        Matcher title = Pattern.compile("mTitle: ([^,\\]]+)").matcher(String.valueOf(picture));
+        if (title.find()) {
+            String name = title.group(1).trim();
+            File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM), "Camera");
+            File first = null;
+            for (String ext : new String[]{".jpg", ".jpeg", ".heic", ".heif"}) {
+                File candidate = new File(dir, name + ext);
+                if (first == null) first = candidate;
+                if (candidate.isFile()) return candidate.getAbsolutePath();
+            }
+            if (first != null) return first.getAbsolutePath();
         }
         return null;
     }
@@ -338,7 +381,10 @@ public final class XpanLiveHooks {
         if (bounds.outWidth <= 0) throw new IllegalStateException("unreadable " + jpeg);
         if (!isXpanPhoto(jpeg)) return;
         Clean clean = cleanPhoto(app, jpeg, bounds.outWidth, bounds.outHeight, takenAt);
-        if (clean == null) return;
+        if (clean == null) {
+            XposedBridge.log(TAG + "skipped: no clean/plain capture for " + jpeg.getName());
+            return;
+        }
 
         File cache = new File(app.getCacheDir(), "muse_xpan_live");
         if (!cache.isDirectory() && !cache.mkdirs()) throw new IllegalStateException("no cache dir " + cache);

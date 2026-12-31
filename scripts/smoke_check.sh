@@ -16,7 +16,7 @@ check() {
 }
 check "boot completed" "$(run 'getprop sys.boot_completed')" "1"
 check "compat gate" "$(run 'getprop persist.sys.muse_highpixel.compat_ok')" "1"
-check "module version" "$(run "grep '^version=' $MOD/module.prop" | cut -d= -f2)" "v2.22"
+check "module version" "$(run "grep '^version=' $MOD/module.prop" | cut -d= -f2)" "v2.23"
 variant="$(run "grep 'config_variant ' $MOD/bind.log | tail -1")"
 case "$variant" in
     *"cfg=.pop_tilt pb=.pop_tilt hp_fx=1"*) echo "PASS  config variant: $variant" ;;

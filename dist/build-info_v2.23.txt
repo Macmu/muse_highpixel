@@ -1,0 +1,16 @@
+muse_highpixel v2.23 构建信息
+构建日期: 2026-12-31
+模块版本: v2.23 (versionCode 34)
+内置 APK: AiCompositionOnly 1.15.2 (versionCode 64)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.23_full.zip
+大小: 43000500 bytes
+SHA256: 8434ae2c1f9fb1dbc5d5a795b307cae651ed379cb3bdb0ebf2902c160a5e7923
+内置 APK 大小: 3684475 bytes
+内置 APK MD5: df05713ea6995ff6217096043fff85e1
+真机回归结论:
+- XPan 实拍实况修复并验证通过(4096x1516 + 784x2160 HEVC, 缓存清理)
+- POP 通过(延迟落盘 HEIF 5888x4416, 约 12MB)
+- 移轴通过(aps_algo_tilt_shift 生效)
+- 调色盘/色彩风格通过
+- 哈苏超清 50MP 明亮室内场景仍为 4096x3072 JPEG, 待户外复测
