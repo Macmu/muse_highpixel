@@ -12,6 +12,19 @@ if grep -qE '^highpixel_effects_enable=[01][[:space:]]+log_level=' "$MODDIR/conf
 fi
 # Remove retired non-official manual options from older config.prop.
 sed -i -E '/^#? *(pop_sdr_style|pop_high_pixel|xpan_clean_enable)=/d' "$MODDIR/config.prop" 2>/dev/null
+# Migrate legacy ISO gate values below the 3200 floor (Zygisk reads config.prop directly).
+ISO_RAW=$(grep '^iso_gate=' "$MODDIR/config.prop" 2>/dev/null | head -n 1 | cut -d= -f2)
+case "$ISO_RAW" in
+    ''|*[!0-9]*) ISO_NEW=4800 ;;
+    *) ISO_NEW=$ISO_RAW; [ "$ISO_NEW" -lt 3200 ] && ISO_NEW=3200; [ "$ISO_NEW" -gt 6400 ] && ISO_NEW=6400 ;;
+esac
+if [ "$ISO_NEW" != "$ISO_RAW" ]; then
+    if grep -q '^iso_gate=' "$MODDIR/config.prop" 2>/dev/null; then
+        sed -i -E "s/^iso_gate=.*/iso_gate=$ISO_NEW/" "$MODDIR/config.prop" 2>/dev/null
+    else
+        echo "iso_gate=$ISO_NEW" >> "$MODDIR/config.prop"
+    fi
+fi
 
 read_flag() {
     val=$(grep "^$1=" "$MODDIR/config.prop" 2>/dev/null | head -n 1 | cut -d= -f2)
@@ -58,7 +71,8 @@ COMPAT_OK=0
 case "$BUILD_ID" in
     *PKU110_17.0.2.300*) COMPAT_OK=1 ;;
 esac
-set_prop persist.sys.muse_highpixel.compat_ok "$COMPAT_OK"
+# Keep compat_ok=0 until service.sh verifies camera version and overlay mount.
+set_prop persist.sys.muse_highpixel.compat_ok 0
 logk "compat build=${BUILD_ID:-unknown} ok=$COMPAT_OK"
 
 # Purge stale NoMount rules and peel stale //deleted bind mounts across ksud soft-reboot

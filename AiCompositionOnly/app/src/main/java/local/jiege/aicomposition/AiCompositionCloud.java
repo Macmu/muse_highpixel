@@ -19,9 +19,11 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.util.Locale;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.ZipEntry;
@@ -84,11 +86,15 @@ final class AiCompositionCloud {
     private static final int MAX_ATTEMPTS = 4;
     private static final long RETRY_INTERVAL_MS = 1500;
 
-    private static final ExecutorService CLOUD_POOL = Executors.newCachedThreadPool(r -> {
-        Thread t = new Thread(r, "AiCompositionCloud");
-        t.setDaemon(true);
-        return t;
-    });
+    /** Bounded pool so repeated cloud timeouts cannot accumulate unbounded threads and bitmaps. */
+    private static final ExecutorService CLOUD_POOL = new ThreadPoolExecutor(
+            2, 4, 30L, TimeUnit.SECONDS, new ArrayBlockingQueue<>(8),
+            r -> {
+                Thread t = new Thread(r, "AiCompositionCloud");
+                t.setDaemon(true);
+                return t;
+            },
+            new ThreadPoolExecutor.AbortPolicy());
 
     private static void logK(String line) {
         if (FeaturePrefs.logLevel() >= 1) XposedBridge.log(line);
@@ -174,19 +180,38 @@ final class AiCompositionCloud {
             resetSession();
         }
         final int rawW = buffer.getWidth(), rawH = buffer.getHeight();
-        Bitmap master = scale(buffer);
-        if (master == null) {
+        final float base = baseZoom > 0.1f && Float.isFinite(baseZoom) ? baseZoom : 1.0f;
+        /*
+         * Camera callbacks run on the preview/capture path. For YUV buffers only copy the
+         * planes here (native copy), then do the expensive pixel conversion on the cloud worker.
+         * RGBA buffers use the fast GPU wrap/copy path.
+         */
+        final boolean yuv = buffer.getFormat() == 35;
+        final ByteBuffer[] yuvPlanes = yuv ? copyYuvPlanes(buffer) : null;
+        final Bitmap initialMaster = yuv ? null : scale(buffer);
+        if ((yuv && yuvPlanes == null) || (!yuv && initialMaster == null)) {
             finish(myToken);
             logK(TAG + "cloud skipped: frame unusable");
             return false;
         }
-        final float base = baseZoom > 0.1f && Float.isFinite(baseZoom) ? baseZoom : 1.0f;
+        final double factor = Math.min(1.0, (double) maxCanvasSide() / Math.max(1, Math.max(rawW, rawH)));
+        final int yuvOutW = Math.max(1, (int) Math.round(rawW * factor));
+        final int yuvOutH = Math.max(1, (int) Math.round(rawH * factor));
         final Runnable worker = () -> {
             long overallStart = SystemClock.elapsedRealtime();
             String lastError = "no result";
             String json = null;
             boolean tooCloseAbort = false;
+            Bitmap master = initialMaster;
             try {
+                if (master == null) {
+                    master = convertYuvPlanes(yuvPlanes, rawW, rawH, yuvOutW, yuvOutH);
+                    if (master == null) {
+                        lastError = "frame unusable";
+                        answer.onFailure(lastError);
+                        return;
+                    }
+                }
                 int attempt = 0;
                 while (attempt < MAX_ATTEMPTS) {
                     if (cancelled(myToken)) { lastError = "cancelled"; break; }
@@ -313,12 +338,26 @@ final class AiCompositionCloud {
                 logK(TAG + "cloud worker crashed: " + error);
                 if (!cancelled(myToken)) answer.onFailure("worker: " + error);
             } finally {
-                try { master.recycle(); } catch (Throwable ignored) {}
+                if (master != null) try { master.recycle(); } catch (Throwable ignored) {}
                 finish(myToken);
             }
         };
-        CLOUD_POOL.execute(worker);
+        if (!executeCloud(worker)) {
+            if (initialMaster != null) try { initialMaster.recycle(); } catch (Throwable ignored) {}
+            finish(myToken);
+            logK(TAG + "cloud queue full; frame dropped");
+            return false;
+        }
         return true;
+    }
+
+    private static boolean executeCloud(Runnable task) {
+        try {
+            CLOUD_POOL.execute(task);
+            return true;
+        } catch (RejectedExecutionException full) {
+            return false;
+        }
     }
 
     private static boolean sleepCancelable(long millis, int token) {
@@ -394,7 +433,7 @@ final class AiCompositionCloud {
                 logK(TAG + "close old session failed: " + error);
             }
         };
-        CLOUD_POOL.execute(closer);
+        if (!executeCloud(closer)) logK(TAG + "cloud queue full; session close deferred");
     }
 
     private static String invokeWithTimeout(Object sess, Method method, String request, Bitmap bitmap, long timeoutMs)
@@ -412,7 +451,12 @@ final class AiCompositionCloud {
                 latch.countDown();
             }
         };
-        CLOUD_POOL.execute(callTask);
+        try {
+            CLOUD_POOL.execute(callTask);
+        } catch (RejectedExecutionException full) {
+            try { bitmap.recycle(); } catch (Throwable ignored) {}
+            throw new IllegalStateException("cloud pool busy", full);
+        }
         boolean done;
         try {
             done = latch.await(Math.max(300, timeoutMs), TimeUnit.MILLISECONDS);
@@ -464,7 +508,7 @@ final class AiCompositionCloud {
         double factor = Math.min(1.0, (double) maxCanvasSide() / Math.max(rawW, rawH));
         int outW = Math.max(1, (int) Math.round(rawW * factor));
         int outH = Math.max(1, (int) Math.round(rawH * factor));
-        if (buffer.getFormat() == 35) return scaleYuv(buffer, outW, outH);
+        if (buffer.getFormat() == 35) return null;
         Bitmap hardware = null;
         try {
             hardware = Bitmap.wrapHardwareBuffer(buffer, null);
@@ -496,9 +540,10 @@ final class AiCompositionCloud {
 
     /**
      * The GL preview buffer on the new lens is YUV_420_888, which Bitmap.wrapHardwareBuffer cannot
-     * sample. Copy its planes through the camera's own helper and convert one frame for the cloud.
+     * sample. Copy its planes through the camera's own helper on the camera thread; the expensive
+     * pixel conversion runs on the cloud worker.
      */
-    private static Bitmap scaleYuv(HardwareBuffer buffer, int outW, int outH) {
+    private static ByteBuffer[] copyYuvPlanes(HardwareBuffer buffer) {
         try {
             Class<?> utils = camera.loadClass(HW_UTILS);
             Method toPlanes = utils.getMethod("copyHwBufferToPlanes", HardwareBuffer.class);
@@ -530,6 +575,16 @@ final class AiCompositionCloud {
                 }
                 logV(TAG + sb);
             }
+            return planes;
+        } catch (Throwable error) {
+            logV(TAG + "yuv plane copy failed: " + error);
+            return null;
+        }
+    }
+
+    private static Bitmap convertYuvPlanes(ByteBuffer[] planes, int w, int h, int outW, int outH) {
+        try {
+            if (planes == null || planes.length < 2 || planes[0] == null) return null;
             Bitmap out = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888);
             ByteBuffer yPlane = planes[0].duplicate();
             ByteBuffer uPlane, vPlane;

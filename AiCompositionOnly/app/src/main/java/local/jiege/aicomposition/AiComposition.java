@@ -192,7 +192,7 @@ public final class AiComposition {
         XposedHelpers.findAndHookMethod(helper, "runCompositionStreaming", HardwareBuffer.class, callback, new XC_MethodHook() {
             @Override protected void beforeHookedMethod(MethodHookParam param) {
                 if (!AiCompositionModeGate.isActiveModeAllowed()) {
-                    // Entry is only valid in photo/portrait. Do not intercept or upload frames in
+                    // Entry is only valid in common/photo. Do not intercept or upload frames in
                     // video/master/POP/highPixel; let the camera fail this round cleanly.
                     param.setResult(Boolean.FALSE);
                     logV(TAG + "composition skipped: mode not allowed mode="

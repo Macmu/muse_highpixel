@@ -10,6 +10,14 @@ old_pop=$(read_cur pop_enable)
 old_tilt=$(read_cur tilt_enable)
 old_vid4k=$(read_cur video_filter_4k60_enable)
 old_hp_fx=$(read_cur highpixel_effects_enable)
+BOOT_FLAGS_FILE="$MODDIR/.boot_flags"
+if [ -f "$BOOT_FLAGS_FILE" ]; then
+  read BOOT_POP BOOT_TILT BOOT_VID4K BOOT_HP_FX < "$BOOT_FLAGS_FILE" 2>/dev/null || true
+  [ -n "$BOOT_POP" ] && old_pop="$BOOT_POP"
+  [ -n "$BOOT_TILT" ] && old_tilt="$BOOT_TILT"
+  [ -n "$BOOT_VID4K" ] && old_vid4k="$BOOT_VID4K"
+  [ -n "$BOOT_HP_FX" ] && old_hp_fx="$BOOT_HP_FX"
+fi
 
 iso="$1"
 en="$2"
@@ -60,8 +68,9 @@ case "$log_level" in 0|1|2) ;; *) log_level=1 ;; esac
   echo "xpan_live_enable=$xpan_live"
   echo "highpixel_effects_enable=$hp_fx"
   echo "log_level=$log_level"
-} > "$CFG"
-chmod 644 "$CFG"
+} > "$CFG.tmp" || { rm -f "$CFG.tmp"; echo "write failed" >&2; exit 1; }
+chmod 644 "$CFG.tmp"
+mv -f "$CFG.tmp" "$CFG"
 
 # 旧版相册（<17.24.80）的调色盘回退 jar：开启调色盘时立即补齐，避免必须软重启才能生效
 if [ "$palette" = "1" ]; then
@@ -84,6 +93,8 @@ fi
 
 if [ -n "$old_pop" ] && { [ "$old_pop" != "$pop" ] || [ "$old_tilt" != "$tilt" ] || [ "$old_vid4k" != "$vid4k" ] || [ "$old_hp_fx" != "$hp_fx" ]; }; then
   echo 1 > "$MODDIR/.need_reboot"
+else
+  rm -f "$MODDIR/.need_reboot" 2>/dev/null
 fi
 
 setprop persist.sys.muse_highpixel.zoom_mode "$mode" 2>/dev/null

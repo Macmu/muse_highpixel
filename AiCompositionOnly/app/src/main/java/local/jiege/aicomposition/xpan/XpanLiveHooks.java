@@ -566,6 +566,7 @@ public final class XpanLiveHooks {
         File video = File.createTempFile("live_", ".mp4", cache);
         File staged = new File(jpeg.getParentFile(), ".live_" + jpeg.getName());
         try {
+            long encodeStart = SystemClock.elapsedRealtime();
             int orientation = XpanDevelopingVideo.orientation(jpeg);
             XpanDevelopingVideo.Clip clip = XpanDevelopingVideo.encode(jpeg, bounds.outWidth, bounds.outHeight,
                     clean.jpeg, clean.area, orientation, silent);
@@ -591,7 +592,8 @@ public final class XpanLiveHooks {
                 for (File capture : clean.captures) deleteTree(capture);
             }
             XposedBridge.log(TAG + "live photo saved: " + jpeg.getName() + " (" + bounds.outWidth + "x" + bounds.outHeight
-                    + "), clip " + clip.width + "x" + clip.height + " " + clip.mime + ", " + video.length() + " bytes");
+                    + "), clip " + clip.width + "x" + clip.height + " " + clip.mime + ", " + video.length() + " bytes"
+                    + ", " + (SystemClock.elapsedRealtime() - encodeStart) + " ms");
         } finally {
             Files.deleteIfExists(staged.toPath());
             Files.deleteIfExists(silent.toPath());

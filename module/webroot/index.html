@@ -197,12 +197,12 @@ pre{background:var(--pre);border:1px solid var(--line-soft);border-radius:12px;p
         <div class="val"><span id="isoVal">6400</span><small>ISO</small></div>
       </div>
     </div>
-    <input type="range" id="iso" min="3200" max="6400" step="100" value="6400">
+    <input type="range" id="iso" min="3200" max="6400" step="100" value="6400" aria-label="ISO 门限上限">
     <div class="scale"><span>3200 原厂</span><span>4800</span><span>6400</span></div>
     <div class="chips">
-      <div class="chip" data-iso="3200">保守</div>
-      <div class="chip" data-iso="4800">均衡</div>
-      <div class="chip" data-iso="6400">激进</div>
+      <div class="chip" role="button" tabindex="0" data-iso="3200">保守</div>
+      <div class="chip" role="button" tabindex="0" data-iso="4800">均衡</div>
+      <div class="chip" role="button" tabindex="0" data-iso="6400">激进</div>
     </div>
   </div>
   <p class="hint">ISO 低于该值时，普通拍照才允许走 25MP 超清链路。<b>门限越高，暗光下越容易出 25MP，噪点也越多。</b>只影响后置普通拍照，夜景、人像、前置不在该链路。</p>
@@ -214,8 +214,8 @@ pre{background:var(--pre);border:1px solid var(--line-soft);border-radius:12px;p
     <div><h2>灵感构图焦段</h2><p>决定云端焦段建议的镜头分配策略</p></div>
   </div>
   <div class="chips" id="zoomChips">
-    <div class="chip" data-mode="native">优先原生</div>
-    <div class="chip" data-mode="official">优先官方</div>
+    <div class="chip" role="button" tabindex="0" data-mode="native">优先原生</div>
+    <div class="chip" role="button" tabindex="0" data-mode="official">优先官方</div>
   </div>
   <div id="zoomHint"></div>
 </section>
@@ -226,8 +226,8 @@ pre{background:var(--pre);border:1px solid var(--line-soft);border-radius:12px;p
     <div><h2>云端上传精度</h2><p>平衡构图定位精度与流量消耗</p></div>
   </div>
   <div class="chips" id="canvasChips">
-    <div class="chip" data-canvas="1024">标准 1024</div>
-    <div class="chip" data-canvas="768">省流 768</div>
+    <div class="chip" role="button" tabindex="0" data-canvas="1024">标准 1024</div>
+    <div class="chip" role="button" tabindex="0" data-canvas="768">省流 768</div>
   </div>
   <p class="hint" id="canvasHint"></p>
 </section>
@@ -268,9 +268,9 @@ pre{background:var(--pre);border:1px solid var(--line-soft);border-radius:12px;p
     <div><h2>调试日志</h2><p>控制脚本与钩子的诊断输出等级</p></div>
   </div>
   <div class="chips" id="logChips">
-    <div class="chip" data-log="0">关闭</div>
-    <div class="chip" data-log="1">精简</div>
-    <div class="chip" data-log="2">详细</div>
+    <div class="chip" role="button" tabindex="0" data-log="0">关闭</div>
+    <div class="chip" role="button" tabindex="0" data-log="1">精简</div>
+    <div class="chip" role="button" tabindex="0" data-log="2">详细</div>
   </div>
   <p class="hint" id="logHint"></p>
 </section>
@@ -387,6 +387,7 @@ function render(){
   document.querySelectorAll('#zoomChips .chip').forEach(c=>c.classList.toggle('active', c.dataset.mode === state.zoomMode));
   document.querySelectorAll('#canvasChips .chip').forEach(c=>c.classList.toggle('active', parseInt(c.dataset.canvas) === state.canvas));
   document.querySelectorAll('#logChips .chip').forEach(c=>c.classList.toggle('active', parseInt(c.dataset.log) === state.logLevel));
+  document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed', c.classList.contains('active') ? 'true' : 'false'));
   const lh = document.getElementById('logHint');
   if(lh) lh.innerHTML = state.logLevel === 0
     ? '<b>关闭：</b>不写入脚本与钩子诊断日志，适合日常使用。'
@@ -581,6 +582,9 @@ function save(){
   if(saveBtn) saveBtn.disabled = false;
 }
 
+document.querySelectorAll('.chip').forEach(c=>c.addEventListener('keydown', e=>{
+  if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); c.click(); }
+}));
 document.getElementById('iso').addEventListener('input', e=>{
   state.iso = parseInt(e.target.value);
   document.getElementById('isoVal').textContent = state.iso;

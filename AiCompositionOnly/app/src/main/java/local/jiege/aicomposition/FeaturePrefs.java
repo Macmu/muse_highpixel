@@ -35,7 +35,7 @@ public final class FeaturePrefs {
 
         Snapshot(long at) {
             this.at = at;
-            boolean ok = readBoolProp(PROP_COMPAT_OK, true);
+            boolean ok = readBoolProp(PROP_COMPAT_OK, false);
             this.palette = ok && readBoolProp(PROP_PALETTE_ENABLE, false);
             this.pop = ok && readBoolProp(PROP_POP_ENABLE, false);
             this.tilt = ok && readBoolProp(PROP_TILT_ENABLE, false);

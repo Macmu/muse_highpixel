@@ -69,10 +69,12 @@ public final class ModuleEntry implements IXposedHookLoadPackage, IXposedHookZyg
             } catch (Throwable t) {
                 XposedBridge.log("[MuseHighPixelFx] capture defer scope install failed: " + t);
             }
-            try {
-                HighPixelEffectsHooks.installShortModeName();
-            } catch (Throwable t) {
-                XposedBridge.log("[MuseHighPixelFx] short mode name install failed: " + t);
+            if (FeaturePrefs.highPixelEffectsEnabled()) {
+                try {
+                    HighPixelEffectsHooks.installShortModeName();
+                } catch (Throwable t) {
+                    XposedBridge.log("[MuseHighPixelFx] short mode name install failed: " + t);
+                }
             }
 
             DexSymbolFinder.CameraSymbols syms = null;

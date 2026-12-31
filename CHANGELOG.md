@@ -1,5 +1,19 @@
 # 更新日志
 
+## v2.46 (versionCode 57) — 2026-12-31
+
+### 复核整改第一批：稳定性、兼容门禁、性能与交付
+- 修复 `service.sh` 兼容门禁失败路径：NoMount 加载或回退挂载失败后立即停止并清理 staged overlay，不再继续改动 POP 资源和相机 `mode_data.db`。
+- `FeaturePrefs` 的 `compat_ok` 改为默认关闭；`post-fs-data.sh` 固定先写 0，只有 `service.sh` 校验相机版本与挂载成功后才写 1；新增 `persist.sys.muse_highpixel.gallery_version` 记录相册版本。
+- 灵感构图 YUV 帧处理拆分为相机线程复制平面、云端工作线程做像素转换，避免逐像素转码阻塞预览回调；云端线程池改为有界（2–4 线程、队列 8），队列满时丢弃新帧并计入失败。
+- 超清模式名资源 ID 改为优先按资源名解析，仅保留原 ID 作为回退；关闭超清效果时不再安装全局 `Resources` 名称 hook。
+- ISO 旧配置低于 3200 时在安装升级和 `post-fs-data.sh` 阶段自动迁移写回；`setconfig.sh` 改为临时文件 + 原子替换，并按开机基线计算 `.need_reboot`，改回原值可清除待重启提示。
+- 下载文档改指 GitHub Releases；修正 README 的 LSPosed 作用域（相机 + 相册）和 NoMount 流程说明；新增 `THIRD_PARTY_NOTICES.md` 说明预编译/OEM 资源边界。
+- Release workflow 限定仅 `v*` 标签触发，并在打包前校验标签与 `module.prop` 版本一致。
+- WebUI 为 ISO 滑轨补充 `aria-label`，chip 补充 `role=button`、`tabindex`、`aria-pressed` 与 Enter/Space 操作。
+- 内置 APK 升级到 AiCompositionOnly 1.16.14（versionCode 79）。
+
+
 ## v2.45 (versionCode 56) — 2026-12-31
 
 ### 同步 XPan 显影实况固定开启后的说明文案

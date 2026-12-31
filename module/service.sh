@@ -43,6 +43,7 @@ setprop persist.sys.muse_highpixel.video_filter_4k60_enable "$VID4K_EN" 2>/dev/n
 setprop persist.sys.muse_highpixel.xpan_live_enable "$XPAN_LIVE" 2>/dev/null
 setprop persist.sys.muse_highpixel.highpixel_effects_enable "$HP_FX" 2>/dev/null
 setprop persist.sys.muse_highpixel.log_level "$LOG_LEVEL" 2>/dev/null
+echo "$POP_EN $TILT_EN $VID4K_EN $HP_FX" > "$MODDIR/.boot_flags" 2>/dev/null
 
 : > "$LOG"
 rm -f "$MODDIR/.need_reboot" 2>/dev/null
@@ -55,10 +56,10 @@ case "$BUILD_ID" in
 esac
 CAM_VER=""
 i=0
-while [ -z "$CAM_VER" ] && [ "$i" -lt 30 ]; do
+while [ -z "$CAM_VER" ] && [ "$i" -lt 15 ]; do
     CAM_VER=$(dumpsys package com.oplus.camera 2>/dev/null | grep -m1 'versionName=' | cut -d= -f2 | tr -d ' \r')
     [ -n "$CAM_VER" ] && break
-    sleep 1
+    sleep 2
     i=$((i + 1))
 done
 COMPAT_OK=0
@@ -70,31 +71,39 @@ if [ "$BUILD_OK" = "1" ]; then
         COMPAT_OK=1
     fi
 fi
-setprop persist.sys.muse_highpixel.compat_ok "$COMPAT_OK" 2>/dev/null
+# Fail closed: keep compat_ok=0 until camera version AND overlay mount both succeed.
+setprop persist.sys.muse_highpixel.compat_ok 0 2>/dev/null
 logk "compat build=${BUILD_ID:-unknown} camera=${CAM_VER:-unknown} ok=$COMPAT_OK"
-if [ "$COMPAT_OK" != "1" ]; then
+abort_incompat() {
+    logk "$1; removed staged overlays and skipped feature staging"
     rm -rf "$MODDIR/system/odm" 2>/dev/null
+    rm -f "$MODDIR/.mount_fail" 2>/dev/null
+    setprop persist.sys.muse_highpixel.compat_ok 0 2>/dev/null
     setprop persist.sys.muse_highpixel.config_variant "" 2>/dev/null
-    logk "compat mismatch; removed staged overlays and skipped feature staging"
     logk "service done"
     exit 0
+}
+if [ "$COMPAT_OK" != "1" ]; then
+    abort_incompat "compat mismatch"
 fi
+
+GALLERY_VER=$(dumpsys package com.coloros.gallery3d 2>/dev/null | grep -m1 'versionName=' | cut -d= -f2 | tr -d ' \r')
+setprop persist.sys.muse_highpixel.gallery_version "${GALLERY_VER:-unknown}" 2>/dev/null
+logk "gallery=${GALLERY_VER:-unknown}"
 
 # 1. Apply staged system/odm only after camera version compatibility is verified.
 NM=/data/adb/modules/nomount/bin/nm
 if [ -x "$NM" ]; then
     i=0
-    while [ "$i" -lt 30 ]; do
+    while [ "$i" -lt 15 ]; do
         "$NM" version >/dev/null 2>&1 && break
-        sleep 1
+        sleep 2
         i=$((i + 1))
     done
     if "$NM" module load "$MODDIR" >> "$LOG" 2>&1; then
         logk "nm module load ok"
     else
-        COMPAT_OK=0
-        setprop persist.sys.muse_highpixel.compat_ok 0 2>/dev/null
-        logk "nm module load failed; compat_ok=0"
+        abort_incompat "nm module load failed"
     fi
 else
     ODM_STAGE="$MODDIR/system/odm"
@@ -130,19 +139,19 @@ else
         done
     done
     if [ -f "$MOUNT_FAIL_FILE" ]; then
-        COMPAT_OK=0
-        setprop persist.sys.muse_highpixel.compat_ok 0 2>/dev/null
-        logk "fallback mount failed or missing target; compat_ok=0"
+        abort_incompat "fallback mount failed or missing target"
     fi
     rm -f "$MOUNT_FAIL_FILE"
 fi
+setprop persist.sys.muse_highpixel.compat_ok 1 2>/dev/null
+logk "compat verified; overlays active"
 
 # 2. Wait briefly for /data/user/0 after boot decrypt
 APP=/data/user/0/com.oplus.camera
 GALLERY=/data/user/0/com.coloros.gallery3d
 w=0
-while [ ! -d "$APP" ] && [ "$w" -lt 60 ]; do
-    sleep 1
+while [ ! -d "$APP" ] && [ "$w" -lt 30 ]; do
+    sleep 2
     w=$((w + 1))
 done
 
@@ -200,8 +209,8 @@ fi
 
 # 4. Stage Gallery camera unit SDK jar (only when palette_enable=1)
 w=0
-while [ ! -d "$GALLERY" ] && [ "$w" -lt 30 ]; do
-    sleep 1
+while [ ! -d "$GALLERY" ] && [ "$w" -lt 15 ]; do
+    sleep 2
     w=$((w + 1))
 done
 

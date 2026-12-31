@@ -1,6 +1,6 @@
 # muse_highpixel
 
-面向 **OPPO Find X8 Ultra（PKU110 / Android 17 / 相机 7.006.430）** 的 KernelSU 单模块整合项目，同时包含高像素触发增强与 AI 灵感构图增强，以及对应的完整源码。
+面向 **OPPO Find X8 Ultra（PKU110 / Android 17 / 相机 7.006.430）** 的 KernelSU 单模块整合项目，同时包含高像素触发增强与 AI 灵感构图增强。仓库包含自研部分源码；第三方 OEM 资源与预编译二进制的范围见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
 
 > 仅供学习、研究与个人设备备份使用。刷机、Root、LSPosed 与系统注入均存在风险，请自行备份并承担后果。项目与 OPPO / ColorOS 官方无关。
 
@@ -8,9 +8,9 @@
 
 | 路径 | 说明 |
 | --- | --- |
-| [`dist/muse_highpixel_v2.45_full.zip`](dist/muse_highpixel_v2.45_full.zip) | 本地构建的 KernelSU 模块完整包（v2.45 / versionCode 56；发布包不纳入 Git，旧版本见 `dist/archive/`） |
+| [`Releases`](https://github.com/Macmu/muse_highpixel/releases) | 可下载的 KernelSU 模块完整包与 APK（发布资产不纳入 Git；当前版本 v2.46 / versionCode 57） |
 | [`module/`](module/) | 模块展开目录：`module.prop`、挂载脚本、Zygisk 库、WebUI、相机配置与内置 LSPosed APK |
-| [`AiCompositionOnly/`](AiCompositionOnly/) | 内置 LSPosed 模块完整源码（当前版本 1.16.13 / versionCode 78） |
+| [`AiCompositionOnly/`](AiCompositionOnly/) | 内置 LSPosed 模块自研源码（当前版本 1.16.14 / versionCode 79） |
 | [`CHANGELOG.md`](CHANGELOG.md) | 版本更新日志 |
 
 ## 功能
@@ -20,7 +20,7 @@
 - Zygisk 向 `com.oplus.camera` 注入 `libmuse_photo_v2.so` 与 `libmuse_trigger139.so`。
 - 提高普通拍照自动进入 25MP 超清链路的几率。
 - KernelSU WebUI 可开关增强并调整 ISO 门限（3200–6400）；门限越高越容易触发。
-- `post-fs-data.sh` 通过 bind mount 挂载模块内的 `camera_unit_feature_config.protobuf` 与 `oplus_camera_config`，开启相机侧相关功能入口。
+- `post-fs-data.sh` 生成 `system/odm` 配置树；主路径由 `service.sh` 交给 NoMount 以 VFS 模块方式加载，缺少 NoMount 时再延迟到 `service.sh` 完成相机版本校验后执行 bind 回退挂载。
 
 ### 2. AI 灵感构图（AiCompositionOnly）
 
@@ -30,15 +30,15 @@
 - 当前镜头无法合焦时中止本轮并调用原生提示资源 `ai_composition_macro_tips`。
 - 冷启动时优先直接挂接当前固件已知的预览帧入口 `zb.v#g`，避免全 APK dex 扫描造成的数秒空窗；其他固件回退到动态扫描。
 - 云端建议解析、重试、会话重建与陀螺仪姿态跟踪。
-- 兼容 NoMount：`service.sh` 开机后自动向 NoMount 注册 `/odm/etc/camera/config` 两个配置文件的映射规则，避免相机进程在隐藏挂载环境下仍读取原始只读配置。
+- 兼容 NoMount：`service.sh` 校验相机版本后加载整个 staged 模块，由 NoMount 提供 `/odm/etc/camera` 配置与资源映射；无 NoMount 时使用兼容性 bind 回退。
 - 完整功能说明、开关生效方式与兼容门禁见 [`module/README.md`](module/README.md)。
 
 
 ## 安装
 
-1. 将 `dist/muse_highpixel_v2.45_full.zip` 放入手机，在 KernelSU 管理器中选择「安装模块」并刷入。
+1. 从 [Releases](https://github.com/Macmu/muse_highpixel/releases) 下载 `muse_highpixel_v2.46_full.zip` 放入手机，在 KernelSU 管理器中选择「安装模块」并刷入。
 2. 执行一次软重启：`adb shell su -c "ksud soft-reboot"`。
-3. 在 LSPosed 管理器中启用「AI 灵感构图」（`local.jiege.aicomposition`），作用域仅勾选相机 `com.oplus.camera`。
+3. 在 LSPosed 管理器中启用「AI 灵感构图」（`local.jiege.aicomposition`），作用域勾选相机 `com.oplus.camera` 和相册 `com.coloros.gallery3d`。
 4. 若之前已启用同包名模块，配置通常会沿用；首次安装后若相机仍无入口，确认系统应用挂载与 LSPosed 模块已加载，重启相机或软重启一次。
 
 ## 验证

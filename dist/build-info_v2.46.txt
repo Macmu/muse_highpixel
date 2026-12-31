@@ -1,0 +1,12 @@
+muse_highpixel v2.46 构建信息
+构建日期: 2026-12-31
+模块版本: v2.46 (versionCode 57)
+内置 APK: AiCompositionOnly 1.16.14 (versionCode 79)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.46_full.zip
+大小: 43010835 bytes
+SHA256: 0d4f9d456e51775222a7922821596b3a34179aa061875fd29a2869fe54cbdaca
+内置 APK 大小: 3684475 bytes
+内置 APK MD5: cff9bf010d37ebb0bb8981c8b4eab6ea
+主要整改:
+- v2.46 复核整改第一批（P1-1/P1-2/P1-3/P1-4 与 P2/P3 可执行项）
