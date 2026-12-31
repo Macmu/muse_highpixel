@@ -1,9 +1,12 @@
 #!/system/bin/sh
-# Preserve WebUI settings across module upgrades. KernelSU extracts a fresh module
-# directory, so without this the bundled default config.prop would replace user choices.
+# Preserve WebUI settings across module upgrades and backfill newly added keys.
 OLD=/data/adb/modules/muse_highpixel/config.prop
 if [ -n "$MODPATH" ] && [ -f "$OLD" ]; then
   cp -f "$OLD" "$MODPATH/config.prop" 2>/dev/null
+  grep -q '^palette_enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'palette_enable=1' >> "$MODPATH/config.prop"
+  grep -q '^pop_enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'pop_enable=1' >> "$MODPATH/config.prop"
+  grep -q '^pop_sdr_style=' "$MODPATH/config.prop" 2>/dev/null || echo 'pop_sdr_style=0' >> "$MODPATH/config.prop"
+  grep -q '^pop_high_pixel=' "$MODPATH/config.prop" 2>/dev/null || echo 'pop_high_pixel=0' >> "$MODPATH/config.prop"
   chmod 644 "$MODPATH/config.prop" 2>/dev/null
-  ui_print "- 已保留现有 WebUI 设置"
+  ui_print "- 已保留现有 WebUI 设置并补齐新增开关默认值"
 fi

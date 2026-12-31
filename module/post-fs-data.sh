@@ -1,31 +1,144 @@
 #!/system/bin/sh
 MODDIR=${0%/*}
 LOG="$MODDIR/bind.log"
+STATE="$MODDIR/mounted_rules.list"
 CFG_DIR="/odm/etc/camera/config"
+NM="/data/adb/modules/nomount/bin/nm"
 
-bind_one() {
-    NAME="$1"
-    SRC="$MODDIR/config/$NAME"
-    TGT="$CFG_DIR/$NAME"
-    [ -f "$SRC" ] || return 0
-    [ -e "$TGT" ] || { echo "target missing $TGT" >> "$LOG"; return 0; }
-
-    chown root:root "$SRC" 2>/dev/null
-    chmod 0644 "$SRC" 2>/dev/null
-    chcon u:object_r:vendor_configs_file:s0 "$SRC" 2>/dev/null
-
-    if grep -q " $TGT " /proc/mounts 2>/dev/null; then
-        echo "already mounted $TGT" >> "$LOG"
-        return 0
-    fi
-
-    if mount --bind "$SRC" "$TGT" >> "$LOG" 2>&1; then
-        echo "file bind ok $TGT" >> "$LOG"
-    else
-        echo "file bind FAIL $TGT" >> "$LOG"
-    fi
+read_flag() {
+    val=$(grep "^$1=" "$MODDIR/config.prop" 2>/dev/null | head -n 1 | cut -d= -f2)
+    case "$val" in 0|1) echo "$val" ;; *) echo "$2" ;; esac
 }
 
+PALETTE_EN=$(read_flag palette_enable 1)
+POP_EN=$(read_flag pop_enable 1)
+
 : > "$LOG"
-bind_one "camera_unit_feature_config.protobuf"
-bind_one "oplus_camera_config"
+: > "$STATE"
+echo "start palette_enable=$PALETTE_EN pop_enable=$POP_EN" >> "$LOG"
+
+# Purge stale NoMount rules and peel stale //deleted bind mounts across ksud soft-reboot
+TARGETS="
+$CFG_DIR/oplus_camera_config
+$CFG_DIR/camera_unit_feature_config.protobuf
+$CFG_DIR/camera_unit_config
+/odm/etc/camera/meishe_lut
+/odm/etc/camera/basictone
+/odm/lib64/libmsnativefilter.so
+"
+
+if [ -x "$NM" ]; then
+    for T in $TARGETS; do
+        "$NM" rule del "$T" >/dev/null 2>&1 || true
+    done
+    "$NM" rule list 2>/dev/null | grep '/data/adb/modules/muse_highpixel/' | awk '{print $1}' | while read -r VP; do
+        [ -n "$VP" ] || continue
+        case "$VP" in
+            /system/app/AiCompositionOnly*) ;;
+            *) "$NM" rule del "$VP" >/dev/null 2>&1 || true ;;
+        esac
+    done
+fi
+
+for T in $TARGETS; do
+    n=0
+    while [ "$n" -lt 6 ]; do
+        if awk -v t="$T" '$5==t && ($4 ~ /\/\/deleted/ || $4 ~ /\/muse_highpixel\//) {found=1} END {exit !found}' /proc/self/mountinfo 2>/dev/null; then
+            umount -l "$T" >> "$LOG" 2>&1 && echo "peeled stale mount $T" >> "$LOG" || break
+            n=$((n + 1))
+        else
+            break
+        fi
+    done
+done
+
+label_tree() {
+    DIR="$1"
+    CTX="${2:-u:object_r:vendor_configs_file:s0}"
+    chown -R root:root "$DIR" 2>/dev/null
+    find "$DIR" -type d -exec chmod 0755 {} \; 2>/dev/null
+    find "$DIR" -type f -exec chmod 0644 {} \; 2>/dev/null
+    chcon -R "$CTX" "$DIR" 2>/dev/null
+}
+
+# Detect stock firmware fingerprints before mounting anything
+ALGO_SHA=$(sha256sum /odm/lib64/libAlgoInterface.so 2>/dev/null | cut -d' ' -f1)
+BT_SHA=$(sha256sum /odm/lib64/libBasicTonePhoto.so 2>/dev/null | cut -d' ' -f1)
+MS_SHA=$(sha256sum /odm/lib64/libmsnativefilter.so 2>/dev/null | cut -d' ' -f1)
+STOCK_NATIVE_PALETTE=0
+[ "$BT_SHA" = "baf6499d7bc2dc2bc30ba2c45ba7071a26c5b7622a40cfdea59f25fa191cc612" ] && STOCK_NATIVE_PALETTE=1
+MS_ABI_OK=0
+case "$MS_SHA" in
+    7ce658e8b983d62c6a9da89c717f7565efd4d95bc097d009383c04da4ee51e4d|\
+    efa5b5d4fbe32fcfd4b8891777dd7024cdc7063202b5a6583726b5cf667acad4|\
+    1468143a7fd647170e4083abe9857e61d2a6fe9179e9fad008578c8417d592dd)
+        MS_ABI_OK=1
+        ;;
+esac
+echo "abi algo=${ALGO_SHA:-none} bt=${BT_SHA:-none} ms=${MS_SHA:-none} stock_palette=$STOCK_NATIVE_PALETTE ms_ok=$MS_ABI_OK" >> "$LOG"
+
+# Build clean $MODDIR/system/odm tree for NoMount native VFS injection (preserves OEM stock files)
+ODM_STAGE="$MODDIR/system/odm"
+rm -rf "$ODM_STAGE"
+mkdir -p "$ODM_STAGE/etc/camera/config"
+
+if [ "$POP_EN" = "1" ] && [ -f "$MODDIR/config/oplus_camera_config.pop" ] && [ -f "$MODDIR/config/camera_unit_feature_config.protobuf.pop" ]; then
+    cp -f "$MODDIR/config/oplus_camera_config.pop" "$ODM_STAGE/etc/camera/config/oplus_camera_config"
+    cp -f "$MODDIR/config/camera_unit_feature_config.protobuf.pop" "$ODM_STAGE/etc/camera/config/camera_unit_feature_config.protobuf"
+    [ -f "$MODDIR/config/camera_unit_config.pop" ] && cp -f "$MODDIR/config/camera_unit_config.pop" "$ODM_STAGE/etc/camera/config/camera_unit_config"
+else
+    cp -f "$MODDIR/config/oplus_camera_config" "$ODM_STAGE/etc/camera/config/oplus_camera_config"
+    cp -f "$MODDIR/config/camera_unit_feature_config.protobuf" "$ODM_STAGE/etc/camera/config/camera_unit_feature_config.protobuf"
+fi
+
+if [ "$POP_EN" = "1" ] && [ -d "$MODDIR/payload/meishe_lut" ]; then
+    mkdir -p "$ODM_STAGE/etc/camera/meishe_lut"
+    for f in "$MODDIR/payload/meishe_lut"/*; do
+        [ -f "$f" ] || continue
+        bn="${f##*/}"
+        # Stock-wins: never stage a LUT that already exists in stock /odm/etc/camera/meishe_lut
+        [ -e "/odm/etc/camera/meishe_lut/$bn" ] || cp -f "$f" "$ODM_STAGE/etc/camera/meishe_lut/$bn"
+    done
+fi
+
+if [ "$POP_EN" = "1" ] && [ -d "$MODDIR/payload/setting_Retro" ]; then
+    mkdir -p "$ODM_STAGE/etc/camera/basictone/setting_Retro"
+    cp -af "$MODDIR/payload/setting_Retro/." "$ODM_STAGE/etc/camera/basictone/setting_Retro/"
+fi
+
+if [ "$PALETTE_EN" = "1" ] && [ "$STOCK_NATIVE_PALETTE" = "0" ] && [ -d "$MODDIR/payload/x10_basictone" ]; then
+    find "$MODDIR/payload/x10_basictone" -type f | while read -r f; do
+        rel="${f#$MODDIR/payload/x10_basictone/}"
+        if [ ! -e "/odm/etc/camera/basictone/$rel" ]; then
+            mkdir -p "$ODM_STAGE/etc/camera/basictone/${rel%/*}"
+            cp -f "$f" "$ODM_STAGE/etc/camera/basictone/$rel"
+        fi
+    done
+fi
+
+label_tree "$ODM_STAGE/etc/camera" "u:object_r:vendor_configs_file:s0"
+
+if [ "$POP_EN" = "1" ] && [ "$MS_ABI_OK" = "1" ] && [ -f "$MODDIR/payload/x8u-fix/libmsnativefilter.so" ]; then
+    mkdir -p "$ODM_STAGE/lib64"
+    cp -f "$MODDIR/payload/x8u-fix/libmsnativefilter.so" "$ODM_STAGE/lib64/libmsnativefilter.so"
+    label_tree "$ODM_STAGE/lib64" "u:object_r:same_process_hal_file:s0"
+    echo "staged libmsnativefilter.so into system/odm/lib64" >> "$LOG"
+elif [ "$POP_EN" = "1" ]; then
+    echo "libmsnativefilter.so skipped (unverified sha=${MS_SHA:-none}; retaining stock)" >> "$LOG"
+fi
+
+# If NoMount is installed, let NoMount inject system/odm cleanly across all mount namespaces.
+# Only fall back to manual bind mounts when NoMount is absent.
+if [ -x "$NM" ]; then
+    echo "nomount detected; system/odm staged for native VFS injection" >> "$LOG"
+else
+    echo "nomount absent; applying fallback bind mounts" >> "$LOG"
+    for f in oplus_camera_config camera_unit_feature_config.protobuf camera_unit_config; do
+        [ -f "$ODM_STAGE/etc/camera/config/$f" ] && [ -e "$CFG_DIR/$f" ] && \
+            mount --bind "$ODM_STAGE/etc/camera/config/$f" "$CFG_DIR/$f" >> "$LOG" 2>&1 || true
+    done
+    [ -f "$ODM_STAGE/lib64/libmsnativefilter.so" ] && \
+        mount --bind "$ODM_STAGE/lib64/libmsnativefilter.so" "/odm/lib64/libmsnativefilter.so" >> "$LOG" 2>&1 || true
+fi
+
+echo "done" >> "$LOG"

@@ -130,8 +130,30 @@ pre{background:#0c0e13;border:1px solid var(--line);border-radius:12px;padding:1
 </div>
 
 <div class="card">
+  <h2>影像功能扩展（X9U/X10 官方移植）</h2>
+  <div class="row">
+    <div><b style="font-size:15px">相册调色盘 / 色彩风格</b><div style="font-size:12px;color:var(--sub);margin-top:2px">ColorOS 相册色彩风格编辑，关闭恢复原厂</div></div>
+    <label class="switch"><input type="checkbox" id="paletteEnable"><span class="track"></span></label>
+  </div>
+  <div class="row">
+    <div><b style="font-size:15px">POP 复古相机模式</b><div style="font-size:12px;color:var(--sub);margin-top:2px">X9U 官方 retro_camera_mode，关闭需软重启恢复配置</div></div>
+    <label class="switch"><input type="checkbox" id="popEnable"><span class="track"></span></label>
+  </div>
+  <div class="row">
+    <div><b style="font-size:14px">POP SDR 风格</b><div style="font-size:12px;color:var(--sub);margin-top:2px">默认 Ultra HDR，开启后走 SDR（含 P010→JPEG 兼容）</div></div>
+    <label class="switch"><input type="checkbox" id="popSdrStyle"><span class="track"></span></label>
+  </div>
+  <div class="row">
+    <div><b style="font-size:14px">POP 后置高像素输出</b><div style="font-size:12px;color:var(--sub);margin-top:2px">后置非人像场景使用普通模式高像素尺寸</div></div>
+    <label class="switch"><input type="checkbox" id="popHighPixel"><span class="track"></span></label>
+  </div>
+  <p class="hint">LSPosed 中需同时勾选 <b>相机 (com.oplus.camera)</b> 与 <b>相册 (com.coloros.gallery3d)</b>；切换 POP / 调色盘总开关后建议软重启使挂载同步生效。</p>
+</div>
+
+<div class="card">
   <button class="btn" id="save">保存设置</button>
   <button class="btn ghost" id="restart">重启相机使设置生效</button>
+  <button class="btn ghost" id="restartGallery">重启相册使调色盘生效</button>
 </div>
 
 <div class="card">
@@ -159,7 +181,8 @@ pre{background:#0c0e13;border:1px solid var(--line);border-radius:12px;padding:1
 <script>
 const MOD = '/data/adb/modules/muse_highpixel';
 const PKG = 'com.oplus.camera';
-let state = { enable: 1, iso: 6400, zoomMode: 'native', canvas: 1024 };
+const GALLERY_PKG = 'com.coloros.gallery3d';
+let state = { enable: 1, iso: 4800, zoomMode: 'native', canvas: 1024, palette: 1, pop: 1, popSdr: 0, popHp: 0 };
 
 function toast(msg){
   const t = document.getElementById('toast');
@@ -186,6 +209,10 @@ function setPct(){
 
 function render(){
   document.getElementById('enable').checked = !!state.enable;
+  document.getElementById('paletteEnable').checked = !!state.palette;
+  document.getElementById('popEnable').checked = !!state.pop;
+  document.getElementById('popSdrStyle').checked = !!state.popSdr;
+  document.getElementById('popHighPixel').checked = !!state.popHp;
   const s = document.getElementById('iso');
   s.value = String(state.iso);
   setPct();
@@ -208,14 +235,22 @@ function render(){
 
 function loadConfig(){
   const txt = sh('cat ' + MOD + '/config.prop');
-  const en = /enable\s*=\s*(\d)/.exec(txt);
-  const iso = /iso_gate\s*=\s*(\d+)/.exec(txt);
-  const zm = /zoom_mode\s*=\s*(official|native)/.exec(txt);
-  const cv = /ai_canvas\s*=\s*(768|1024)/.exec(txt);
+  const en = /^enable\s*=\s*(\d)/m.exec(txt);
+  const iso = /^iso_gate\s*=\s*(\d+)/m.exec(txt);
+  const zm = /^zoom_mode\s*=\s*(official|native)/m.exec(txt);
+  const cv = /^ai_canvas\s*=\s*(768|1024)/m.exec(txt);
+  const pal = /^palette_enable\s*=\s*(\d)/m.exec(txt);
+  const pop = /^pop_enable\s*=\s*(\d)/m.exec(txt);
+  const sdr = /^pop_sdr_style\s*=\s*(\d)/m.exec(txt);
+  const hp = /^pop_high_pixel\s*=\s*(\d)/m.exec(txt);
   state.zoomMode = zm ? zm[1] : 'native';
   state.canvas = cv ? parseInt(cv[1]) : 1024;
   state.enable = en ? (en[1] === '1' ? 1 : 0) : 1;
-  state.iso = iso ? parseInt(iso[1]) : 6400;
+  state.iso = iso ? parseInt(iso[1]) : 4800;
+  state.palette = pal ? (pal[1] === '1' ? 1 : 0) : 1;
+  state.pop = pop ? (pop[1] === '1' ? 1 : 0) : 1;
+  state.popSdr = sdr ? (sdr[1] === '1' ? 1 : 0) : 0;
+  state.popHp = hp ? (hp[1] === '1' ? 1 : 0) : 0;
   if(state.iso < 2000) state.iso = 2000;
   if(state.iso > 6400) state.iso = 6400;
   render();
@@ -278,10 +313,15 @@ function save(){
   const en = document.getElementById('enable').checked ? 1 : 0;
   const mode = state.zoomMode;
   const canvas = state.canvas;
-  const out = sh('sh ' + MOD + '/bin/setconfig.sh ' + iso + ' ' + en + ' ' + mode + ' ' + canvas);
+  const pal = document.getElementById('paletteEnable').checked ? 1 : 0;
+  const pop = document.getElementById('popEnable').checked ? 1 : 0;
+  const sdr = document.getElementById('popSdrStyle').checked ? 1 : 0;
+  const hp = document.getElementById('popHighPixel').checked ? 1 : 0;
+  const out = sh('sh ' + MOD + '/bin/setconfig.sh ' + iso + ' ' + en + ' ' + mode + ' ' + canvas + ' ' + pal + ' ' + pop + ' ' + sdr + ' ' + hp);
   if(out.indexOf('iso_gate=' + iso) >= 0 && out.indexOf('zoom_mode=' + mode) >= 0 && out.indexOf('ai_canvas=' + canvas) >= 0){
-    state.iso = iso; state.enable = en; render(); loadStatus();
-    toast(en ? '已保存，焦段策略下次构图生效' : '已保存，增强关闭');
+    state.iso = iso; state.enable = en; state.palette = pal; state.pop = pop; state.popSdr = sdr; state.popHp = hp;
+    render(); loadStatus();
+    toast('已保存（重启对应应用或软重启后生效）');
   }else{
     toast('保存失败：' + (out || '无返回').slice(0, 60));
   }
@@ -328,6 +368,10 @@ document.getElementById('restart').addEventListener('click', ()=>{
   sh('am force-stop ' + PKG);
   toast('已关闭相机，重新打开即生效');
   setTimeout(loadStatus, 900);
+});
+document.getElementById('restartGallery').addEventListener('click', ()=>{
+  sh('am force-stop ' + GALLERY_PKG);
+  toast('已关闭相册，重新打开即生效');
 });
 document.getElementById('refreshLog').addEventListener('click', loadLog);
 document.getElementById('refreshDiag').addEventListener('click', loadDiag);
