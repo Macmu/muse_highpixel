@@ -8,7 +8,7 @@
 
 | 路径 | 说明 |
 | --- | --- |
-| [`dist/muse_highpixel_v2.42_full.zip`](dist/muse_highpixel_v2.42_full.zip) | 本地构建的 KernelSU 模块完整包（v2.42 / versionCode 53；发布包不纳入 Git，旧版本见 `dist/archive/`） |
+| [`dist/muse_highpixel_v2.43_full.zip`](dist/muse_highpixel_v2.43_full.zip) | 本地构建的 KernelSU 模块完整包（v2.43 / versionCode 54；发布包不纳入 Git，旧版本见 `dist/archive/`） |
 | [`module/`](module/) | 模块展开目录：`module.prop`、挂载脚本、Zygisk 库、WebUI、相机配置与内置 LSPosed APK |
 | [`AiCompositionOnly/`](AiCompositionOnly/) | 内置 LSPosed 模块完整源码（当前版本 1.16.12 / versionCode 77） |
 | [`CHANGELOG.md`](CHANGELOG.md) | 版本更新日志 |
@@ -19,7 +19,7 @@
 
 - Zygisk 向 `com.oplus.camera` 注入 `libmuse_photo_v2.so` 与 `libmuse_trigger139.so`。
 - 提高普通拍照自动进入 25MP 超清链路的几率。
-- KernelSU WebUI 可开关增强并调整 ISO 门限（2000–6400）；门限越高越容易触发。
+- KernelSU WebUI 可开关增强并调整 ISO 门限（3200–6400）；门限越高越容易触发。
 - `post-fs-data.sh` 通过 bind mount 挂载模块内的 `camera_unit_feature_config.protobuf` 与 `oplus_camera_config`，开启相机侧相关功能入口。
 
 ### 2. AI 灵感构图（AiCompositionOnly）
@@ -36,7 +36,7 @@
 
 ## 安装
 
-1. 将 `dist/muse_highpixel_v2.42_full.zip` 放入手机，在 KernelSU 管理器中选择「安装模块」并刷入。
+1. 将 `dist/muse_highpixel_v2.43_full.zip` 放入手机，在 KernelSU 管理器中选择「安装模块」并刷入。
 2. 执行一次软重启：`adb shell su -c "ksud soft-reboot"`。
 3. 在 LSPosed 管理器中启用「AI 灵感构图」（`local.jiege.aicomposition`），作用域仅勾选相机 `com.oplus.camera`。
 4. 若之前已启用同包名模块，配置通常会沿用；首次安装后若相机仍无入口，确认系统应用挂载与 LSPosed 模块已加载，重启相机或软重启一次。

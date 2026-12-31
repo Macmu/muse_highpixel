@@ -1,0 +1,13 @@
+muse_highpixel v2.43 构建信息
+构建日期: 2026-12-31
+模块版本: v2.43 (versionCode 54)
+内置 APK: AiCompositionOnly 1.16.12 (versionCode 77)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.43_full.zip
+大小: 43007499 bytes
+SHA256: 969e381fdb0320f245fdf566d511bd491f05e35f1acef49a7135336eccaad23d
+内置 APK 大小: 3684475 bytes
+内置 APK MD5: 38c77c57f0c7f88301963c1afa45f96e
+主要整改:
+- ISO 滑轨范围收敛为 3200-6400，4800 均衡档居中
+- 移除低于 3200 的 ISO 门限设置

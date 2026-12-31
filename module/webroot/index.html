@@ -197,8 +197,8 @@ pre{background:var(--pre);border:1px solid var(--line-soft);border-radius:12px;p
         <div class="val"><span id="isoVal">6400</span><small>ISO</small></div>
       </div>
     </div>
-    <input type="range" id="iso" min="2000" max="6400" step="100" value="6400">
-    <div class="scale"><span>2000</span><span>3200 原厂</span><span>4800</span><span>6400</span></div>
+    <input type="range" id="iso" min="3200" max="6400" step="100" value="6400">
+    <div class="scale"><span>3200 原厂</span><span>4800</span><span>6400</span></div>
     <div class="chips">
       <div class="chip" data-iso="3200">保守</div>
       <div class="chip" data-iso="4800">均衡</div>
@@ -439,7 +439,7 @@ function loadConfig(){
   state.hpFx = hpfx ? (hpfx[1] === '1' ? 1 : 0) : 1;
   state.logLevel = lvl ? parseInt(lvl[1]) : 1;
   if(state.logLevel < 0 || state.logLevel > 2) state.logLevel = 1;
-  if(state.iso < 2000) state.iso = 2000;
+  if(state.iso < 3200) state.iso = 3200;
   if(state.iso > 6400) state.iso = 6400;
   render();
 }

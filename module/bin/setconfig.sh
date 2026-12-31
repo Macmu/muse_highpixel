@@ -27,7 +27,7 @@ case "$en" in 0|1) ;; *) en=1 ;; esac
 case "$mode" in official|native) ;; *) mode=native ;; esac
 case "$canvas" in 768|1024) ;; *) canvas=1024 ;; esac
 case "$iso" in ''|*[!0-9]*) iso=4800 ;; esac
-[ "$iso" -lt 2000 ] && iso=2000
+[ "$iso" -lt 3200 ] && iso=3200
 [ "$iso" -gt 6400 ] && iso=6400
 case "$palette" in 0|1) ;; *) palette=1 ;; esac
 case "$pop" in 0|1) ;; *) pop=1 ;; esac
@@ -39,7 +39,7 @@ case "$log_level" in 0|1|2) ;; *) log_level=1 ;; esac
 
 {
   echo "# enable=1 启用高像素增强，0 关闭"
-  echo "# ISO 门限上限，范围 2000-6400，越大越容易触发 25MP"
+  echo "# ISO 门限上限，范围 3200-6400，越大越容易触发 25MP"
   echo "# zoom_mode=native 按原生镜头分档，official 按整条官方焦段阶梯最近匹配"
   echo "# ai_canvas=1024 构图精度优先，768 省流提速优先"
   echo "# palette_enable=1 启用相册调色盘/色彩风格，0 关闭恢复原厂"
