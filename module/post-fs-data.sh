@@ -101,7 +101,13 @@ if [ -z "$PB_TAG" ] && [ "$HP_FX_EN" = "1" ] && [ -f "$MODDIR/config/camera_unit
     PB_TAG=".hp"
 fi
 
-if [ -n "$CFG_TAG" ] && [ -f "$MODDIR/config/oplus_camera_config$CFG_TAG" ]; then
+HP_CFG_SUFFIX=""
+if [ "$HP_FX_EN" = "1" ] && [ -f "$MODDIR/config/oplus_camera_config$CFG_TAG.hp" ]; then
+    HP_CFG_SUFFIX=".hp"
+fi
+if [ -f "$MODDIR/config/oplus_camera_config$CFG_TAG$HP_CFG_SUFFIX" ]; then
+    cp -f "$MODDIR/config/oplus_camera_config$CFG_TAG$HP_CFG_SUFFIX" "$ODM_STAGE/etc/camera/config/oplus_camera_config"
+elif [ -n "$CFG_TAG" ] && [ -f "$MODDIR/config/oplus_camera_config$CFG_TAG" ]; then
     cp -f "$MODDIR/config/oplus_camera_config$CFG_TAG" "$ODM_STAGE/etc/camera/config/oplus_camera_config"
 else
     cp -f "$MODDIR/config/oplus_camera_config" "$ODM_STAGE/etc/camera/config/oplus_camera_config"

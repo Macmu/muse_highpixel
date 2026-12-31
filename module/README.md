@@ -9,7 +9,7 @@
 5. **官方移轴模式（`tilt_enable`）**：移植 X9U 官方 `tilt_shift_mode`（后置五摄 + `com.oplus.camera.feature.tilt.shift` + `mode_data.db` 一次性自动重建 + `TiltShiftPhotoMode` NV12 用例与 `aps_algo_tilt_shift` 成片注入），不破坏 `.300` 原厂加密决策配置与 25MP 高像素 Hook。
 6. **普通录像 4K/60fps 滤镜解锁（`video_filter_4k60_enable`）**：解除普通录像（`commonVideo`）4K 与 60fps 下普通 `.bin` 滤镜的分辨率回落限制；高于 60fps（如 4K120）保持原厂冲突策略，选滤镜时按系统提示回落到 1080p30，不再出现“选中但不生效”。
 7. **XPan 显影实况照片 & 取景净化（`xpan_live_enable` / `xpan_clean_enable`）**：XPan 拍照自动合成带原厂快门声的 2.5s 负片显影实况照片（相机 XPAN 界面本身没有实况开关，开关在模块 WebUI）；可选开启取景净化去除遮罩羽化与显影动画（默认关闭以保留经典体验）。
-8. **哈苏超清滤镜、调色盘与柔光（`highpixel_effects_enable`）**：在哈苏超清（`highPixel`）模式补齐普通滤镜、调色盘预览/成片与柔光入口。
+8. **哈苏超清滤镜、调色盘与柔光（`highpixel_effects_enable`）**：X8U 的高像素模式与 X9 的哈苏超清是同一个 `highPixel` 模式；开启后把原厂 `com.oplus.camera.hasselblad.super.definition.support` 置 1，相机模式列表中“高像素”显示为“哈苏超清”（仍为 5000 万像素路径），并补齐普通滤镜、调色盘预览/成片与柔光入口。
 
 当前模块版本 **v2.19**（versionCode 30），内置 **AiCompositionOnly 1.15.0**（versionCode 62）。
 
