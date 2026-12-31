@@ -19,9 +19,10 @@ import local.jiege.aicomposition.FeaturePrefs;
  *     sat_photo_case (and full_size variant) so HAL carries capture_yuv NV12 streams.
  *  3. ApsProcessor.createMetaItemInfo: insert aps_algo_tilt_shift before aps_algo_rotate_mirror when
  *     mbTiltShiftOpen && mTiltShiftBlurValue > 0.
- *  4. PreviewResultHelper.setApsDecisionResult: track & steer TiltShift capture decision to NV12 MFNR
- *     without modifying the encrypted .300 oplus_camera_preview_decision_config.json or conflicting
- *     with libmuse_photo_v2.so's native decision hook.
+ *  4. PreviewResultHelper.setApsDecisionResult: steer TiltShift capture decision to plain NV12 MFNR
+ *     (ApsConstant.FEATURE_TYPE_MFNR=3, SCENE_MODE_MFNR=9, ImageFormat.YUV_420_888=35) without
+ *     replacing encrypted .300 oplus_camera_preview_decision_config.json or conflicting with
+ *     libmuse_photo_v2.so's native ApsPreviewDecisionJson hook.
  */
 public final class TiltShiftHooks {
     private static final String TAG = "[MuseTilt] ";
@@ -29,6 +30,11 @@ public final class TiltShiftHooks {
     private static final String TILT_FEATURE_KEY = "com.oplus.feature.tilt.shift.photo.support";
     private static final String TILT_SHIFT_ALGO = "aps_algo_tilt_shift";
     private static final String ROTATE_MIRROR = "aps_algo_rotate_mirror";
+
+    // Verified against com.oplus.ocs.camera.common.util.ApsConstant
+    private static final int FORMAT_YUV_420_888 = 35;
+    private static final int FEATURE_TYPE_MFNR = 3;
+    private static final int SCENE_MODE_MFNR = 9;
 
     private static volatile boolean tiltSessionActive;
     private static volatile boolean loggedDecision;
@@ -76,9 +82,11 @@ public final class TiltShiftHooks {
                     @Override protected void afterHookedMethod(MethodHookParam param) {
                         if (param.hasThrowable()) return;
                         boolean isTilt = tiltShift.isInstance(param.thisObject);
-                        tiltSessionActive = isTilt;
+                        if (isTilt != tiltSessionActive) {
+                            tiltSessionActive = isTilt;
+                            if (isTilt) loggedDecision = false;
+                        }
                         if (!isTilt) return;
-                        loggedDecision = false;
                         String useCase = (String) param.getResult();
                         String withYuv = "sat_photo_none_yuv_case".equals(useCase) ? "sat_photo_case"
                                 : "sat_photo_none_yuv_full_size_case".equals(useCase) ? "sat_photo_full_size_case" : null;
@@ -108,11 +116,15 @@ public final class TiltShiftHooks {
                     String[] algorithms = (String[]) XposedHelpers.callMethod(meta, "get", algorithmKey);
                     if (algorithms == null) return;
                     List<String> updated = new ArrayList<>(Arrays.asList(algorithms));
-                    if (updated.contains(TILT_SHIFT_ALGO)) return;
-                    int insertion = updated.indexOf(ROTATE_MIRROR);
-                    updated.add(insertion < 0 ? updated.size() : insertion, TILT_SHIFT_ALGO);
-                    XposedHelpers.callMethod(meta, "setParameter", algorithmKey, (Object) updated.toArray(new String[0]));
-                    XposedBridge.log(TAG + "capture algo added: " + updated);
+                    if (!updated.contains(TILT_SHIFT_ALGO)) {
+                        int insertion = updated.indexOf(ROTATE_MIRROR);
+                        updated.add(insertion < 0 ? updated.size() : insertion, TILT_SHIFT_ALGO);
+                        XposedHelpers.callMethod(meta, "setParameter", algorithmKey, (Object) updated.toArray(new String[0]));
+                    }
+                    XposedBridge.log(TAG + "capture algo=" + updated
+                            + " fmt=" + readIntField(tag, "mRequestFormat", -1)
+                            + " feat=" + readIntField(tag, "mApsDecisionFeatureType", -1)
+                            + " reqNum=" + readIntField(tag, "mRequestNum", -1));
                 } catch (Throwable t) {
                     XposedBridge.log(TAG + "capture algo update failed: " + t);
                 }
@@ -120,11 +132,6 @@ public final class TiltShiftHooks {
         });
     }
 
-    /**
-     * In TiltShiftPhotoMode, inspect DecisionResult (and ensure NV12 format when stock .300
-     * preview decision routes tiltShift to a RAW/HDR/HybridRaw path). Preserves stock encrypted
-     * .300 decision file and avoids touching ApsPreviewDecisionJson::parseJsonData (used by 25MP).
-     */
     private static void hookDecisionGuard(ClassLoader classLoader) {
         Class<?> decisionCls = XposedHelpers.findClassIfExists(
                 SDK + "consumer.apsAdapter.adapter.ApsAdapterDecision$DecisionResult", classLoader);
@@ -140,52 +147,43 @@ public final class TiltShiftHooks {
                         if (dr == null) return;
                         if (!loggedDecision) {
                             loggedDecision = true;
-                            XposedBridge.log(TAG + "initial .300 DecisionResult: " + summarizeDecision(dr));
+                            XposedBridge.log(TAG + "stock .300 DecisionResult: fmt=" + readIntField(dr, "mRequestFormat", -1)
+                                    + " feat=" + readIntField(dr, "mApsDecisionFeatureType", -1)
+                                    + " scene=" + readIntField(dr, "mApsDecisionSceneMode", -1)
+                                    + " cnt=" + readIntField(dr, "mMultiFrameCount", -1)
+                                    + " case=" + readObjField(dr, "mCaseAlgoName"));
                         }
-                        // If .300 routed tiltShift to a non-NV12/RAW/HDR path (ImageFormat.YUV_420_888=35 or NV21=17),
-                        // gently steer format/feature to plain MFNR NV12 only if currently RAW/P010.
-                        steerTiltDecisionToNv12(dr);
+                        steerTiltDecisionToMfnr(dr);
                     }
                 });
     }
 
-    private static void steerTiltDecisionToNv12(Object dr) {
+    private static void steerTiltDecisionToMfnr(Object dr) {
         try {
-            // Check requestFormat: Android ImageFormat.YUV_420_888 = 35, RAW_SENSOR = 32, YCBCR_P010 = 54
             int reqFmt = readIntField(dr, "mRequestFormat", -1);
-            int featType = readIntField(dr, "mApsFeatureType", -1);
-            if (reqFmt == 32 || reqFmt == 54 || reqFmt == 37 || reqFmt == 38) {
-                // Force NV12 (35 = YUV_420_888 / NV12 in OPLUS APS), plain MFNR (mApsFeatureType=1, bracket=0)
-                setIntFieldIfExists(dr, "mRequestFormat", 35);
-                setIntFieldIfExists(dr, "mCaptureFormat", 35);
-                setIntFieldIfExists(dr, "mApsFeatureType", 1);
-                setIntFieldIfExists(dr, "mApsBracketMode", 0);
-                setIntFieldIfExists(dr, "mMultiFrameCount", 1);
-                setObjFieldIfExists(dr, "mApsAlgoFlag", new String[0]);
-            }
+            int feat = readIntField(dr, "mApsDecisionFeatureType", -1);
+            if (reqFmt == FORMAT_YUV_420_888 && feat == FEATURE_TYPE_MFNR) return;
+            // Steer non-NV12 / HybridRaw / TurboHDR decision cleanly to plain NV12 MFNR
+            setIntFieldIfExists(dr, "mRequestFormat", FORMAT_YUV_420_888);
+            setIntFieldIfExists(dr, "mApsDecisionFeatureType", FEATURE_TYPE_MFNR);
+            setIntFieldIfExists(dr, "mBeforeAlgoFeatureType", FEATURE_TYPE_MFNR);
+            setIntFieldIfExists(dr, "mCurrentAlgoFeatureType", FEATURE_TYPE_MFNR);
+            setIntFieldIfExists(dr, "mApsDecisionSceneMode", SCENE_MODE_MFNR);
+            setIntFieldIfExists(dr, "mApsBracketMode", 0);
+            setIntFieldIfExists(dr, "mMultiFrameCount", 1);
+            setIntFieldIfExists(dr, "mPreCollectFrameCount", 0);
+            setIntFieldIfExists(dr, "mZslFrameCnt", 0);
+            setIntFieldIfExists(dr, "mMFSRFrameCount", 0);
+            setIntFieldIfExists(dr, "mApsDecisionShowHdrIcon", 0);
+            setIntFieldIfExists(dr, "mSupportQuickJpeg", 0);
+            setIntFieldIfExists(dr, "mIsHdrFusion", 0);
+            setBoolFieldIfExists(dr, "mbRequestMixedFormat", false);
+            setObjFieldIfExists(dr, "mCaseAlgoName", "ALGO_MFNR");
+            setObjFieldIfExists(dr, "mApsAlgoFlag", new String[0]);
+            setObjFieldIfExists(dr, "mCaptureEVList", null);
+            setObjFieldIfExists(dr, "mPreEVList", null);
         } catch (Throwable ignored) {
         }
-    }
-
-    private static String summarizeDecision(Object dr) {
-        StringBuilder sb = new StringBuilder();
-        for (Field f : dr.getClass().getDeclaredFields()) {
-            if (Modifier.isStatic(f.getModifiers())) continue;
-            String n = f.getName();
-            if (!(n.contains("Format") || n.contains("Feature") || n.contains("Algo")
-                    || n.contains("Frame") || n.contains("Bracket") || n.contains("Scene")
-                    || n.contains("CaptureMode") || n.contains("Hdr"))) continue;
-            try {
-                f.setAccessible(true);
-                Object v = f.get(dr);
-                if (v instanceof String[]) v = Arrays.toString((String[]) v);
-                else if (v instanceof int[]) v = Arrays.toString((int[]) v);
-                if (sb.length() > 0) sb.append(", ");
-                sb.append(n).append('=').append(v);
-            } catch (Throwable ignored) {
-            }
-        }
-        return sb.toString();
     }
 
     private static int readIntField(Object obj, String name, int def) {
@@ -197,6 +195,15 @@ public final class TiltShiftHooks {
         }
     }
 
+    private static Object readObjField(Object obj, String name) {
+        try {
+            Field f = XposedHelpers.findFieldIfExists(obj.getClass(), name);
+            return f != null ? f.get(obj) : null;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     private static void setIntFieldIfExists(Object obj, String name, int value) {
         try {
             Field f = XposedHelpers.findFieldIfExists(obj.getClass(), name);
@@ -205,10 +212,18 @@ public final class TiltShiftHooks {
         }
     }
 
+    private static void setBoolFieldIfExists(Object obj, String name, boolean value) {
+        try {
+            Field f = XposedHelpers.findFieldIfExists(obj.getClass(), name);
+            if (f != null && f.getType() == boolean.class) f.setBoolean(obj, value);
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static void setObjFieldIfExists(Object obj, String name, Object value) {
         try {
             Field f = XposedHelpers.findFieldIfExists(obj.getClass(), name);
-            if (f != null && f.getType().isInstance(value)) f.set(obj, value);
+            if (f != null && (value == null || f.getType().isInstance(value))) f.set(obj, value);
         } catch (Throwable ignored) {
         }
     }

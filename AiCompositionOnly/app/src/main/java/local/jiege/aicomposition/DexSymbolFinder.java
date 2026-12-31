@@ -38,7 +38,7 @@ import org.json.JSONObject;
  */
 public final class DexSymbolFinder {
     private static final String TAG = "[MuseSymbols] ";
-    private static final int CACHE_VERSION = 2;
+    private static final int CACHE_VERSION = 3;
 
     private static volatile CameraSymbols cachedCamera;
 
@@ -816,9 +816,9 @@ public final class DexSymbolFinder {
             if (!(insn instanceof ReferenceInstruction)) continue;
             Object ref = ((ReferenceInstruction) insn).getReference();
             if (!(ref instanceof FieldReference)) continue;
-            Opcode op = insn.getOpcode();
-            boolean isWrite = op.name.startsWith("IPUT") || op.name.startsWith("SPUT");
-            boolean isRead = op.name.startsWith("IGET") || op.name.startsWith("SGET");
+            String opName = insn.getOpcode().name();
+            boolean isWrite = opName.startsWith("IPUT") || opName.startsWith("SPUT");
+            boolean isRead = opName.startsWith("IGET") || opName.startsWith("SGET");
             if (writesOnly ? !isWrite : !isRead) continue;
             FieldReference fr = (FieldReference) ref;
             if (!ownerDesc.equals(fr.getDefiningClass())) continue;
