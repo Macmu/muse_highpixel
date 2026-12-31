@@ -1,0 +1,14 @@
+muse_highpixel v2.35 构建信息
+构建日期: 2026-12-31
+模块版本: v2.35 (versionCode 46)
+内置 APK: AiCompositionOnly 1.16.7 (versionCode 72)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.35_full.zip
+大小: 36551476 bytes
+SHA256: b59cb48b536a9a45e5d1b061c49ca40585474a1bc9f65929a1ea13831c484d39
+内置 APK 大小: 3684475 bytes
+内置 APK MD5: 5434bf68eef903276a47ec2cafb9628b
+主要整改:
+- POP 模式隐藏左下角原生美颜按钮 camera_menu_left_enter_button，避免偶发显示盖住微距按钮
+- 在 setVisibility/onAttachedToWindow/setAlpha 与进入 POP 的模式切换时统一隐藏，微距按钮不受影响
+- 保留 POP 胶囊卡片样式与柔光下隐藏灵感构图入口修复

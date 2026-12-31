@@ -33,6 +33,7 @@ public final class AiCompositionModeGate {
     private static volatile int gen;
     private static int aiButtonId;
     private static int guideButtonId;
+    private static int legacyLeftButtonId;
     private static boolean setVisibilityHooked;
 
     private AiCompositionModeGate() {}
@@ -53,6 +54,7 @@ public final class AiCompositionModeGate {
             if (ctx != null) {
                 aiButtonId = ctx.getResources().getIdentifier("ai_composition_switch_button", "id", CAMERA_PKG);
                 guideButtonId = ctx.getResources().getIdentifier("camera_menu_right_enter_button_ai_capture_guide", "id", CAMERA_PKG);
+                legacyLeftButtonId = ctx.getResources().getIdentifier("camera_menu_left_enter_button", "id", CAMERA_PKG);
             }
             hookVisibility();
             final Method getMode = loader.loadClass("jp.a").getMethod("j");
@@ -69,7 +71,8 @@ public final class AiCompositionModeGate {
                     if (aiButtonId == 0 && act.getResources() != null) {
                         aiButtonId = act.getResources().getIdentifier("ai_composition_switch_button", "id", CAMERA_PKG);
                         guideButtonId = act.getResources().getIdentifier("camera_menu_right_enter_button_ai_capture_guide", "id", CAMERA_PKG);
-                        XposedBridge.log(TAG + "resolved ids ai=" + aiButtonId + " guide=" + guideButtonId);
+                        legacyLeftButtonId = act.getResources().getIdentifier("camera_menu_left_enter_button", "id", CAMERA_PKG);
+                        XposedBridge.log(TAG + "resolved ids ai=" + aiButtonId + " guide=" + guideButtonId + " left=" + legacyLeftButtonId);
                     }
                     String m = (String) getMode.invoke(presenter);
                     if (m == null) return;
@@ -90,7 +93,7 @@ public final class AiCompositionModeGate {
                     }
                 }
             });
-            XposedBridge.log(TAG + "installed ai=" + aiButtonId + " guide=" + guideButtonId);
+            XposedBridge.log(TAG + "installed ai=" + aiButtonId + " guide=" + guideButtonId + " left=" + legacyLeftButtonId);
         } catch (Throwable t) {
             XposedBridge.log(TAG + "install failed: " + t);
         }
@@ -103,8 +106,17 @@ public final class AiCompositionModeGate {
                 @Override protected void beforeHookedMethod(MethodHookParam param) {
                     if (!(param.thisObject instanceof View) || param.args.length == 0 || !(param.args[0] instanceof Integer)) return;
                     View v = (View) param.thisObject;
-                    if (!isGuarded(v)) return;
                     int vis = (Integer) param.args[0];
+                    if (isLegacyLeft(v)) {
+                        // POP has no beauty entry; the left beauty button shares the macro button
+                        // position and occasionally resurfaces above it.
+                        if ("retroCamera".equals(activeMode) && vis != View.GONE) {
+                            param.args[0] = View.GONE;
+                            hiddenByUs.put(v, Boolean.TRUE);
+                        }
+                        return;
+                    }
+                    if (!isGuarded(v)) return;
                     boolean allow = ALLOWED.contains(activeMode);
                     if (!allow && vis != View.GONE) {
                         param.args[0] = View.GONE;
@@ -121,7 +133,9 @@ public final class AiCompositionModeGate {
                 @Override protected void afterHookedMethod(MethodHookParam param) {
                     if (!(param.thisObject instanceof View)) return;
                     View v = (View) param.thisObject;
-                    if (!isGuarded(v) || ALLOWED.contains(activeMode)) return;
+                    boolean hide = isLegacyLeft(v) ? "retroCamera".equals(activeMode)
+                            : (isGuarded(v) && !ALLOWED.contains(activeMode));
+                    if (!hide) return;
                     if (v.getVisibility() != View.GONE) {
                         v.setVisibility(View.GONE);
                         hiddenByUs.put(v, Boolean.TRUE);
@@ -132,7 +146,9 @@ public final class AiCompositionModeGate {
                 @Override protected void afterHookedMethod(MethodHookParam param) {
                     if (!(param.thisObject instanceof View)) return;
                     View v = (View) param.thisObject;
-                    if (!isGuarded(v) || ALLOWED.contains(activeMode)) return;
+                    boolean hide = isLegacyLeft(v) ? "retroCamera".equals(activeMode)
+                            : (isGuarded(v) && !ALLOWED.contains(activeMode));
+                    if (!hide) return;
                     if (v.getVisibility() != View.GONE) {
                         v.setVisibility(View.GONE);
                         hiddenByUs.put(v, Boolean.TRUE);
@@ -153,12 +169,17 @@ public final class AiCompositionModeGate {
         return "AICompositionEnterButton".equals(cn);
     }
 
+    private static boolean isLegacyLeft(View v) {
+        return v != null && legacyLeftButtonId != 0 && v.getId() == legacyLeftButtonId;
+    }
+
     private static void applyMode(Activity act, int g, long unused) {
         if (act == null || act.isDestroyed() || g != gen) return;
         View root = act.getWindow() == null ? null : act.getWindow().getDecorView();
         if (root == null) return;
         boolean allow = ALLOWED.contains(activeMode);
         walk(root, allow);
+        if ("retroCamera".equals(activeMode)) walkHideLegacyLeft(root);
         if (allow && !hiddenByUs.isEmpty()) {
             for (View v : new java.util.ArrayList<>(hiddenByUs.keySet())) {
                 if (v == null) continue;
@@ -167,6 +188,22 @@ public final class AiCompositionModeGate {
                 }
                 hiddenByUs.remove(v);
             }
+        }
+    }
+
+
+    private static void walkHideLegacyLeft(View v) {
+        if (v == null) return;
+        if (isLegacyLeft(v)) {
+            if (v.getVisibility() != View.GONE) {
+                v.setVisibility(View.GONE);
+                hiddenByUs.put(v, Boolean.TRUE);
+            }
+            return;
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) walkHideLegacyLeft(g.getChildAt(i));
         }
     }
 

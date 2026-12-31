@@ -1,5 +1,17 @@
 # 更新日志
 
+## v2.35 (versionCode 46) — 2026-12-31
+
+### POP 左下角美颜按钮串页修复
+- POP（retroCamera）模式下强制隐藏 `camera_menu_left_enter_button`（相机原生“美颜”左下角入口），避免其偶发恢复显示并覆盖同位置的 `macro_switch_button` 微距按钮。
+- 在 `AiCompositionModeGate` 增加独立的左下角控件识别与处理：`setVisibility`、`onAttachedToWindow`、`setAlpha` 三个路径在 POP 模式下一律置为 GONE，并在切换进 POP 时遍历视图树立即隐藏；切回照片/人像等允许模式时按原逻辑恢复，不影响这些模式的美颜入口。
+
+### 验证
+- 真机软重启后 `compat_ok=1`，日志显示 `left=2131296569` 已解析；POP 模式 uiautomator 中不再出现 `camera_menu_left_enter_button` / `美颜已关闭`，`macro_switch_button`（微距已开启）保留且左下角显示正常。
+- POP 柔光选择后仍不出现“辅助构图”按钮，微距按钮保持可见。
+- 模块 v2.35（versionCode 46），内置 APK 1.16.7（versionCode 72）。
+
+
 ## v2.34 (versionCode 45) — 2026-12-31
 
 ### POP 滤镜卡选中动画与样式收尾

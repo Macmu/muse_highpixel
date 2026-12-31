@@ -8,9 +8,9 @@
 
 | 路径 | 说明 |
 | --- | --- |
-| [`dist/muse_highpixel_v2.34_full.zip`](dist/muse_highpixel_v2.34_full.zip) | 可直接刷入的 KernelSU 模块完整包（v2.34 / versionCode 45，旧版本见 `dist/archive/`） |
+| [`dist/muse_highpixel_v2.35_full.zip`](dist/muse_highpixel_v2.35_full.zip) | 可直接刷入的 KernelSU 模块完整包（v2.35 / versionCode 46，旧版本见 `dist/archive/`） |
 | [`module/`](module/) | 模块展开目录：`module.prop`、挂载脚本、Zygisk 库、WebUI、相机配置与内置 LSPosed APK |
-| [`AiCompositionOnly/`](AiCompositionOnly/) | 内置 LSPosed 模块完整源码（当前版本 1.16.6 / versionCode 71） |
+| [`AiCompositionOnly/`](AiCompositionOnly/) | 内置 LSPosed 模块完整源码（当前版本 1.16.7 / versionCode 72） |
 | [`CHANGELOG.md`](CHANGELOG.md) | 版本更新日志 |
 
 ## 功能
@@ -36,7 +36,7 @@
 
 ## 安装
 
-1. 将 `dist/muse_highpixel_v2.34_full.zip` 放入手机，在 KernelSU 管理器中选择「安装模块」并刷入。
+1. 将 `dist/muse_highpixel_v2.35_full.zip` 放入手机，在 KernelSU 管理器中选择「安装模块」并刷入。
 2. 执行一次软重启：`adb shell su -c "ksud soft-reboot"`。
 3. 在 LSPosed 管理器中启用「AI 灵感构图」（`local.jiege.aicomposition`），作用域仅勾选相机 `com.oplus.camera`。
 4. 若之前已启用同包名模块，配置通常会沿用；首次安装后若相机仍无入口，确认系统应用挂载与 LSPosed 模块已加载，重启相机或软重启一次。
