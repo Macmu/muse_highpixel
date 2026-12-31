@@ -23,6 +23,7 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -86,11 +87,31 @@ final class AiCompositionCloud {
     private static final int MAX_ATTEMPTS = 4;
     private static final long RETRY_INTERVAL_MS = 1500;
 
-    /** Bounded pool so repeated cloud timeouts cannot accumulate unbounded threads and bitmaps. */
+    /** Worker pool for frame decode/upload rounds; never waits on tasks submitted to itself. */
     private static final ExecutorService CLOUD_POOL = new ThreadPoolExecutor(
             2, 4, 30L, TimeUnit.SECONDS, new ArrayBlockingQueue<>(8),
             r -> {
                 Thread t = new Thread(r, "AiCompositionCloud");
+                t.setDaemon(true);
+                return t;
+            },
+            new ThreadPoolExecutor.AbortPolicy());
+
+    /** Separate pool for blocking cloud IPC callTask so workers cannot starve their own task. */
+    private static final ExecutorService IPC_POOL = new ThreadPoolExecutor(
+            1, 4, 30L, TimeUnit.SECONDS, new SynchronousQueue<>(),
+            r -> {
+                Thread t = new Thread(r, "AiCompositionIpc");
+                t.setDaemon(true);
+                return t;
+            },
+            new ThreadPoolExecutor.AbortPolicy());
+
+    /** Session close uses its own single daemon thread; a full queue must not leak sessions silently. */
+    private static final ExecutorService CLOSE_POOL = new ThreadPoolExecutor(
+            1, 1, 0L, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(4),
+            r -> {
+                Thread t = new Thread(r, "AiCompositionClose");
                 t.setDaemon(true);
                 return t;
             },
@@ -433,7 +454,16 @@ final class AiCompositionCloud {
                 logK(TAG + "close old session failed: " + error);
             }
         };
-        if (!executeCloud(closer)) logK(TAG + "cloud queue full; session close deferred");
+        if (!executeClose(closer)) logK(TAG + "close queue full; session close skipped");
+    }
+
+    private static boolean executeClose(Runnable task) {
+        try {
+            CLOSE_POOL.execute(task);
+            return true;
+        } catch (RejectedExecutionException full) {
+            return false;
+        }
     }
 
     private static String invokeWithTimeout(Object sess, Method method, String request, Bitmap bitmap, long timeoutMs)
@@ -452,10 +482,10 @@ final class AiCompositionCloud {
             }
         };
         try {
-            CLOUD_POOL.execute(callTask);
+            IPC_POOL.execute(callTask);
         } catch (RejectedExecutionException full) {
             try { bitmap.recycle(); } catch (Throwable ignored) {}
-            throw new IllegalStateException("cloud pool busy", full);
+            throw new IllegalStateException("cloud ipc busy", full);
         }
         boolean done;
         try {

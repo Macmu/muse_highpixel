@@ -1,0 +1,12 @@
+muse_highpixel v2.48 构建信息
+构建日期: 2027-01-01
+模块版本: v2.48 (versionCode 59)
+内置 APK: AiCompositionOnly 1.16.16 (versionCode 81)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.48_full.zip
+大小: 43011739 bytes
+SHA256: dd7c933bf0728f6d8fac188a976019231384ef0b8cf5a7e9a69f1059914395ed
+内置 APK 大小: 3684471 bytes
+内置 APK MD5: b1aad0b38e34e4a4c2d4f932d9becd93
+主要整改:
+- v2.48 复核整改第三批（云端 IPC 隔离、fallback 挂载回滚、mode_data.db 备份、资源名懒解析、UI aria 同步）

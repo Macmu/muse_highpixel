@@ -1,6 +1,5 @@
 package local.jiege.aicomposition.highpixel;
 
-import android.app.AndroidAppHelper;
 import android.content.res.Resources;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
@@ -36,6 +35,7 @@ public final class HighPixelEffectsHooks {
     private static final Set<String> answered = Collections.synchronizedSet(new HashSet<>());
     private static volatile int resModeName = 0x7f110380;      // fallback string/camera_hasselblad_super_definition
     private static volatile int resShortcutName = 0x7f1106f2;  // fallback string/camera_shortcut_hasselblad_super_definition
+    private static volatile boolean nameIdsResolved;
     private static final String MODE_SHORT_NAME = "超清";
     private static boolean deferHooked;
     private static boolean modeNameHooked;
@@ -52,21 +52,32 @@ public final class HighPixelEffectsHooks {
         guard("short-mode-name", HighPixelEffectsHooks::hookShortModeName);
     }
 
+    private static void resolveNameIds(Resources res) {
+        if (nameIdsResolved || res == null) return;
+        synchronized (HighPixelEffectsHooks.class) {
+            if (nameIdsResolved) return;
+            try {
+                int id = res.getIdentifier("camera_hasselblad_super_definition", "string", "com.oplus.camera");
+                if (id != 0) resModeName = id;
+                id = res.getIdentifier("camera_shortcut_hasselblad_super_definition", "string", "com.oplus.camera");
+                if (id != 0) resShortcutName = id;
+                if (resModeName != 0 && resShortcutName != 0) {
+                    nameIdsResolved = true;
+                    XposedBridge.log(TAG + "mode name resource ids resolved=" + resModeName + "/" + resShortcutName);
+                }
+            } catch (Throwable ignored) {}
+        }
+    }
+
     private static void hookShortModeName() {
         if (modeNameHooked) return;
-        try {
-            android.app.Application app = AndroidAppHelper.currentApplication();
-            if (app != null && app.getResources() != null) {
-                int id = app.getResources().getIdentifier("camera_hasselblad_super_definition", "string", "com.oplus.camera");
-                if (id != 0) resModeName = id;
-                id = app.getResources().getIdentifier("camera_shortcut_hasselblad_super_definition", "string", "com.oplus.camera");
-                if (id != 0) resShortcutName = id;
-            }
-        } catch (Throwable ignored) {}
         final XC_MethodHook nameHook = new XC_MethodHook() {
             @Override protected void afterHookedMethod(MethodHookParam param) {
                 if (!FeaturePrefs.highPixelEffectsEnabled()) return;
                 if (param.args == null || param.args.length == 0 || !(param.args[0] instanceof Integer)) return;
+                if (!nameIdsResolved && param.thisObject instanceof Resources) {
+                    resolveNameIds((Resources) param.thisObject);
+                }
                 int id = (Integer) param.args[0];
                 if (id == resModeName || id == resShortcutName) {
                     param.setResult(MODE_SHORT_NAME);

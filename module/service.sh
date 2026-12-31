@@ -74,8 +74,19 @@ fi
 # Fail closed: keep compat_ok=0 until camera version AND overlay mount both succeed.
 setprop persist.sys.muse_highpixel.compat_ok 0 2>/dev/null
 logk "compat build=${BUILD_ID:-unknown} camera=${CAM_VER:-unknown} ok=$COMPAT_OK"
+BOUND_TARGETS_FILE="$MODDIR/.bound_targets"
+rollback_bound_targets() {
+    [ -f "$BOUND_TARGETS_FILE" ] || return 0
+    while IFS= read -r dst; do
+        [ -n "$dst" ] || continue
+        umount -l "$dst" >> "$LOG" 2>&1 || true
+        logk "rolled back bind $dst"
+    done < "$BOUND_TARGETS_FILE"
+    rm -f "$BOUND_TARGETS_FILE" 2>/dev/null
+}
 abort_incompat() {
-    logk "$1; removed staged overlays and skipped feature staging"
+    logk "$1; rolling back overlays and skipping feature staging"
+    rollback_bound_targets
     rm -rf "$MODDIR/system/odm" 2>/dev/null
     rm -f "$MODDIR/.mount_fail" 2>/dev/null
     setprop persist.sys.muse_highpixel.compat_ok 0 2>/dev/null
@@ -83,6 +94,7 @@ abort_incompat() {
     logk "service done"
     exit 0
 }
+rm -f "$BOUND_TARGETS_FILE" 2>/dev/null
 if [ "$COMPAT_OK" != "1" ]; then
     abort_incompat "compat mismatch"
 fi
@@ -103,6 +115,7 @@ if [ -x "$NM" ]; then
     if "$NM" module load "$MODDIR" >> "$LOG" 2>&1; then
         logk "nm module load ok"
     else
+        "$NM" module unload "$MODDIR" >/dev/null 2>&1 || true
         abort_incompat "nm module load failed"
     fi
 else
@@ -110,11 +123,13 @@ else
     CFG_DIR="/odm/etc/camera/config"
     MOUNT_FAIL_FILE="$MODDIR/.mount_fail"
     rm -f "$MOUNT_FAIL_FILE"
+    : > "$BOUND_TARGETS_FILE"
     bind_existing() {
         src="$1"; dst="$2"
         [ -f "$src" ] || return 0
         if [ -e "$dst" ]; then
             if mount --bind "$src" "$dst" >> "$LOG" 2>&1; then
+                echo "$dst" >> "$BOUND_TARGETS_FILE"
                 logk "bound $dst"
             else
                 logk "bind failed $dst"
@@ -141,7 +156,7 @@ else
     if [ -f "$MOUNT_FAIL_FILE" ]; then
         abort_incompat "fallback mount failed or missing target"
     fi
-    rm -f "$MOUNT_FAIL_FILE"
+    rm -f "$MOUNT_FAIL_FILE" "$BOUND_TARGETS_FILE"
 fi
 setprop persist.sys.muse_highpixel.compat_ok 1 2>/dev/null
 logk "compat verified; overlays active"
@@ -203,11 +218,15 @@ if [ -d "$APP" ]; then
         grep -a -q "tiltShift" "$MODE_DB" 2>/dev/null && HAS_TILT=1
         if [ "$TILT_EN" = "1" ] && [ "$HAS_TILT" = "0" ] && [ "$LAST_TILT_STATE" != "1" ]; then
             am force-stop com.oplus.camera >/dev/null 2>&1 || true
+            cp -f "$MODE_DB" "$MODDIR/mode_data.db.bak" 2>/dev/null || true
+            chmod 600 "$MODDIR/mode_data.db.bak" 2>/dev/null || true
             rm -f "$MODE_DB" "${MODE_DB}-wal" "${MODE_DB}-shm" "${MODE_DB}-journal" 2>>"$LOG"
             echo "1" > "$TILT_STATE_FILE"
             logk "mode_data.db reset once to register tiltShift"
         elif [ "$TILT_EN" = "0" ] && [ "$HAS_TILT" = "1" ] && [ "$LAST_TILT_STATE" != "0" ]; then
             am force-stop com.oplus.camera >/dev/null 2>&1 || true
+            cp -f "$MODE_DB" "$MODDIR/mode_data.db.bak" 2>/dev/null || true
+            chmod 600 "$MODDIR/mode_data.db.bak" 2>/dev/null || true
             rm -f "$MODE_DB" "${MODE_DB}-wal" "${MODE_DB}-shm" "${MODE_DB}-journal" 2>>"$LOG"
             echo "0" > "$TILT_STATE_FILE"
             logk "mode_data.db reset once to remove tiltShift"

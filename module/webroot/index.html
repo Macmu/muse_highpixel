@@ -98,6 +98,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 .chip{flex:1;text-align:center;padding:8px 6px;border-radius:9px;background:transparent;border:1px solid transparent;
   font-size:12.5px;font-weight:600;color:var(--sub);transition:.18s;cursor:pointer;user-select:none}
 .chip.active{background:var(--chip-active);color:var(--chip-active-txt);box-shadow:0 2px 8px rgba(47,107,255,.25)}
+.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .zoom-list{margin-top:12px;border:1px solid var(--line-soft);border-radius:15px;background:var(--surface-2);overflow:hidden}
 .zoom-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px}
 .zoom-item+.zoom-item{border-top:1px solid var(--line-soft)}
@@ -592,7 +593,11 @@ document.getElementById('iso').addEventListener('input', e=>{
   state.iso = parseInt(e.target.value);
   document.getElementById('isoVal').textContent = state.iso;
   setPct();
-  document.querySelectorAll('.chip[data-iso]').forEach(c=>c.classList.toggle('active', parseInt(c.dataset.iso) === state.iso));
+  document.querySelectorAll('.chip[data-iso]').forEach(c=>{
+    const on = parseInt(c.dataset.iso) === state.iso;
+    c.classList.toggle('active', on);
+    c.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
 });
 
 document.querySelectorAll('.chip[data-iso]').forEach(c=>{
@@ -601,7 +606,11 @@ document.querySelectorAll('.chip[data-iso]').forEach(c=>{
     document.getElementById('iso').value = String(state.iso);
     document.getElementById('isoVal').textContent = state.iso;
     setPct();
-    document.querySelectorAll('.chip[data-iso]').forEach(x=>x.classList.toggle('active', x === c));
+    document.querySelectorAll('.chip[data-iso]').forEach(x=>{
+      const on = x === c;
+      x.classList.toggle('active', on);
+      x.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
   });
 });
 

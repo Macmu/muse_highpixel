@@ -1,5 +1,16 @@
 # 更新日志
 
+## v2.48 (versionCode 59) — 2027-01-01
+
+### 复核整改第三批：云端 IPC 隔离、挂载回滚与资源解析时机
+- `AiCompositionCloud` 拆分执行器：worker 使用有界 `CLOUD_POOL`，阻塞云端 IPC 使用独立 `IPC_POOL`，session 关闭使用独立单线程 `CLOSE_POOL`，避免 worker 等待同一池任务造成饥饿；队列满时回收 bitmap 并返回失败。
+- `service.sh` fallback bind 记录已成功目标到 `.bound_targets`，挂载失败时逆序 `umount -l` 回滚并删除 staged overlay；NoMount 加载失败时尝试 `module unload`。
+- `mode_data.db` 重建前先备份到 `module/mode_data.db.bak`（权限 600）。
+- `HighPixelEffectsHooks` 模式名资源 ID 改为首次 `Resources.getString/getText` 回调时用当前 `Resources` 懒解析资源名，避免应用上下文尚未创建时退回硬编码 ID。
+- WebUI ISO chip/slider 同步更新 `aria-pressed`，chip 增加 `:focus-visible` 焦点样式。
+- 内置 APK 升级到 AiCompositionOnly 1.16.16（versionCode 81）。
+
+
 ## v2.47 (versionCode 58) — 2026-12-31
 
 ### 复核整改第二批：交互性能、资源清理与状态展示
