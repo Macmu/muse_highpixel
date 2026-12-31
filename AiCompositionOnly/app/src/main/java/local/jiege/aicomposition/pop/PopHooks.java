@@ -318,11 +318,11 @@ public final class PopHooks {
         PopCardDrawable(boolean selected) {
             this.selected = selected;
             fill.setStyle(Paint.Style.FILL);
-            fill.setColor(selected ? 0xFF382E26 : 0xFF242424);
+            fill.setColor(selected ? 0xFF2D2926 : 0xFF1F1F1F);
             stroke.setStyle(Paint.Style.STROKE);
             stroke.setStrokeCap(Paint.Cap.ROUND);
             stroke.setStrokeJoin(Paint.Join.ROUND);
-            stroke.setColor(selected ? 0xFFFF9F4A : 0xFF3A3A3A);
+            stroke.setColor(selected ? 0xFFFF9F4A : 0xFF303030);
         }
 
         @Override public void draw(Canvas canvas) {
@@ -330,7 +330,7 @@ public final class PopHooks {
             int w = b.width();
             int h = b.height();
             if (w <= 0 || h <= 0) return;
-            float sw = selected ? Math.max(2f, h * 0.026f) : Math.max(1f, h * 0.0155f);
+            float sw = selected ? Math.max(1.5f, h * 0.018f) : Math.max(1f, h * 0.011f);
             stroke.setStrokeWidth(sw);
             float inset = sw / 2f + Math.max(1f, h * 0.01f);
             if (w - inset * 2 <= 0 || h - inset * 2 <= 0) return;

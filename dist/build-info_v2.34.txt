@@ -1,0 +1,14 @@
+muse_highpixel v2.34 构建信息
+构建日期: 2026-12-31
+模块版本: v2.34 (versionCode 45)
+内置 APK: AiCompositionOnly 1.16.6 (versionCode 71)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.34_full.zip
+大小: 36550849 bytes
+SHA256: 57f0528ee83248d69af1c94e6080d44d9d19aed0647834bf9326ebc25e332b29
+内置 APK 大小: 3684475 bytes
+内置 APK MD5: 3b866e4ad370bf35b35b9f6ee49728be
+主要整改:
+- POP 滤镜卡胶囊动画与静态卡片同尺寸同配色，切换时选项框不再收窄/回弹，文字不再被遮罩
+- 选中卡改为中性暖深底 + 1.75px 琥珀细描边，未选中改为深灰底 + 1px 细描边
+- 保留 POP 柔光下隐藏灵感构图入口的修复
