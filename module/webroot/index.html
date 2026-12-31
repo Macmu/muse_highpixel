@@ -171,6 +171,7 @@ pre{background:var(--pre);border:1px solid var(--line-soft);border-radius:12px;p
     <div class="row"><span>当前门限</span><b id="stGate">—</b></div>
     <div class="row"><span>焦段策略</span><b id="stZoom">—</b></div>
     <div class="row"><span>兼容基线</span><b id="stCompat">—</b></div>
+    <div class="row"><span>相册版本</span><b id="stGallery">—</b></div>
     <div class="row"><span>模块版本</span><b id="stVer">—</b></div>
     <div class="row"><span>配置变体</span><b id="stVariant">—</b></div>
     <div class="row"><span>挂载方式</span><b id="stMount">—</b></div>
@@ -453,6 +454,8 @@ function updateStaticStatus(){
   set('stMount', fb === '1' ? '回退 bind（无 NoMount）' : 'NoMount VFS');
   const ll = (sh('getprop persist.sys.muse_highpixel.log_level') || '').trim();
   set('stLogLevel', ll === '0' ? '关闭' : (ll === '2' ? '详细' : (ll === '1' ? '精简' : '—')));
+  const gv = (sh('getprop persist.sys.muse_highpixel.gallery_version') || '').trim();
+  set('stGallery', gv || '—');
   const rebootEl = document.getElementById('stReboot');
   if(rebootEl){
     const need = (sh('cat ' + MOD + '/.need_reboot 2>/dev/null') || '').trim() === '1';

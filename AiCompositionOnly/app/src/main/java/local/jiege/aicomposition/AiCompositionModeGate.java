@@ -106,8 +106,14 @@ public final class AiCompositionModeGate {
                 @Override protected void beforeHookedMethod(MethodHookParam param) {
                     if (!(param.thisObject instanceof View) || param.args.length == 0 || !(param.args[0] instanceof Integer)) return;
                     View v = (View) param.thisObject;
+                    int id = v.getId();
+                    boolean legacy = legacyLeftButtonId != 0 && id == legacyLeftButtonId;
+                    boolean ai = (aiButtonId != 0 && id == aiButtonId)
+                            || (guideButtonId != 0 && id == guideButtonId)
+                            || (id == 0 && "AICompositionEnterButton".equals(v.getClass().getSimpleName()));
+                    if (!legacy && !ai) return;
                     int vis = (Integer) param.args[0];
-                    if (isLegacyLeft(v)) {
+                    if (legacy) {
                         // POP has no beauty entry; the left beauty button shares the macro button
                         // position and occasionally resurfaces above it.
                         if ("retroCamera".equals(activeMode) && vis != View.GONE) {
@@ -133,8 +139,14 @@ public final class AiCompositionModeGate {
                 @Override protected void afterHookedMethod(MethodHookParam param) {
                     if (!(param.thisObject instanceof View)) return;
                     View v = (View) param.thisObject;
-                    boolean hide = isLegacyLeft(v) ? "retroCamera".equals(activeMode)
-                            : (isGuarded(v) && !ALLOWED.contains(activeMode));
+                    int id = v.getId();
+                    boolean legacy = legacyLeftButtonId != 0 && id == legacyLeftButtonId;
+                    boolean ai = (aiButtonId != 0 && id == aiButtonId)
+                            || (guideButtonId != 0 && id == guideButtonId)
+                            || (id == 0 && "AICompositionEnterButton".equals(v.getClass().getSimpleName()));
+                    if (!legacy && !ai) return;
+                    boolean hide = legacy ? "retroCamera".equals(activeMode)
+                            : !ALLOWED.contains(activeMode);
                     if (!hide) return;
                     if (v.getVisibility() != View.GONE) {
                         v.setVisibility(View.GONE);
@@ -152,7 +164,7 @@ public final class AiCompositionModeGate {
                     boolean legacy = legacyLeftButtonId != 0 && id == legacyLeftButtonId;
                     boolean ai = (aiButtonId != 0 && id == aiButtonId)
                             || (guideButtonId != 0 && id == guideButtonId)
-                            || "AICompositionEnterButton".equals(v.getClass().getSimpleName());
+                            || (id == 0 && "AICompositionEnterButton".equals(v.getClass().getSimpleName()));
                     if (!legacy && !ai) return;
                     if (legacy) {
                         if ("retroCamera".equals(activeMode) && v.getVisibility() != View.GONE) {

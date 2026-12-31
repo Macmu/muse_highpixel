@@ -182,6 +182,16 @@ if [ -d "$APP" ]; then
             logv "pop assets staged uid=$APP_UID stamp=$ASSET_STAMP"
         fi
         [ -f "$MODDIR/system/odm/lib64/libmsnativefilter.so" ] && setprop debug.aura.fisheye_compat 1 2>/dev/null
+    elif [ "$POP_EN" = "0" ]; then
+        if [ -d "$ASSET_DIR" ] || [ -d "$PLD_APP" ]; then
+            rm -rf "$ASSET_DIR" "$PLD_APP" 2>/dev/null
+            logk "pop disabled; cleaned staged pop assets"
+        fi
+        rm -f "$ASSET_STAMP_FILE" 2>/dev/null
+    fi
+    XPAN_CACHE="$APP/cache/muse_xpan_live"
+    if [ -d "$XPAN_CACHE" ]; then
+        find "$XPAN_CACHE" -type f -mmin +1440 -delete 2>/dev/null || true
     fi
 
     # One-shot mode_data.db rebuild when tilt_enable state mismatches DB content

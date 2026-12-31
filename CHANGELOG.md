@@ -1,5 +1,15 @@
 # 更新日志
 
+## v2.47 (versionCode 58) — 2026-12-31
+
+### 复核整改第二批：交互性能、资源清理与状态展示
+- `AiCompositionModeGate` 的全局 `setVisibility`/`setAlpha`/`onAttachedToWindow` 过滤增加 id 快速路径，非目标 View 不再执行类名判断，降低相机 UI 高频调用开销。
+- 关闭 POP 后 `service.sh` 清理已复制的 `files/pop_port` 与 `files/odm/.../pld_watermark` 资源，并删除 `.asset_stamp`，避免长期占用应用存储。
+- `service.sh` 清理超过 24 小时的 `cache/muse_xpan_live` 残留文件。
+- WebUI 运行状态卡新增「相册版本」显示（读取 `persist.sys.muse_highpixel.gallery_version`）。
+- 内置 APK 升级到 AiCompositionOnly 1.16.15（versionCode 80）。
+
+
 ## v2.46 (versionCode 57) — 2026-12-31
 
 ### 复核整改第一批：稳定性、兼容门禁、性能与交付
