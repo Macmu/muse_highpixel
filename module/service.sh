@@ -227,18 +227,24 @@ if [ -d "$APP" ]; then
         grep -a -q "tiltShift" "$MODE_DB" 2>/dev/null && HAS_TILT=1
         if [ "$TILT_EN" = "1" ] && [ "$HAS_TILT" = "0" ] && [ "$LAST_TILT_STATE" != "1" ]; then
             am force-stop com.oplus.camera >/dev/null 2>&1 || true
-            cp -f "$MODE_DB" "$MODDIR/mode_data.db.bak" 2>/dev/null || true
-            chmod 600 "$MODDIR/mode_data.db.bak" 2>/dev/null || true
-            rm -f "$MODE_DB" "${MODE_DB}-wal" "${MODE_DB}-shm" "${MODE_DB}-journal" 2>>"$LOG"
-            echo "1" > "$TILT_STATE_FILE"
-            logk "mode_data.db reset once to register tiltShift"
+            if cp -f "$MODE_DB" "$MODDIR/mode_data.db.bak" 2>/dev/null; then
+                chmod 600 "$MODDIR/mode_data.db.bak" 2>/dev/null || true
+                rm -f "$MODE_DB" "${MODE_DB}-wal" "${MODE_DB}-shm" "${MODE_DB}-journal" 2>>"$LOG"
+                echo "1" > "$TILT_STATE_FILE"
+                logk "mode_data.db reset once to register tiltShift"
+            else
+                logk "mode_data.db backup failed; keeping existing db"
+            fi
         elif [ "$TILT_EN" = "0" ] && [ "$HAS_TILT" = "1" ] && [ "$LAST_TILT_STATE" != "0" ]; then
             am force-stop com.oplus.camera >/dev/null 2>&1 || true
-            cp -f "$MODE_DB" "$MODDIR/mode_data.db.bak" 2>/dev/null || true
-            chmod 600 "$MODDIR/mode_data.db.bak" 2>/dev/null || true
-            rm -f "$MODE_DB" "${MODE_DB}-wal" "${MODE_DB}-shm" "${MODE_DB}-journal" 2>>"$LOG"
-            echo "0" > "$TILT_STATE_FILE"
-            logk "mode_data.db reset once to remove tiltShift"
+            if cp -f "$MODE_DB" "$MODDIR/mode_data.db.bak" 2>/dev/null; then
+                chmod 600 "$MODDIR/mode_data.db.bak" 2>/dev/null || true
+                rm -f "$MODE_DB" "${MODE_DB}-wal" "${MODE_DB}-shm" "${MODE_DB}-journal" 2>>"$LOG"
+                echo "0" > "$TILT_STATE_FILE"
+                logk "mode_data.db reset once to remove tiltShift"
+            else
+                logk "mode_data.db backup failed; keeping existing db"
+            fi
         else
             logv "mode_data.db ok (tilt_en=$TILT_EN has_tilt=$HAS_TILT)"
         fi

@@ -227,11 +227,11 @@ final class AiCompositionCloud {
             try {
                 if (master == null) {
                     master = convertYuvPlanes(yuvPlanes, rawW, rawH, yuvOutW, yuvOutH);
-                    if (master == null) {
-                        lastError = "frame unusable";
-                        answer.onFailure(lastError);
-                        return;
-                    }
+                }
+                if (master == null || isNearlyBlack(master)) {
+                    lastError = "frame unusable";
+                    answer.onFailure(lastError);
+                    return;
                 }
                 int attempt = 0;
                 while (attempt < MAX_ATTEMPTS) {
@@ -553,12 +553,8 @@ final class AiCompositionCloud {
         try {
             Bitmap scaled = (source.getWidth() == outW && source.getHeight() == outH)
                 ? source : Bitmap.createScaledBitmap(source, outW, outH, true);
-            Bitmap result = scaled == source ? source.copy(Bitmap.Config.ARGB_8888, false) : scaled;
-            if (result != null && isNearlyBlack(result)) {
-                result.recycle();
-                return null;
-            }
-            return result;
+            // Black-frame scan runs on the cloud worker, not on the camera callback thread.
+            return scaled == source ? source.copy(Bitmap.Config.ARGB_8888, false) : scaled;
         } catch (Throwable error) {
             logV(TAG + "frame scale failed: " + error);
             return null;

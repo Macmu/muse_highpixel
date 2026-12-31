@@ -18,8 +18,8 @@ android {
         applicationId = "local.jiege.aicomposition"
         minSdk = 28
         targetSdk = 35
-        versionCode = 84
-        versionName = "1.16.19"
+        versionCode = 85
+        versionName = "1.16.20"
     }
 
     signingConfigs {

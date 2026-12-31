@@ -1,0 +1,12 @@
+muse_highpixel v2.52 构建信息
+构建日期: 2027-01-01
+模块版本: v2.52 (versionCode 63)
+内置 APK: AiCompositionOnly 1.16.20 (versionCode 85)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.52_full.zip
+大小: 43011938 bytes
+SHA256: de2aa1de1117640a55b67a89448be28eb74d31b9a1624ee6e29ada794e0cbf84
+内置 APK 大小: 3684475 bytes
+内置 APK MD5: 631021ce1e44026e4f8fb14193ec1d63
+主要整改:
+- v2.52 复核整改第七批（RGBA 黑帧检测移出相机线程、DB 备份保护、CI 编译检查）

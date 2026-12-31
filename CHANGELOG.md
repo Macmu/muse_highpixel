@@ -1,5 +1,14 @@
 # 更新日志
 
+## v2.52 (versionCode 63) — 2027-01-01
+
+### 复核整改第七批：RGBA 线程减负、DB 备份保护与 CI 构建检查
+- 灵感构图 RGBA 路径的黑帧扫描从相机回调线程移到云端 worker；相机线程只保留硬件包装/缩放拷贝。
+- `mode_data.db` 删除重建前备份失败时不再删除原数据库，改为保留现状并写日志。
+- 新增 `scripts/verify_release.sh` 并接入 Release workflow；新增 CI workflow，在 push/PR 上检查脚本/APK 完整性并从源码编译 release APK。
+- 内置 APK 升级到 AiCompositionOnly 1.16.20（versionCode 85）。
+
+
 ## v2.51 (versionCode 62) — 2027-01-01
 
 ### 复核整改第六批：相册兼容标识、XPan 编码缓存与签名说明

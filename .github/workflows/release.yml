@@ -16,15 +16,7 @@ jobs:
 
       - name: Validate tag and versions
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          MOD_VER=$(grep '^version=' module/module.prop | head -1 | cut -d= -f2)
-          if [ "$TAG" != "$MOD_VER" ]; then
-            echo "tag $TAG does not match module.prop version $MOD_VER" >&2
-            exit 1
-          fi
-          test -s module/system/app/AiCompositionOnly/AiCompositionOnly.apk
-          test -s module/lib/libmuse_photo_v2.so
-          echo "validated $TAG"
+          sh scripts/verify_release.sh "$GITHUB_REF_NAME"
 
       - name: Package module and APK
         run: |
