@@ -1,0 +1,14 @@
+muse_highpixel v2.36 构建信息
+构建日期: 2026-12-31
+模块版本: v2.36 (versionCode 47)
+内置 APK: AiCompositionOnly 1.16.8 (versionCode 73)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.36_full.zip
+大小: 43006140 bytes
+SHA256: 5517112f14db35ae711bb30833e018118ab137e7cc564f43c82d54a8e8646092
+内置 APK 大小: 3684475 bytes
+内置 APK MD5: 884fc87aa3408a8fc1459b45acfdb0e3
+主要整改:
+- 恢复 POP 滤镜每个滤镜各自的原厂 Lottie 胶囊动画与光效资源
+- 移除 PopCardDrawable 和 Resources.getDrawable 换肤 hook，恢复原厂静态背景 drawable
+- 保留 POP 柔光隐藏灵感构图入口、POP 左下角隐藏美颜按钮的修复

@@ -1,5 +1,19 @@
 # 更新日志
 
+## v2.36 (versionCode 47) — 2026-12-31
+
+### 恢复 POP 滤镜原厂 Lottie 胶囊
+- 按用户要求恢复每个滤镜各自的原厂 Lottie 胶囊动画与光效资源，撤回 v2.33–v2.34 的扁平深色胶囊替换。
+- 恢复 `module/payload/apk_resources/json` 下全部 22 个 `filter_retro_*.json` 为原厂版本（胶囊选中/未选中动画 18 个、底光/边框光效 4 个）。
+- 移除 `PopHooks` 中 `PopCardDrawable` 与 `Resources.getDrawable` 的资源替换 hook，静态卡片恢复相机原生 `filter_retro_*_normal/selected` 图片。
+- 保留 v2.33 的 POP 柔光隐藏灵感构图入口修复与 v2.35 的 POP 左下角美颜按钮隐藏修复。
+
+### 验证
+- 真机软重启后 `compat_ok=1`，模块与相机私有目录的 `filter_retro_basic_capsule_selected_item_anim.json` 恢复为 755,994 bytes 原厂资源；日志无 `POP filter card style hook installed`。
+- POP 模式截图确认选中 CC 胶片为蓝色光效胶囊，NC/NH 等未选中项恢复各自的暗色/彩色光晕；左下角无美颜按钮、微距按钮保留。
+- 模块 v2.36（versionCode 47），内置 APK 1.16.8（versionCode 73）。
+
+
 ## v2.35 (versionCode 46) — 2026-12-31
 
 ### POP 左下角美颜按钮串页修复

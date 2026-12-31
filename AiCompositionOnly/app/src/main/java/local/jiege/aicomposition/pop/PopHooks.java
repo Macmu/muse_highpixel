@@ -3,17 +3,11 @@ package local.jiege.aicomposition.pop;
 import android.app.Activity;
 import android.app.AndroidAppHelper;
 import android.app.Application;
-import android.content.res.Resources;
 import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.ColorFilter;
 import android.graphics.Paint;
-import android.graphics.PixelFormat;
-import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.SweepGradient;
-import android.graphics.drawable.Drawable;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
 import android.net.Uri;
@@ -117,7 +111,6 @@ public final class PopHooks {
         guard("sensor-mode-compat", () -> installSensorModeCompat(classLoader));
         guard("face-retouch-guard", () -> installFaceRetouchGuard(classLoader));
         guard("front-fisheye-meta", () -> installFrontFisheyeCompat(classLoader));
-        guard("pop-card-style", () -> installPopFilterCardStyle());
         guard("soft-focus-temp", () -> installSoftFocusTemperature(classLoader));
         guard("shutter-geometry", () -> installShutterGeometry(classLoader));
         guard("capture-guards", () -> installCaptureGuards(classLoader));
@@ -257,138 +250,6 @@ public final class PopHooks {
                 });
             }
         } catch (Throwable ignored) {
-        }
-    }
-
-    // --- 2b. Flat POP filter card background (replace X9U metallic drawables) --------------------
-
-    private static final int POP_CARD_BASIC_NORMAL = 2131232020;
-    private static final int POP_CARD_BASIC_SELECTED = 2131232021;
-    private static final int POP_CARD_CCD_NORMAL = 2131232022;
-    private static final int POP_CARD_CCD_SELECTED = 2131232023;
-    private static final int POP_CARD_CLEAR_NORMAL = 2131232024;
-    private static final int POP_CARD_CLEAR_SELECTED = 2131232025;
-    private static final int POP_CARD_EMERALD_NORMAL = 2131232026;
-    private static final int POP_CARD_EMERALD_SELECTED = 2131232027;
-    private static final int POP_CARD_FRESH_NORMAL = 2131232028;
-    private static final int POP_CARD_FRESH_SELECTED = 2131232029;
-    private static final int POP_CARD_GLOW_NORMAL = 2131232030;
-    private static final int POP_CARD_GLOW_SELECTED = 2131232031;
-    private static final int POP_CARD_POLAROID_NORMAL = 2131232033;
-    private static final int POP_CARD_POLAROID_SELECTED = 2131232034;
-    private static final int POP_CARD_VIBRANT_NORMAL = 2131232035;
-    private static final int POP_CARD_VIBRANT_SELECTED = 2131232036;
-    private static final int POP_CARD_WARM_NORMAL = 2131232037;
-    private static final int POP_CARD_WARM_SELECTED = 2131232038;
-
-    private static volatile boolean popCardStyleInstalled;
-
-    private static Boolean isPopCardSelected(int id) {
-        switch (id) {
-            case POP_CARD_BASIC_SELECTED:
-            case POP_CARD_CCD_SELECTED:
-            case POP_CARD_CLEAR_SELECTED:
-            case POP_CARD_EMERALD_SELECTED:
-            case POP_CARD_FRESH_SELECTED:
-            case POP_CARD_GLOW_SELECTED:
-            case POP_CARD_POLAROID_SELECTED:
-            case POP_CARD_VIBRANT_SELECTED:
-            case POP_CARD_WARM_SELECTED:
-                return Boolean.TRUE;
-            case POP_CARD_BASIC_NORMAL:
-            case POP_CARD_CCD_NORMAL:
-            case POP_CARD_CLEAR_NORMAL:
-            case POP_CARD_EMERALD_NORMAL:
-            case POP_CARD_FRESH_NORMAL:
-            case POP_CARD_GLOW_NORMAL:
-            case POP_CARD_POLAROID_NORMAL:
-            case POP_CARD_VIBRANT_NORMAL:
-            case POP_CARD_WARM_NORMAL:
-                return Boolean.FALSE;
-            default:
-                return null;
-        }
-    }
-
-    private static final class PopCardDrawable extends Drawable {
-        private final boolean selected;
-        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        PopCardDrawable(boolean selected) {
-            this.selected = selected;
-            fill.setStyle(Paint.Style.FILL);
-            fill.setColor(selected ? 0xFF2D2926 : 0xFF1F1F1F);
-            stroke.setStyle(Paint.Style.STROKE);
-            stroke.setStrokeCap(Paint.Cap.ROUND);
-            stroke.setStrokeJoin(Paint.Join.ROUND);
-            stroke.setColor(selected ? 0xFFFF9F4A : 0xFF303030);
-        }
-
-        @Override public void draw(Canvas canvas) {
-            Rect b = getBounds();
-            int w = b.width();
-            int h = b.height();
-            if (w <= 0 || h <= 0) return;
-            float sw = selected ? Math.max(1.5f, h * 0.018f) : Math.max(1f, h * 0.011f);
-            stroke.setStrokeWidth(sw);
-            float inset = sw / 2f + Math.max(1f, h * 0.01f);
-            if (w - inset * 2 <= 0 || h - inset * 2 <= 0) return;
-            RectF r = new RectF(b.left + inset, b.top + inset, b.right - inset, b.bottom - inset);
-            float radius = Math.min(r.width(), r.height()) / 2f;
-            canvas.drawRoundRect(r, radius, radius, fill);
-            canvas.drawRoundRect(r, radius, radius, stroke);
-        }
-
-        @Override public void setAlpha(int alpha) {
-            fill.setAlpha(alpha);
-            stroke.setAlpha(alpha);
-            invalidateSelf();
-        }
-
-        @Override public void setColorFilter(ColorFilter cf) {
-            fill.setColorFilter(cf);
-            stroke.setColorFilter(cf);
-            invalidateSelf();
-        }
-
-        @Override public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
-
-        @Override public int getIntrinsicWidth() {
-            return selected ? 217 : 144;
-        }
-
-        @Override public int getIntrinsicHeight() {
-            return selected ? 97 : 64;
-        }
-    }
-
-    private static Drawable makePopCardDrawable(int id) {
-        Boolean selected = isPopCardSelected(id);
-        return selected == null ? null : new PopCardDrawable(selected);
-    }
-
-    private static void installPopFilterCardStyle() {
-        if (popCardStyleInstalled) return;
-        synchronized (PopHooks.class) {
-            if (popCardStyleInstalled) return;
-            XC_MethodHook hook = new XC_MethodHook() {
-                @Override protected void beforeHookedMethod(MethodHookParam param) {
-                    if (!(param.args[0] instanceof Integer)) return;
-                    Drawable d = makePopCardDrawable((Integer) param.args[0]);
-                    if (d != null) param.setResult(d);
-                }
-            };
-            XposedHelpers.findAndHookMethod(Resources.class, "getDrawable", int.class, hook);
-            XposedHelpers.findAndHookMethod(Resources.class, "getDrawable", int.class, Resources.Theme.class, hook);
-            try {
-                XposedHelpers.findAndHookMethod(Resources.class, "getDrawableForDensity", int.class, int.class, Resources.Theme.class, hook);
-            } catch (Throwable ignored) {
-            }
-            popCardStyleInstalled = true;
-            XposedBridge.log(TAG + "POP filter card style hook installed");
         }
     }
 
