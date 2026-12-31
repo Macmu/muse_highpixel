@@ -121,6 +121,8 @@ public final class TiltShiftHooks {
     private static volatile String lastPreviewSig = "";
     private static volatile int cachedRotation = -2;
     private static volatile long cachedRotationAt;
+    private static volatile int quarterTurnState; // 0 unknown, 1 compensate, -1 keep raw
+    private static volatile int lastPreviewRotation = -2;
 
     private static void hookPreviewLog(ClassLoader classLoader) {
         final Class<?> preview = XposedHelpers.findClassIfExists("com.oplus.camera.tiltshift.TiltShiftPreview", classLoader);
@@ -132,11 +134,16 @@ public final class TiltShiftHooks {
                     float angleRad = (Float) param.args[5];
                     int rot = displayRotation();
                     float outAngle = angleRad;
+                    if (rot != lastPreviewRotation) {
+                        lastPreviewRotation = rot;
+                        quarterTurnState = 0;
+                    }
                     // 相机 App 在横屏下对 rotateAngle 有 90 和 180 两种合法状态：
-                    // 冷启动横屏下发 90（未补偿），方向切换/双指手势后下发 180（App 已补偿）。
-                    // 只把 ±90° 的未补偿状态补 90°，180° 的已补偿状态保持不变；否则会把
-                    // 上下模糊转成左右模糊。斜向自定义角度保持原值，需与成片逐角度对照。
-                    if ((rot == 1 || rot == 3) && isQuarterTurn(angleRad)) {
+                    // 冷启动横屏下发约 90（未补偿），方向切换后下发约 180（App 已补偿）。
+                    // 双指缩放时手指夹角抖动会让角度在 90°±几度内浮动，不能用 0.5° 硬阈值，
+                    // 否则会反复在补偿/不补偿间跳变，指示层上下/左右闪烁。这里用带迟滞的状态锁：
+                    // 一旦处于 90° 邻域就持续补偿，直到角度明确离开到 0/180° 邻域才切回。
+                    if ((rot == 1 || rot == 3) && isQuarterTurnHysteresis(angleRad)) {
                         outAngle = angleRad + (float) (Math.PI / 2.0);
                         param.args[5] = outAngle;
                     }
@@ -156,11 +163,31 @@ public final class TiltShiftHooks {
         XposedBridge.log(TAG + "preview orientation hooked");
     }
 
-    private static boolean isQuarterTurn(float angleRad) {
+    private static boolean isQuarterTurnHysteresis(float angleRad) {
         if (!Float.isFinite(angleRad)) return false;
         double mod = ((angleRad % Math.PI) + Math.PI) % Math.PI;
         double deg = Math.toDegrees(mod);
-        return Math.abs(deg - 90.0) < 0.5;
+        double dist = Math.abs(deg - 90.0);
+        int state = quarterTurnState;
+        if (state == 1) {
+            // Staying near 90° (including pinch-induced ±finger rotation) remains compensated.
+            if (dist > 30.0) {
+                quarterTurnState = -1;
+                return false;
+            }
+            return true;
+        }
+        if (state == -1) {
+            // Only return to the compensation branch when clearly back near 90°.
+            if (dist < 15.0) {
+                quarterTurnState = 1;
+                return true;
+            }
+            return false;
+        }
+        boolean yes = dist <= 20.0;
+        quarterTurnState = yes ? 1 : -1;
+        return yes;
     }
 
     private static int displayRotation() {

@@ -10,8 +10,8 @@ android {
         applicationId = "local.jiege.aicomposition"
         minSdk = 28
         targetSdk = 35
-        versionCode = 76
-        versionName = "1.16.11"
+        versionCode = 77
+        versionName = "1.16.12"
     }
 
     buildTypes {

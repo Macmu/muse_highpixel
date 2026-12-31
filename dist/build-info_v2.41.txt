@@ -1,0 +1,13 @@
+muse_highpixel v2.41 构建信息
+构建日期: 2026-12-31
+模块版本: v2.41 (versionCode 52)
+内置 APK: AiCompositionOnly 1.16.12 (versionCode 77)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.41_full.zip
+大小: 43007497 bytes
+SHA256: f90ad3a559d239298a386cf2682e2323eb21d5e6d9372a9b3fb62e4e52fb522b
+内置 APK 大小: 3684475 bytes
+内置 APK MD5: 38c77c57f0c7f88301963c1afa45f96e
+主要整改:
+- 移轴横屏角度补偿改用迟滞状态锁，修复双指缩放抖动导致的上下/左右模糊闪烁
+- 保持冷启动横屏与方向切换后两种既有正确方向状态
