@@ -17,43 +17,48 @@ public final class FeaturePrefs {
     public static final String PROP_XPAN_LIVE = "persist.sys.muse_highpixel.xpan_live_enable";
     public static final String PROP_XPAN_CLEAN = "persist.sys.muse_highpixel.xpan_clean_enable";
     public static final String PROP_HIGHPIXEL_EFFECTS = "persist.sys.muse_highpixel.highpixel_effects_enable";
+    public static final String PROP_COMPAT_OK = "persist.sys.muse_highpixel.compat_ok";
 
     private FeaturePrefs() {}
 
+    private static boolean compatOk() {
+        return readBoolProp(PROP_COMPAT_OK, true);
+    }
+
     public static boolean paletteEnabled() {
-        return readBoolProp(PROP_PALETTE_ENABLE, true);
+        return compatOk() && readBoolProp(PROP_PALETTE_ENABLE, false);
     }
 
     public static boolean popEnabled() {
-        return readBoolProp(PROP_POP_ENABLE, true);
+        return compatOk() && readBoolProp(PROP_POP_ENABLE, false);
     }
 
     public static boolean popSdrStyle() {
-        return readBoolProp(PROP_POP_SDR_STYLE, false);
+        return compatOk() && readBoolProp(PROP_POP_SDR_STYLE, false);
     }
 
     public static boolean popHighPixel() {
-        return readBoolProp(PROP_POP_HIGH_PIXEL, false);
+        return compatOk() && readBoolProp(PROP_POP_HIGH_PIXEL, false);
     }
 
     public static boolean tiltEnabled() {
-        return readBoolProp(PROP_TILT_ENABLE, true);
+        return compatOk() && readBoolProp(PROP_TILT_ENABLE, false);
     }
 
     public static boolean videoFilter4k60Enabled() {
-        return readBoolProp(PROP_VIDEO_FILTER_4K60, true);
+        return compatOk() && readBoolProp(PROP_VIDEO_FILTER_4K60, false);
     }
 
     public static boolean xpanLiveEnabled() {
-        return readBoolProp(PROP_XPAN_LIVE, true);
+        return compatOk() && readBoolProp(PROP_XPAN_LIVE, false);
     }
 
     public static boolean xpanCleanEnabled() {
-        return readBoolProp(PROP_XPAN_CLEAN, false);
+        return compatOk() && readBoolProp(PROP_XPAN_CLEAN, false);
     }
 
     public static boolean highPixelEffectsEnabled() {
-        return readBoolProp(PROP_HIGHPIXEL_EFFECTS, true);
+        return compatOk() && readBoolProp(PROP_HIGHPIXEL_EFFECTS, false);
     }
 
     private static boolean readBoolProp(String key, boolean fallback) {

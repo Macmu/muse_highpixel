@@ -22,6 +22,7 @@ import java.util.List;
 final class XpanShutterAudio {
     private static final String SOUND = "camera_xpan_shutter_sound";
     private static final int AAC_BIT_RATE = 128_000;
+    private static volatile Encoded cached;
 
     private XpanShutterAudio() {}
 
@@ -82,15 +83,21 @@ final class XpanShutterAudio {
     }
 
     private static Encoded encodeShutter(Context camera) throws IOException {
-        int id = camera.getResources().getIdentifier(SOUND, "raw", camera.getPackageName());
-        if (id == 0) throw new IOException("camera has no raw/" + SOUND);
-        int[] shape = new int[2];
-        byte[] pcm;
-        try (AssetFileDescriptor sound = camera.getResources().openRawResourceFd(id)) {
-            if (sound == null) throw new IOException("raw/" + SOUND + " is compressed in the APK");
-            pcm = decode(sound, shape);
+        Encoded hit = cached;
+        if (hit != null) return hit;
+        synchronized (XpanShutterAudio.class) {
+            if (cached != null) return cached;
+            int id = camera.getResources().getIdentifier(SOUND, "raw", camera.getPackageName());
+            if (id == 0) throw new IOException("camera has no raw/" + SOUND);
+            int[] shape = new int[2];
+            byte[] pcm;
+            try (AssetFileDescriptor sound = camera.getResources().openRawResourceFd(id)) {
+                if (sound == null) throw new IOException("raw/" + SOUND + " is compressed in the APK");
+                pcm = decode(sound, shape);
+            }
+            cached = encode(pcm, shape[0], shape[1]);
+            return cached;
         }
-        return encode(pcm, shape[0], shape[1]);
     }
 
     /** Decodes to 16-bit PCM; shape receives {sampleRate, channels}. */

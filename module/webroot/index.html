@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>高像素触发增强</title>
+<title>muse_highpixel 影像增强</title>
 <style>
 :root{
   --bg:#0f1115; --card:#171a21; --card2:#1d2129; --line:#252a33;
@@ -72,8 +72,8 @@ pre{background:#0c0e13;border:1px solid var(--line);border-radius:12px;padding:1
 <div class="head">
   <div class="logo">◉</div>
   <div>
-    <h1>高像素触发增强</h1>
-    <p>OPPO Find X8 Ultra · 超清 25MP 自动触发</p>
+    <h1>muse_highpixel 影像增强</h1>
+    <p>OPPO Find X8 Ultra · 相机与相册能力扩展</p>
   </div>
 </div>
 
@@ -83,6 +83,10 @@ pre{background:#0c0e13;border:1px solid var(--line);border-radius:12px;padding:1
   <div class="row"><span>相机进程</span><b id="stProc">—</b></div>
   <div class="row"><span>当前门限</span><b id="stGate">—</b></div>
   <div class="row"><span>焦段策略</span><b id="stZoom">—</b></div>
+  <div class="row"><span>兼容基线</span><b id="stCompat">—</b></div>
+  <div class="row"><span>模块版本</span><b id="stVer">—</b></div>
+  <div class="row"><span>配置变体</span><b id="stVariant">—</b></div>
+  <div class="row"><span>挂载方式</span><b id="stMount">—</b></div>
 </div>
 
 <div class="card">
@@ -148,11 +152,11 @@ pre{background:#0c0e13;border:1px solid var(--line);border-radius:12px;padding:1
     <label class="switch"><input type="checkbox" id="popHighPixel"><span class="track"></span></label>
   </div>
   <div class="row">
-    <div><b style="font-size:15px">移轴模式（Tilt-Shift）</b><div style="font-size:12px;color:var(--sub);margin-top:2px">X9U 官方移轴拍照模式，切换后建议软重启刷新模式库</div></div>
+    <div><b style="font-size:15px">移轴模式（Tilt-Shift）</b><div style="font-size:12px;color:var(--sub);margin-top:2px">X9U 官方移轴拍照模式，切换需软重启生效</div></div>
     <label class="switch"><input type="checkbox" id="tiltEnable"><span class="track"></span></label>
   </div>
   <div class="row">
-    <div><b style="font-size:15px">普通录像 4K/60fps 滤镜</b><div style="font-size:12px;color:var(--sub);margin-top:2px">解除 4K 与 60fps 下普通滤镜的分辨率回落限制</div></div>
+    <div><b style="font-size:15px">普通录像 4K/60fps 滤镜</b><div style="font-size:12px;color:var(--sub);margin-top:2px">解除 4K 与 60fps 下普通滤镜的回落限制，高于 60fps 不显示滤镜入口</div></div>
     <label class="switch"><input type="checkbox" id="vid4kEnable"><span class="track"></span></label>
   </div>
   <div class="row">
@@ -164,16 +168,17 @@ pre{background:#0c0e13;border:1px solid var(--line);border-radius:12px;padding:1
     <label class="switch"><input type="checkbox" id="xpanCleanEnable"><span class="track"></span></label>
   </div>
   <div class="row">
-    <div><b style="font-size:15px">哈苏超清滤镜与调色盘</b><div style="font-size:12px;color:var(--sub);margin-top:2px">高像素模式显示为哈苏超清，补齐普通滤镜、调色盘与柔光</div></div>
+    <div><b style="font-size:15px">哈苏超清滤镜与调色盘</b><div style="font-size:12px;color:var(--sub);margin-top:2px">高像素模式显示为哈苏超清，补齐滤镜/调色盘/柔光，切换需软重启</div></div>
     <label class="switch"><input type="checkbox" id="hpFxEnable"><span class="track"></span></label>
   </div>
-  <p class="hint">LSPosed 中需同时勾选 <b>相机 (com.oplus.camera)</b> 与 <b>相册 (com.coloros.gallery3d)</b>；切换 POP / 移轴 / 调色盘总开关后建议软重启使挂载同步生效。</p>
+  <p class="hint">LSPosed 中需同时勾选 <b>相机 (com.oplus.camera)</b> 与 <b>相册 (com.coloros.gallery3d)</b>。ISO、门限、灵感构图、XPan 实况/净化重开相机生效；相册调色盘重开相册生效；<b>POP、移轴、哈苏超清及 4K60 滤镜开关修改后需软重启</b>才会重新挂载配置。</p>
 </div>
 
 <div class="card">
   <button class="btn" id="save">保存设置</button>
-  <button class="btn ghost" id="restart">重启相机使设置生效</button>
-  <button class="btn ghost" id="restartGallery">重启相册使调色盘生效</button>
+  <button class="btn ghost" id="restart">仅重开相机（部分功能生效）</button>
+  <button class="btn ghost" id="restartGallery">仅重开相册（调色盘生效）</button>
+  <button class="btn ghost" id="softReboot">软重启（应用 POP/移轴/哈苏超清等配置改动）</button>
 </div>
 
 <div class="card">
@@ -194,7 +199,7 @@ pre{background:#0c0e13;border:1px solid var(--line);border-radius:12px;padding:1
   <button class="btn ghost" id="refreshLog" style="margin-top:10px">刷新日志</button>
 </div>
 
-<div class="foot">ISO 与开关需重开相机生效 · 焦段策略下次构图生效 · 卸载请删除 /data/adb/modules/muse_highpixel</div>
+<div class="foot">配置类开关需软重启生效 · 焦段策略下次构图生效 · 卸载请删除 /data/adb/modules/muse_highpixel</div>
 
 <div class="toast" id="toast"></div>
 
@@ -291,7 +296,25 @@ function loadConfig(){
   render();
 }
 
+function updateStaticStatus(){
+  const set = (id, v)=>{ const el = document.getElementById(id); if(el) el.textContent = v || '—'; };
+  const ver = /^version=(.+)$/m.exec(sh('cat ' + MOD + '/module.prop') || '');
+  set('stVer', ver ? ver[1].trim() : '—');
+  const variant = (sh("grep 'config_variant ' " + MOD + '/bind.log 2>/dev/null | tail -1') || '').trim();
+  set('stVariant', variant ? variant.replace(/^.*config_variant\s*/, '') : '—');
+  const fb = (sh('getprop persist.sys.muse_highpixel.nomount_fallback') || '').trim();
+  set('stMount', fb === '1' ? '回退 bind（无 NoMount）' : 'NoMount VFS');
+  const compatEl = document.getElementById('stCompat');
+  if(compatEl){
+    const ok = (sh('getprop persist.sys.muse_highpixel.compat_ok') || '').trim();
+    compatEl.innerHTML = ok === '0'
+      ? '<i class="dot bad"></i>版本不匹配，仅原厂'
+      : (ok === '1' ? '<i class="dot on"></i>已匹配' : '—');
+  }
+}
+
 function loadStatus(){
+  updateStaticStatus();
   const pid = (sh('pidof ' + PKG) || '').trim().split(/\s+/)[0];
   const procEl = document.getElementById('stProc');
   const injEl = document.getElementById('stInject');
@@ -362,7 +385,7 @@ function save(){
     state.iso = iso; state.enable = en; state.palette = pal; state.pop = pop; state.popSdr = sdr; state.popHp = hp;
     state.tilt = tilt; state.vid4k = vid4k; state.xpanLive = xlive; state.xpanClean = xclean; state.hpFx = hpfx;
     render(); loadStatus();
-    toast('已保存（重启对应应用或软重启后生效）');
+    toast('已保存（按提示重开应用或软重启后生效）');
   }else{
     toast('保存失败：' + (out || '无返回').slice(0, 60));
   }
@@ -413,6 +436,11 @@ document.getElementById('restart').addEventListener('click', ()=>{
 document.getElementById('restartGallery').addEventListener('click', ()=>{
   sh('am force-stop ' + GALLERY_PKG);
   toast('已关闭相册，重新打开即生效');
+});
+document.getElementById('softReboot').addEventListener('click', ()=>{
+  if(!confirm('将执行 KernelSU 软重启以重新挂载相机配置，期间屏幕会短暂黑屏并自动恢复。确定继续？')) return;
+  toast('正在执行软重启…');
+  sh('/data/adb/ksu/bin/ksud soft-reboot');
 });
 document.getElementById('refreshLog').addEventListener('click', loadLog);
 document.getElementById('refreshDiag').addEventListener('click', loadDiag);

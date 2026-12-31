@@ -38,7 +38,7 @@ import org.json.JSONObject;
  */
 public final class DexSymbolFinder {
     private static final String TAG = "[MuseSymbols] ";
-    private static final int CACHE_VERSION = 3;
+    private static final int CACHE_VERSION = 4;
 
     private static volatile CameraSymbols cachedCamera;
 
@@ -94,6 +94,7 @@ public final class DexSymbolFinder {
         public java.lang.reflect.Method modeNeedBasicToneLut;
         public Class<?> beautyModel;
         public java.lang.reflect.Method modeEffectEntry;
+        public java.lang.reflect.Method videoFilterMenuSupport;
         public final List<java.lang.reflect.Method> softLightTypesForMode = new ArrayList<>();
         public java.lang.reflect.Method filterPresenterCaptureRequest;
         public java.lang.reflect.Field stageBuilder;
@@ -175,6 +176,7 @@ public final class DexSymbolFinder {
         out.modeNeedBasicToneLut = safeMethod(loader, cache, "Mode.needBasicToneLut");
         out.beautyModel = safeClass(loader, cache, "BeautyModel");
         out.modeEffectEntry = safeMethod(loader, cache, "Mode.effectEntry");
+        out.videoFilterMenuSupport = safeMethod(loader, cache, "VideoMode.getSupportFunction");
         decodeMethodList(loader, cache.optJSONArray("SoftLight.typesForMode"), out.softLightTypesForMode);
         out.filterPresenterCaptureRequest = safeMethod(loader, cache, "FilterPresenter.captureRequest");
         out.stageBuilder = safeField(loader, cache, "Stage.builder");
@@ -387,6 +389,7 @@ public final class DexSymbolFinder {
                         int filterModesMask = 0;
                         int softLightFieldMask = 0;
                         boolean hitMoreModeXpan = false;
+                        boolean hitVideoFilterMenu = false;
                         Set<String> baseModeZeroBoolInvokes = isMoreModeCand ? new HashSet<>() : null;
 
                         for (Instruction insn : impl.getInstructions()) {
@@ -463,6 +466,9 @@ public final class DexSymbolFinder {
                                 if (isMoreModeCand && "xpan".equals(s)) {
                                     hitMoreModeXpan = true;
                                 }
+                                if ("getSupportFunction".equals(m.getName()) && "pref_video_filter_menu".equals(s)) {
+                                    hitVideoFilterMenu = true;
+                                }
                             } else if (isMoreModeCand && ref instanceof MethodReference) {
                                 MethodReference mr = (MethodReference) ref;
                                 if (BASE_MODE_DESC.equals(mr.getDefiningClass())
@@ -496,6 +502,9 @@ public final class DexSymbolFinder {
                         }
                         if (hitMoreModeXpan && baseModeZeroBoolInvokes != null) {
                             uiMoreModeCallsOnBaseMode.addAll(baseModeZeroBoolInvokes);
+                        }
+                        if (hitVideoFilterMenu && !result.has("VideoMode.getSupportFunction")) {
+                            result.put("VideoMode.getSupportFunction", encodeMethod(clsDesc, m));
                         }
                     }
 
@@ -757,12 +766,29 @@ public final class DexSymbolFinder {
     }
 
     private static void resolveBaseModeEffectEntry(JSONObject result, ClassDef baseModeCls, Set<String> calledByMore) throws Exception {
-        if (baseModeCls == null || calledByMore.isEmpty()) return;
+        if (baseModeCls == null) return;
         String bmDesc = baseModeCls.getType();
+        String supportSig = bmDesc + "->getSupportFunction(Ljava/lang/String;)Z";
+        // Real effect entry switch (BaseMode.e7 in 7.006.430): no-arg boolean that calls
+        // getSupportFunction with the filter keys. Preferred over the legacy heuristic,
+        // which matched an unrelated zoom method.
+        for (Method m : baseModeCls.getMethods()) {
+            if (!"Z".equals(m.getReturnType()) || !m.getParameterTypes().isEmpty()) continue;
+            if (!methodInvokes(m, supportSig)) continue;
+            boolean usesFilterKey = methodUsesString(m, "pref_filter_process_key")
+                    || methodUsesString(m, "pref_filter_menu")
+                    || methodUsesString(m, "key_filter_menu_updated")
+                    || methodUsesString(m, "pref_night_filter_menu_key");
+            if (usesFilterKey) {
+                result.put("Mode.effectEntry", encodeMethod(bmDesc, m));
+                return;
+            }
+        }
+        if (calledByMore.isEmpty()) return;
         for (Method m : baseModeCls.getMethods()) {
             if (!"Z".equals(m.getReturnType()) || !m.getParameterTypes().isEmpty()) continue;
             if (!calledByMore.contains(m.getName())) continue;
-            if (methodInvokes(m, "Lcom/oplus/camera/module/BaseMode;->getSupportFunction(Ljava/lang/String;)Z")) continue;
+            if (methodInvokes(m, supportSig)) continue;
             result.put("Mode.effectEntry", encodeMethod(bmDesc, m));
             break;
         }

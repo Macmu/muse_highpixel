@@ -10,14 +10,48 @@ read_flag() {
     case "$val" in 0|1) echo "$val" ;; *) echo "$2" ;; esac
 }
 
+set_prop() {
+    setprop "$1" "$2" 2>/dev/null || true
+}
+
 PALETTE_EN=$(read_flag palette_enable 1)
 POP_EN=$(read_flag pop_enable 1)
 TILT_EN=$(read_flag tilt_enable 1)
 HP_FX_EN=$(read_flag highpixel_effects_enable 1)
+POP_SDR=$(read_flag pop_sdr_style 0)
+POP_HP=$(read_flag pop_high_pixel 0)
+VID4K_EN=$(read_flag video_filter_4k60_enable 1)
+XPAN_LIVE=$(read_flag xpan_live_enable 1)
+XPAN_CLEAN=$(read_flag xpan_clean_enable 0)
+ZOOM_MODE=$(grep "^zoom_mode=" "$MODDIR/config.prop" 2>/dev/null | head -n 1 | cut -d= -f2)
+case "$ZOOM_MODE" in official|native) ;; *) ZOOM_MODE=native ;; esac
+AI_CANVAS=$(grep "^ai_canvas=" "$MODDIR/config.prop" 2>/dev/null | head -n 1 | cut -d= -f2)
+case "$AI_CANVAS" in 768|1024) ;; *) AI_CANVAS=1024 ;; esac
+
+# Sync feature props early so camera/gallery hooks see config.prop values even before service.sh.
+set_prop persist.sys.muse_highpixel.zoom_mode "$ZOOM_MODE"
+set_prop persist.sys.muse_highpixel.ai_canvas "$AI_CANVAS"
+set_prop persist.sys.muse_highpixel.palette_enable "$PALETTE_EN"
+set_prop persist.sys.muse_highpixel.pop_enable "$POP_EN"
+set_prop persist.sys.muse_highpixel.pop_sdr_style "$POP_SDR"
+set_prop persist.sys.muse_highpixel.pop_high_pixel "$POP_HP"
+set_prop persist.sys.muse_highpixel.tilt_enable "$TILT_EN"
+set_prop persist.sys.muse_highpixel.video_filter_4k60_enable "$VID4K_EN"
+set_prop persist.sys.muse_highpixel.xpan_live_enable "$XPAN_LIVE"
+set_prop persist.sys.muse_highpixel.xpan_clean_enable "$XPAN_CLEAN"
+set_prop persist.sys.muse_highpixel.highpixel_effects_enable "$HP_FX_EN"
 
 : > "$LOG"
 : > "$STATE"
 echo "start palette=$PALETTE_EN pop=$POP_EN tilt=$TILT_EN hp_fx=$HP_FX_EN" >> "$LOG"
+
+BUILD_ID=$(getprop ro.build.display.id 2>/dev/null)
+COMPAT_OK=0
+case "$BUILD_ID" in
+    *PKU110_17.0.2.300*) COMPAT_OK=1 ;;
+esac
+set_prop persist.sys.muse_highpixel.compat_ok "$COMPAT_OK"
+echo "compat build=${BUILD_ID:-unknown} ok=$COMPAT_OK" >> "$LOG"
 
 # Purge stale NoMount rules and peel stale //deleted bind mounts across ksud soft-reboot
 TARGETS="
@@ -81,6 +115,13 @@ case "$MS_SHA" in
 esac
 echo "abi algo=${ALGO_SHA:-none} bt=${BT_SHA:-none} ms=${MS_SHA:-none} stock_palette=$STOCK_NATIVE_PALETTE ms_ok=$MS_ABI_OK" >> "$LOG"
 
+if [ "$COMPAT_OK" != "1" ]; then
+    rm -rf "$MODDIR/system/odm"
+    echo "compat mismatch; keeping stock camera config and disabling feature overlays" >> "$LOG"
+    echo "done" >> "$LOG"
+    exit 0
+fi
+
 # Build clean $MODDIR/system/odm tree for NoMount native VFS injection (preserves OEM stock files)
 ODM_STAGE="$MODDIR/system/odm"
 rm -rf "$ODM_STAGE"
@@ -96,9 +137,21 @@ elif [ "$TILT_EN" = "1" ]; then
     CFG_TAG=".tilt"
 fi
 
-PB_TAG="$CFG_TAG"
-if [ -z "$PB_TAG" ] && [ "$HP_FX_EN" = "1" ] && [ -f "$MODDIR/config/camera_unit_feature_config.protobuf.hp" ]; then
-    PB_TAG=".hp"
+# Feature protobuf: .pop/.tilt variants include X9 highpixel effect overrides; when hpFx is off
+# use the nohp variants so POP/tilt stay active while highPixel keeps the stock X8U definition.
+PB_TAG=""
+if [ "$HP_FX_EN" = "1" ]; then
+    if [ -n "$CFG_TAG" ]; then
+        PB_TAG="$CFG_TAG"
+    elif [ -f "$MODDIR/config/camera_unit_feature_config.protobuf.hp" ]; then
+        PB_TAG=".hp"
+    fi
+elif [ -n "$CFG_TAG" ]; then
+    if [ -f "$MODDIR/config/camera_unit_feature_config.protobuf$CFG_TAG.nohp" ]; then
+        PB_TAG="$CFG_TAG.nohp"
+    else
+        echo "missing $CFG_TAG.nohp variant; falling back to base protobuf" >> "$LOG"
+    fi
 fi
 
 HP_CFG_SUFFIX=""
@@ -122,7 +175,7 @@ fi
 if [ -n "$CFG_TAG" ] && [ -f "$MODDIR/config/camera_unit_config$CFG_TAG" ]; then
     cp -f "$MODDIR/config/camera_unit_config$CFG_TAG" "$ODM_STAGE/etc/camera/config/camera_unit_config"
 fi
-echo "config_variant cfg=${CFG_TAG:-base} pb=${PB_TAG:-base}" >> "$LOG"
+echo "config_variant cfg=${CFG_TAG:-base} pb=${PB_TAG:-base} hp_fx=$HP_FX_EN" >> "$LOG"
 
 if [ "$POP_EN" = "1" ] && [ -d "$MODDIR/payload/meishe_lut" ]; then
     mkdir -p "$ODM_STAGE/etc/camera/meishe_lut"
@@ -178,12 +231,28 @@ if [ -x "$NM" ]; then
     echo "nomount detected; system/odm staged for native VFS injection" >> "$LOG"
 else
     echo "nomount absent; applying fallback bind mounts" >> "$LOG"
+    set_prop persist.sys.muse_highpixel.nomount_fallback 1
+    bind_existing() {
+        src="$1"; dst="$2"
+        [ -f "$src" ] || return 0
+        if [ -e "$dst" ]; then
+            mount --bind "$src" "$dst" >> "$LOG" 2>&1 && echo "bound $dst" >> "$LOG" || true
+        else
+            echo "fallback skipped missing target $dst (requires NoMount)" >> "$LOG"
+        fi
+    }
     for f in oplus_camera_config camera_unit_feature_config.protobuf camera_unit_config oplus_camera_preview_decision_config.json; do
-        [ -f "$ODM_STAGE/etc/camera/config/$f" ] && [ -e "$CFG_DIR/$f" ] && \
-            mount --bind "$ODM_STAGE/etc/camera/config/$f" "$CFG_DIR/$f" >> "$LOG" 2>&1 || true
+        bind_existing "$ODM_STAGE/etc/camera/config/$f" "$CFG_DIR/$f"
     done
-    [ -f "$ODM_STAGE/lib64/libmsnativefilter.so" ] && \
-        mount --bind "$ODM_STAGE/lib64/libmsnativefilter.so" "/odm/lib64/libmsnativefilter.so" >> "$LOG" 2>&1 || true
+    bind_existing "$ODM_STAGE/lib64/libmsnativefilter.so" "/odm/lib64/libmsnativefilter.so"
+    bind_existing "$ODM_STAGE/lib64/libCaptureBokeh.so" "/odm/lib64/libCaptureBokeh.so"
+    for sub in meishe_lut basictone/setting_Retro basictone; do
+        [ -d "$ODM_STAGE/etc/camera/$sub" ] || continue
+        find "$ODM_STAGE/etc/camera/$sub" -type f | while read -r f; do
+            rel="${f#$ODM_STAGE/etc/camera/$sub/}"
+            bind_existing "$f" "/odm/etc/camera/$sub/$rel"
+        done
+    done
 fi
 
 echo "done" >> "$LOG"

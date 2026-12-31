@@ -78,7 +78,7 @@ public final class VideoFilter4k60Hooks {
         XposedBridge.hookAllMethods(featureInfo, "getConflictFeatureList", new XC_MethodHook() {
             @Override protected void afterHookedMethod(MethodHookParam param) {
                 if (!FeaturePrefs.videoFilter4k60Enabled()) return;
-                if (!(param.getResult() instanceof List) || !MODE.equals(activeMode)) return;
+                if (!(param.getResult() instanceof List)) return;
                 String from = String.valueOf(XposedHelpers.callMethod(param.thisObject, "getFeatureKeyName"));
                 boolean fromSpec = SPEC_KEYS.contains(from);
                 if (!fromSpec && !FILTER_KEY.equals(from)) return;
@@ -86,6 +86,7 @@ public final class VideoFilter4k60Hooks {
                 if (presenter == null) return;
                 Spec current;
                 try {
+                    if (!MODE.equals(mode(syms, presenter))) return;
                     current = readSpec(syms, presenter, sizeKey, fpsKey, aiKey);
                 } catch (Throwable t) {
                     XposedBridge.log(TAG + "conflict spec read failed: " + t);

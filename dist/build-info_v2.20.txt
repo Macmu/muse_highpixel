@@ -1,0 +1,19 @@
+muse_highpixel v2.20 构建信息
+构建日期: 2026-12-31
+模块版本: v2.20 (versionCode 31)
+内置 APK: AiCompositionOnly 1.15.0 (versionCode 62)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.20_full.zip
+大小: 43000622 bytes
+SHA256: f7bbbf125e69c49c4bf8806a8b8a262f1d4c553cfa9548eb85565463b381fe65
+内置 APK 大小: 3684475 bytes
+内置 APK MD5: 4d0832c74cb7cb3116114a77063e3a17
+符号缓存版本: v4
+配置矩阵: base / .hp / .pop / .tilt / .pop_tilt / .pop.nohp / .tilt.nohp / .pop_tilt.nohp
+验证设备: OPPO Find X8 Ultra (c751115e), 软重启验证通过
+真机验证项:
+- 兼容门禁 compat_ok=1, 相机版本 7.006.430
+- 默认配置 config_variant cfg=.pop_tilt pb=.pop_tilt hp_fx=1
+- 关闭 highpixel_effects_enable 后 cfg=.pop_tilt pb=.pop_tilt.nohp, 高像素显示为“高像素”, POP/移轴仍在
+- 4K120 滤镜恢复原厂入口与冲突策略(不再置灰/提示/拦截)
+- WebUI 状态卡显示兼容基线/版本/配置变体/挂载方式, 软重启按钮已接入

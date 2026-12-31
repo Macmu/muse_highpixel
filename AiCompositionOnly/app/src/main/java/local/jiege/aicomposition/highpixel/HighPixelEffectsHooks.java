@@ -160,15 +160,8 @@ public final class HighPixelEffectsHooks {
     }
 
     private static void hookEntryButton(Method entry, final Class<?> mode) {
-        // BaseMode.e7() is the real "effect entry allowed" switch (filter menu / palette entry);
-        // the legacy symbol may resolve to an unrelated boolean, so hook e7 directly when present.
-        Method target = null;
-        try {
-            target = XposedHelpers.findMethodExactIfExists(entry.getDeclaringClass(), "e7");
-        } catch (Throwable ignored) {
-        }
-        if (target == null) target = entry;
-        XposedBridge.hookMethod(target, new XC_MethodHook() {
+        // Real filter/palette entry switch resolved by DexSymbolFinder (BaseMode.e7 in 7.006.430).
+        XposedBridge.hookMethod(entry, new XC_MethodHook() {
             @Override protected void afterHookedMethod(MethodHookParam param) {
                 if (!mode.isInstance(param.thisObject) || !FeaturePrefs.highPixelEffectsEnabled()) return;
                 if (Boolean.TRUE.equals(param.getResult())) return;

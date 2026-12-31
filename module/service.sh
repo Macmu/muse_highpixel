@@ -46,6 +46,36 @@ setprop persist.sys.muse_highpixel.highpixel_effects_enable "$HP_FX" 2>/dev/null
 : > "$LOG"
 echo "service start palette=$PALETTE_EN pop=$POP_EN sdr=$POP_SDR hp=$POP_HP tilt=$TILT_EN vid4k=$VID4K_EN xpan_live=$XPAN_LIVE xpan_clean=$XPAN_CLEAN hp_fx=$HP_FX" >> "$LOG"
 
+BUILD_ID=$(getprop ro.build.display.id 2>/dev/null)
+BUILD_OK=0
+case "$BUILD_ID" in
+    *PKU110_17.0.2.300*) BUILD_OK=1 ;;
+esac
+CAM_VER=""
+i=0
+while [ -z "$CAM_VER" ] && [ "$i" -lt 30 ]; do
+    CAM_VER=$(dumpsys package com.oplus.camera 2>/dev/null | grep -m1 'versionName=' | cut -d= -f2 | tr -d ' \r')
+    [ -n "$CAM_VER" ] && break
+    sleep 1
+    i=$((i + 1))
+done
+COMPAT_OK=0
+if [ "$BUILD_OK" = "1" ]; then
+    if [ -z "$CAM_VER" ]; then
+        COMPAT_OK=1
+        echo "compat camera version unavailable; keeping post-fs-data compat=1" >> "$LOG"
+    elif [ "$CAM_VER" = "7.006.430" ]; then
+        COMPAT_OK=1
+    fi
+fi
+setprop persist.sys.muse_highpixel.compat_ok "$COMPAT_OK" 2>/dev/null
+echo "compat build=${BUILD_ID:-unknown} camera=${CAM_VER:-unknown} ok=$COMPAT_OK" >> "$LOG"
+if [ "$COMPAT_OK" != "1" ]; then
+    echo "compat mismatch; skipping POP/mode_data/gallery feature staging" >> "$LOG"
+    echo "service done" >> "$LOG"
+    exit 0
+fi
+
 # 1. Ensure NoMount has loaded all staged system/odm and system/app rules cleanly
 NM=/data/adb/modules/nomount/bin/nm
 if [ -x "$NM" ]; then
