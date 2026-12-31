@@ -16,7 +16,7 @@ check() {
 }
 check "boot completed" "$(run 'getprop sys.boot_completed')" "1"
 check "compat gate" "$(run 'getprop persist.sys.muse_highpixel.compat_ok')" "1"
-check "module version" "$(run "grep '^version=' $MOD/module.prop" | cut -d= -f2)" "v2.21"
+check "module version" "$(run "grep '^version=' $MOD/module.prop" | cut -d= -f2)" "v2.22"
 variant="$(run "grep 'config_variant ' $MOD/bind.log | tail -1")"
 case "$variant" in
     *"cfg=.pop_tilt pb=.pop_tilt hp_fx=1"*) echo "PASS  config variant: $variant" ;;
@@ -35,4 +35,15 @@ case "$cache" in
 esac
 check "webui soft reboot" "$(run "grep -q 'ksud soft-reboot' $MOD/webroot/index.html && echo yes")" "yes"
 check "webui diagnostics" "$(run "grep -q 'updateStaticStatus' $MOD/webroot/index.html && echo yes")" "yes"
+check "log level default" "$(run 'getprop persist.sys.muse_highpixel.log_level')" "1"
+case "$(run "cat $MOD/bind.log")" in
+    *"config_variant cfg=.pop_tilt pb=.pop_tilt hp_fx=1"*) echo "PASS  bind log concise variant" ;;
+    *) echo "FAIL  bind log missing config_variant"; fail=1 ;;
+esac
+case "$(run "cat $MOD/bind.log")" in
+    *"abi algo="*) echo "FAIL  concise log still has abi line"; fail=1 ;;
+    *) echo "PASS  concise log hides abi line" ;;
+esac
+check "webui module log panel" "$(run "grep -q 'loadModLog' $MOD/webroot/index.html && echo yes")" "yes"
+check "acceptance doc" "$(ls docs/acceptance_v2.22.md >/dev/null 2>&1 && echo yes)" "yes"
 exit "$fail"

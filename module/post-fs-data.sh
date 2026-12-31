@@ -18,6 +18,10 @@ PALETTE_EN=$(read_flag palette_enable 1)
 POP_EN=$(read_flag pop_enable 1)
 TILT_EN=$(read_flag tilt_enable 1)
 HP_FX_EN=$(read_flag highpixel_effects_enable 1)
+LOG_LEVEL=$(read_flag log_level 1)
+case "$LOG_LEVEL" in 0|1|2) ;; *) LOG_LEVEL=1 ;; esac
+logk() { [ "$LOG_LEVEL" = "0" ] && return 0; echo "$*" >> "$LOG"; }
+logv() { [ "$LOG_LEVEL" = "2" ] || return 0; echo "$*" >> "$LOG"; }
 POP_SDR=$(read_flag pop_sdr_style 0)
 POP_HP=$(read_flag pop_high_pixel 0)
 VID4K_EN=$(read_flag video_filter_4k60_enable 1)
@@ -40,10 +44,11 @@ set_prop persist.sys.muse_highpixel.video_filter_4k60_enable "$VID4K_EN"
 set_prop persist.sys.muse_highpixel.xpan_live_enable "$XPAN_LIVE"
 set_prop persist.sys.muse_highpixel.xpan_clean_enable "$XPAN_CLEAN"
 set_prop persist.sys.muse_highpixel.highpixel_effects_enable "$HP_FX_EN"
+set_prop persist.sys.muse_highpixel.log_level "$LOG_LEVEL"
 
 : > "$LOG"
 : > "$STATE"
-echo "start palette=$PALETTE_EN pop=$POP_EN tilt=$TILT_EN hp_fx=$HP_FX_EN" >> "$LOG"
+logk "start palette=$PALETTE_EN pop=$POP_EN tilt=$TILT_EN hp_fx=$HP_FX_EN log_level=$LOG_LEVEL"
 
 BUILD_ID=$(getprop ro.build.display.id 2>/dev/null)
 COMPAT_OK=0
@@ -51,7 +56,7 @@ case "$BUILD_ID" in
     *PKU110_17.0.2.300*) COMPAT_OK=1 ;;
 esac
 set_prop persist.sys.muse_highpixel.compat_ok "$COMPAT_OK"
-echo "compat build=${BUILD_ID:-unknown} ok=$COMPAT_OK" >> "$LOG"
+logk "compat build=${BUILD_ID:-unknown} ok=$COMPAT_OK"
 
 # Purge stale NoMount rules and peel stale //deleted bind mounts across ksud soft-reboot
 TARGETS="
@@ -82,7 +87,7 @@ for T in $TARGETS; do
     n=0
     while [ "$n" -lt 6 ]; do
         if awk -v t="$T" '$5==t && ($4 ~ /\/\/deleted/ || $4 ~ /\/muse_highpixel\//) {found=1} END {exit !found}' /proc/self/mountinfo 2>/dev/null; then
-            umount -l "$T" >> "$LOG" 2>&1 && echo "peeled stale mount $T" >> "$LOG" || break
+            umount -l "$T" >> "$LOG" 2>&1 && logv "peeled stale mount $T" || break
             n=$((n + 1))
         else
             break
@@ -113,12 +118,12 @@ case "$MS_SHA" in
         MS_ABI_OK=1
         ;;
 esac
-echo "abi algo=${ALGO_SHA:-none} bt=${BT_SHA:-none} ms=${MS_SHA:-none} stock_palette=$STOCK_NATIVE_PALETTE ms_ok=$MS_ABI_OK" >> "$LOG"
+logv "abi algo=${ALGO_SHA:-none} bt=${BT_SHA:-none} ms=${MS_SHA:-none} stock_palette=$STOCK_NATIVE_PALETTE ms_ok=$MS_ABI_OK"
 
 if [ "$COMPAT_OK" != "1" ]; then
     rm -rf "$MODDIR/system/odm"
-    echo "compat mismatch; keeping stock camera config and disabling feature overlays" >> "$LOG"
-    echo "done" >> "$LOG"
+    logk "compat mismatch; keeping stock camera config and disabling feature overlays"
+    logk "done"
     exit 0
 fi
 
@@ -150,7 +155,7 @@ elif [ -n "$CFG_TAG" ]; then
     if [ -f "$MODDIR/config/camera_unit_feature_config.protobuf$CFG_TAG.nohp" ]; then
         PB_TAG="$CFG_TAG.nohp"
     else
-        echo "missing $CFG_TAG.nohp variant; falling back to base protobuf" >> "$LOG"
+        logk "missing $CFG_TAG.nohp variant; falling back to base protobuf"
     fi
 fi
 
@@ -175,7 +180,7 @@ fi
 if [ -n "$CFG_TAG" ] && [ -f "$MODDIR/config/camera_unit_config$CFG_TAG" ]; then
     cp -f "$MODDIR/config/camera_unit_config$CFG_TAG" "$ODM_STAGE/etc/camera/config/camera_unit_config"
 fi
-echo "config_variant cfg=${CFG_TAG:-base} pb=${PB_TAG:-base} hp_fx=$HP_FX_EN" >> "$LOG"
+logk "config_variant cfg=${CFG_TAG:-base} pb=${PB_TAG:-base} hp_fx=$HP_FX_EN"
 
 if [ "$POP_EN" = "1" ] && [ -d "$MODDIR/payload/meishe_lut" ]; then
     mkdir -p "$ODM_STAGE/etc/camera/meishe_lut"
@@ -204,7 +209,7 @@ fi
 
 if [ "$TILT_EN" = "1" ] && [ -f "$MODDIR/payload/tilt/oplus_camera_preview_decision_config.json" ]; then
     cp -f "$MODDIR/payload/tilt/oplus_camera_preview_decision_config.json" "$ODM_STAGE/etc/camera/config/oplus_camera_preview_decision_config.json"
-    echo "staged tilt MFNR preview_decision_config.json" >> "$LOG"
+    logv "staged tilt MFNR preview_decision_config.json"
 fi
 
 label_tree "$ODM_STAGE/etc/camera" "u:object_r:vendor_configs_file:s0"
@@ -213,32 +218,32 @@ if [ "$POP_EN" = "1" ] && [ "$MS_ABI_OK" = "1" ] && [ -f "$MODDIR/payload/x8u-fi
     mkdir -p "$ODM_STAGE/lib64"
     cp -f "$MODDIR/payload/x8u-fix/libmsnativefilter.so" "$ODM_STAGE/lib64/libmsnativefilter.so"
     label_tree "$ODM_STAGE/lib64" "u:object_r:same_process_hal_file:s0"
-    echo "staged libmsnativefilter.so into system/odm/lib64" >> "$LOG"
+    logv "staged libmsnativefilter.so into system/odm/lib64"
 elif [ "$POP_EN" = "1" ]; then
-    echo "libmsnativefilter.so skipped (unverified sha=${MS_SHA:-none}; retaining stock)" >> "$LOG"
+    logk "libmsnativefilter.so skipped (unverified sha=${MS_SHA:-none}; retaining stock)"
 fi
 
 if [ "$TILT_EN" = "1" ] && [ ! -e "/odm/lib64/libCaptureBokeh.so" ] && [ -f "$MODDIR/payload/tilt/libCaptureBokeh.so" ]; then
     mkdir -p "$ODM_STAGE/lib64"
     cp -f "$MODDIR/payload/tilt/libCaptureBokeh.so" "$ODM_STAGE/lib64/libCaptureBokeh.so"
     label_tree "$ODM_STAGE/lib64" "u:object_r:same_process_hal_file:s0"
-    echo "staged libCaptureBokeh.so into system/odm/lib64" >> "$LOG"
+    logv "staged libCaptureBokeh.so into system/odm/lib64"
 fi
 
 # If NoMount is installed, let NoMount inject system/odm cleanly across all mount namespaces.
 # Only fall back to manual bind mounts when NoMount is absent.
 if [ -x "$NM" ]; then
-    echo "nomount detected; system/odm staged for native VFS injection" >> "$LOG"
+    logv "nomount detected; system/odm staged for native VFS injection"
 else
-    echo "nomount absent; applying fallback bind mounts" >> "$LOG"
+    logk "nomount absent; applying fallback bind mounts"
     set_prop persist.sys.muse_highpixel.nomount_fallback 1
     bind_existing() {
         src="$1"; dst="$2"
         [ -f "$src" ] || return 0
         if [ -e "$dst" ]; then
-            mount --bind "$src" "$dst" >> "$LOG" 2>&1 && echo "bound $dst" >> "$LOG" || true
+            mount --bind "$src" "$dst" >> "$LOG" 2>&1 && logk "bound $dst" || true
         else
-            echo "fallback skipped missing target $dst (requires NoMount)" >> "$LOG"
+            logk "fallback skipped missing target $dst (requires NoMount)"
         fi
     }
     for f in oplus_camera_config camera_unit_feature_config.protobuf camera_unit_config oplus_camera_preview_decision_config.json; do
@@ -255,4 +260,4 @@ else
     done
 fi
 
-echo "done" >> "$LOG"
+logk "done"

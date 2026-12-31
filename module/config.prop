@@ -1,3 +1,4 @@
+# log_level=0 关闭日志，1 精简（默认），2 详细
 # enable=1 启用高像素增强，0 关闭
 # ISO 门限上限，范围 2000-6400，越大越容易触发 25MP
 # zoom_mode=native 按原生镜头分档，official 按整条官方焦段阶梯最近匹配
@@ -24,3 +25,4 @@ video_filter_4k60_enable=1
 xpan_live_enable=1
 xpan_clean_enable=0
 highpixel_effects_enable=1
+log_level=1

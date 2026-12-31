@@ -32,6 +32,10 @@ XPAN_CLEAN=$(read_cfg xpan_clean_enable 0)
 case "$XPAN_CLEAN" in 0|1) ;; *) XPAN_CLEAN=0 ;; esac
 HP_FX=$(read_cfg highpixel_effects_enable 1)
 case "$HP_FX" in 0|1) ;; *) HP_FX=1 ;; esac
+LOG_LEVEL=$(read_cfg log_level 1)
+case "$LOG_LEVEL" in 0|1|2) ;; *) LOG_LEVEL=1 ;; esac
+logk() { [ "$LOG_LEVEL" = "0" ] && return 0; echo "$*" >> "$LOG"; }
+logv() { [ "$LOG_LEVEL" = "2" ] || return 0; echo "$*" >> "$LOG"; }
 
 setprop persist.sys.muse_highpixel.palette_enable "$PALETTE_EN" 2>/dev/null
 setprop persist.sys.muse_highpixel.pop_enable "$POP_EN" 2>/dev/null
@@ -42,9 +46,10 @@ setprop persist.sys.muse_highpixel.video_filter_4k60_enable "$VID4K_EN" 2>/dev/n
 setprop persist.sys.muse_highpixel.xpan_live_enable "$XPAN_LIVE" 2>/dev/null
 setprop persist.sys.muse_highpixel.xpan_clean_enable "$XPAN_CLEAN" 2>/dev/null
 setprop persist.sys.muse_highpixel.highpixel_effects_enable "$HP_FX" 2>/dev/null
+setprop persist.sys.muse_highpixel.log_level "$LOG_LEVEL" 2>/dev/null
 
 : > "$LOG"
-echo "service start palette=$PALETTE_EN pop=$POP_EN sdr=$POP_SDR hp=$POP_HP tilt=$TILT_EN vid4k=$VID4K_EN xpan_live=$XPAN_LIVE xpan_clean=$XPAN_CLEAN hp_fx=$HP_FX" >> "$LOG"
+logk "service start palette=$PALETTE_EN pop=$POP_EN sdr=$POP_SDR hp=$POP_HP tilt=$TILT_EN vid4k=$VID4K_EN xpan_live=$XPAN_LIVE xpan_clean=$XPAN_CLEAN hp_fx=$HP_FX log_level=$LOG_LEVEL"
 
 BUILD_ID=$(getprop ro.build.display.id 2>/dev/null)
 BUILD_OK=0
@@ -63,16 +68,16 @@ COMPAT_OK=0
 if [ "$BUILD_OK" = "1" ]; then
     if [ -z "$CAM_VER" ]; then
         COMPAT_OK=1
-        echo "compat camera version unavailable; keeping post-fs-data compat=1" >> "$LOG"
+        logk "compat camera version unavailable; keeping post-fs-data compat=1"
     elif [ "$CAM_VER" = "7.006.430" ]; then
         COMPAT_OK=1
     fi
 fi
 setprop persist.sys.muse_highpixel.compat_ok "$COMPAT_OK" 2>/dev/null
-echo "compat build=${BUILD_ID:-unknown} camera=${CAM_VER:-unknown} ok=$COMPAT_OK" >> "$LOG"
+logk "compat build=${BUILD_ID:-unknown} camera=${CAM_VER:-unknown} ok=$COMPAT_OK"
 if [ "$COMPAT_OK" != "1" ]; then
-    echo "compat mismatch; skipping POP/mode_data/gallery feature staging" >> "$LOG"
-    echo "service done" >> "$LOG"
+    logk "compat mismatch; skipping POP/mode_data/gallery feature staging"
+    logk "service done"
     exit 0
 fi
 
@@ -85,7 +90,7 @@ if [ -x "$NM" ]; then
         sleep 1
         i=$((i + 1))
     done
-    "$NM" module load "$MODDIR" >> "$LOG" 2>&1 && echo "nm module load ok" >> "$LOG"
+    "$NM" module load "$MODDIR" >> "$LOG" 2>&1 && logk "nm module load ok"
 fi
 
 # 2. Wait briefly for /data/user/0 after boot decrypt
@@ -113,7 +118,7 @@ if [ -d "$APP" ]; then
         find "$ASSET_DIR" "$PLD_APP" -type d -exec chmod 0755 {} \; 2>/dev/null
         find "$ASSET_DIR" "$PLD_APP" -type f -exec chmod 0644 {} \; 2>/dev/null
         restorecon -R "$ASSET_DIR" "$APP/files/odm" 2>/dev/null || true
-        echo "pop assets staged uid=$APP_UID" >> "$LOG"
+        logv "pop assets staged uid=$APP_UID"
         [ -f "$MODDIR/system/odm/lib64/libmsnativefilter.so" ] && setprop debug.aura.fisheye_compat 1 2>/dev/null
     fi
 
@@ -128,14 +133,14 @@ if [ -d "$APP" ]; then
             am force-stop com.oplus.camera >/dev/null 2>&1 || true
             rm -f "$MODE_DB" "${MODE_DB}-wal" "${MODE_DB}-shm" "${MODE_DB}-journal" 2>>"$LOG"
             echo "1" > "$TILT_STATE_FILE"
-            echo "mode_data.db reset once to register tiltShift" >> "$LOG"
+            logk "mode_data.db reset once to register tiltShift"
         elif [ "$TILT_EN" = "0" ] && [ "$HAS_TILT" = "1" ] && [ "$LAST_TILT_STATE" != "0" ]; then
             am force-stop com.oplus.camera >/dev/null 2>&1 || true
             rm -f "$MODE_DB" "${MODE_DB}-wal" "${MODE_DB}-shm" "${MODE_DB}-journal" 2>>"$LOG"
             echo "0" > "$TILT_STATE_FILE"
-            echo "mode_data.db reset once to remove tiltShift" >> "$LOG"
+            logk "mode_data.db reset once to remove tiltShift"
         else
-            echo "mode_data.db ok (tilt_en=$TILT_EN has_tilt=$HAS_TILT)" >> "$LOG"
+            logv "mode_data.db ok (tilt_en=$TILT_EN has_tilt=$HAS_TILT)"
         fi
     fi
 fi
@@ -162,11 +167,11 @@ if [ -d "$GALLERY" ]; then
         restorecon "$IPU_OUT" 2>>"$LOG" 2>/dev/null || true
         DIR_CTX=$(ls -dZ "$IPU_OUT" 2>/dev/null | awk '{print $1}')
         [ -n "$DIR_CTX" ] && chcon "$DIR_CTX" "$JAR_DST" 2>>"$LOG"
-        echo "gallery sdk jar staged uid=$GALLERY_UID ctx=$DIR_CTX" >> "$LOG"
+        logv "gallery sdk jar staged uid=$GALLERY_UID ctx=$DIR_CTX"
     elif [ "$PALETTE_EN" = "0" ] && [ -f "$JAR_DST" ]; then
         rm -f "$JAR_DST" 2>/dev/null
-        echo "gallery sdk jar cleaned (palette disabled)" >> "$LOG"
+        logk "gallery sdk jar cleaned (palette disabled)"
     fi
 fi
 
-echo "service done" >> "$LOG"
+logk "service done"
