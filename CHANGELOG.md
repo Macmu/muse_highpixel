@@ -1,5 +1,21 @@
 # 更新日志
 
+## v2.33 (versionCode 44) — 2026-12-31
+
+### POP 滤镜卡样式统一
+- 相机自带的 18 张 `filter_retro_*_normal/selected` 金属光泽背景图改为统一的简洁胶囊：未选中深灰底 `#242424`、细灰描边；选中暖深底 `#382E26`、琥珀描边 `#FF9F4A`，不再按滤镜显示不同光斑/渐变。
+- 对应 18 个胶囊 Lottie 与 4 个选中底光/边框/CCD 光效 Lottie 同步改为同色胶囊或透明，点击切换时不再闪出金色光效。
+
+### POP 柔光下隐藏灵感构图入口
+- 修复 POP 模式选择柔光（弱/中/强）后灵感构图按钮重新出现的问题。
+- `AiCompositionModeGate` 除继续拦截 `setVisibility` 外，新增 `onAttachedToWindow` 与 `setAlpha` 守卫，对后创建界面中默认可见的 `ai_composition_switch_button` 立即隐藏；照片/人像等允许模式保持放行。
+
+### 验证
+- 真机软重启后 `compat_ok=1`，POP 滤镜卡变为统一的深色胶囊与琥珀选中描边，无金属渐变/光斑。
+- POP 柔光选「中」「弱」后界面均不再出现「辅助构图」或 `ai_composition_switch_button`。
+- 模块 v2.33（versionCode 44），内置 APK 1.16.5（versionCode 70）。
+
+
 ## v2.32 (versionCode 43) — 2026-12-31
 
 ### 相机模式改名

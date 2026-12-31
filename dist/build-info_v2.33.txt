@@ -1,0 +1,14 @@
+muse_highpixel v2.33 构建信息
+构建日期: 2026-12-31
+模块版本: v2.33 (versionCode 44)
+内置 APK: AiCompositionOnly 1.16.5 (versionCode 70)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.33_full.zip
+大小: 36551764 bytes
+SHA256: d25d587c96985fe522349be33e80f10e6e586f7f973158f1a2b06f8d86b4a6d2
+内置 APK 大小: 3684475 bytes
+内置 APK MD5: e7878faec0352dc285d0771ce625a20b
+主要整改:
+- POP 滤镜卡静态背景与胶囊动画统一为扁平深色胶囊（选中暖深底+琥珀描边），移除原厂金属光泽/底光
+- POP 柔光选弱/中/强后不再出现灵感构图（辅助构图）按钮
+- 补充 onAttachedToWindow/setAlpha 守卫，覆盖后创建界面中默认可见的灵感构图入口

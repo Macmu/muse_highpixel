@@ -115,6 +115,30 @@ public final class AiCompositionModeGate {
                     }
                 }
             });
+            // Some mode panels (e.g. POP creative lens) inflate a fresh subtree with the AI button
+            // already visible from XML without calling setVisibility; hide it on attach as well.
+            XposedHelpers.findAndHookMethod(View.class, "onAttachedToWindow", new XC_MethodHook() {
+                @Override protected void afterHookedMethod(MethodHookParam param) {
+                    if (!(param.thisObject instanceof View)) return;
+                    View v = (View) param.thisObject;
+                    if (!isGuarded(v) || ALLOWED.contains(activeMode)) return;
+                    if (v.getVisibility() != View.GONE) {
+                        v.setVisibility(View.GONE);
+                        hiddenByUs.put(v, Boolean.TRUE);
+                    }
+                }
+            });
+            XposedBridge.hookAllMethods(View.class, "setAlpha", new XC_MethodHook() {
+                @Override protected void afterHookedMethod(MethodHookParam param) {
+                    if (!(param.thisObject instanceof View)) return;
+                    View v = (View) param.thisObject;
+                    if (!isGuarded(v) || ALLOWED.contains(activeMode)) return;
+                    if (v.getVisibility() != View.GONE) {
+                        v.setVisibility(View.GONE);
+                        hiddenByUs.put(v, Boolean.TRUE);
+                    }
+                }
+            });
             setVisibilityHooked = true;
         } catch (Throwable t) {
             XposedBridge.log(TAG + "visibility hook failed: " + t);
