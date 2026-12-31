@@ -24,9 +24,11 @@ TARGETS="
 $CFG_DIR/oplus_camera_config
 $CFG_DIR/camera_unit_feature_config.protobuf
 $CFG_DIR/camera_unit_config
+$CFG_DIR/oplus_camera_preview_decision_config.json
 /odm/etc/camera/meishe_lut
 /odm/etc/camera/basictone
 /odm/lib64/libmsnativefilter.so
+/odm/lib64/libCaptureBokeh.so
 "
 
 if [ -x "$NM" ]; then
@@ -141,6 +143,11 @@ if [ "$PALETTE_EN" = "1" ] && [ "$STOCK_NATIVE_PALETTE" = "0" ] && [ -d "$MODDIR
     done
 fi
 
+if [ "$TILT_EN" = "1" ] && [ -f "$MODDIR/payload/tilt/oplus_camera_preview_decision_config.json" ]; then
+    cp -f "$MODDIR/payload/tilt/oplus_camera_preview_decision_config.json" "$ODM_STAGE/etc/camera/config/oplus_camera_preview_decision_config.json"
+    echo "staged tilt MFNR preview_decision_config.json" >> "$LOG"
+fi
+
 label_tree "$ODM_STAGE/etc/camera" "u:object_r:vendor_configs_file:s0"
 
 if [ "$POP_EN" = "1" ] && [ "$MS_ABI_OK" = "1" ] && [ -f "$MODDIR/payload/x8u-fix/libmsnativefilter.so" ]; then
@@ -165,7 +172,7 @@ if [ -x "$NM" ]; then
     echo "nomount detected; system/odm staged for native VFS injection" >> "$LOG"
 else
     echo "nomount absent; applying fallback bind mounts" >> "$LOG"
-    for f in oplus_camera_config camera_unit_feature_config.protobuf camera_unit_config; do
+    for f in oplus_camera_config camera_unit_feature_config.protobuf camera_unit_config oplus_camera_preview_decision_config.json; do
         [ -f "$ODM_STAGE/etc/camera/config/$f" ] && [ -e "$CFG_DIR/$f" ] && \
             mount --bind "$ODM_STAGE/etc/camera/config/$f" "$CFG_DIR/$f" >> "$LOG" 2>&1 || true
     done

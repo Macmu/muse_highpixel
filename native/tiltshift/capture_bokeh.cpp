@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <thread>
 #include <vector>
@@ -220,8 +221,9 @@ void runTiltShift(const TiltShiftBokehInput& in) {
 
     const float pw = p.previewWidth > 0 ? static_cast<float>(p.previewWidth) : static_cast<float>(width);
     const float ph = p.previewHeight > 0 ? static_cast<float>(p.previewHeight) : static_cast<float>(height);
-    const float cx = static_cast<float>(p.centerX);
-    const float cy = static_cast<float>(p.centerY);
+    const bool defaultCenter = (p.centerX == 0 && p.centerY == 0);
+    const float cx = defaultCenter ? (pw * 0.5f) : static_cast<float>(p.centerX);
+    const float cy = defaultCenter ? (ph * 0.5f) : static_cast<float>(p.centerY);
     const float clearDist = static_cast<float>(std::max(0, p.clearDistance));
     const float transW = static_cast<float>(std::max(16, p.transitionWidth > 0 ? p.transitionWidth : static_cast<int>(ph * 0.25f)));
     const float rad = static_cast<float>(p.rotateAngle) * (3.14159265358979323846f / 180.0f);
