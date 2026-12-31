@@ -46,14 +46,22 @@ public final class AiComposition {
 
     private AiComposition() {}
 
+    private static void logK(String line) {
+        if (FeaturePrefs.logLevel() >= 1) XposedBridge.log(line);
+    }
+
+    private static void logV(String line) {
+        if (FeaturePrefs.diagLog()) XposedBridge.log(line);
+    }
+
     public static void installCamera(ClassLoader loader, String cameraApkPath) {
         AiCompositionCloud.setClassLoader(loader);
-        XposedBridge.log(TAG + "cloud composition on");
+        logK(TAG + "cloud composition on");
         Class<?> helper;
         try {
             helper = loader.loadClass(HELPER);
         } catch (Throwable error) {
-            XposedBridge.log(TAG + "composition engine unavailable: " + error);
+            logK(TAG + "composition engine unavailable: " + error);
             return;
         }
         guard("focus probe", () -> {
@@ -61,9 +69,9 @@ public final class AiComposition {
             try {
                 Class<?> rstr = loader.loadClass("com.oplus.camera.feature.aicomposition.R$string");
                 macroTipResId = rstr.getField("ai_composition_macro_tips").getInt(null);
-                XposedBridge.log(TAG + "close-distance tip res=0x" + Integer.toHexString(macroTipResId));
+                logV(TAG + "close-distance tip res=0x" + Integer.toHexString(macroTipResId));
             } catch (Throwable error) {
-                XposedBridge.log(TAG + "close-distance tip resource fallback: " + error);
+                logV(TAG + "close-distance tip resource fallback: " + error);
             }
         });
         guard("frame source", () -> installFrameSource(loader, cameraApkPath));
@@ -96,7 +104,7 @@ public final class AiComposition {
             failCallback = null;
         }
         AiCompositionCloud.reset();
-        XposedBridge.log(TAG + "round cancelled by mode change gen=" + gen);
+        logV(TAG + "round cancelled by mode change gen=" + gen);
         if (cb != null) invokeFailureCallback(gen, cb);
     }
 
@@ -108,7 +116,7 @@ public final class AiComposition {
         try {
             step.run();
         } catch (Throwable error) {
-            XposedBridge.log(TAG + name + " failed: " + error);
+            logK(TAG + name + " failed: " + error);
         }
     }
 
@@ -122,9 +130,9 @@ public final class AiComposition {
         Thread scanner = new Thread(() -> {
             long start = SystemClock.elapsedRealtime();
             Method feed = FeedFinder.findFeedMethod(loader, cameraApkPath, SCAN_BUDGET_MS);
-            XposedBridge.log(TAG + "feed scan took " + (SystemClock.elapsedRealtime() - start) + " ms");
+            logV(TAG + "feed scan took " + (SystemClock.elapsedRealtime() - start) + " ms");
             if (feed == null) {
-                XposedBridge.log(TAG + "feed method not found; falling back to streaming buffer");
+                logK(TAG + "feed method not found; falling back to streaming buffer");
                 return;
             }
             hookFeed(feed, false);
@@ -159,18 +167,18 @@ public final class AiComposition {
                         int fw = hb.getWidth(), fh = hb.getHeight();
                         if (fw != lastFrameW || fh != lastFrameH) {
                             lastFrameW = fw; lastFrameH = fh;
-                            XposedBridge.log(TAG + "frame " + fw + "x" + fh + " delivered=" + delivered);
+                            logV(TAG + "frame " + fw + "x" + fh + " delivered=" + delivered);
                         }
                         FRAME.set(hb);
                     }
                 }
             });
-            XposedBridge.log(TAG + (known ? "known feed method hooked: " : "feed method hooked: ")
+            logK(TAG + (known ? "known feed method hooked: " : "feed method hooked: ")
                 + feed.getDeclaringClass().getName() + "#" + feed.getName()
                 + " (" + feed.getParameterCount() + " args)");
             return true;
         } catch (Throwable error) {
-            XposedBridge.log(TAG + "feed method hook failed: " + error);
+            logK(TAG + "feed method hook failed: " + error);
             return false;
         }
     }
@@ -187,7 +195,7 @@ public final class AiComposition {
                     // Entry is only valid in photo/portrait. Do not intercept or upload frames in
                     // video/master/POP/highPixel; let the camera fail this round cleanly.
                     param.setResult(Boolean.FALSE);
-                    XposedBridge.log(TAG + "composition skipped: mode not allowed mode="
+                    logV(TAG + "composition skipped: mode not allowed mode="
                             + AiCompositionModeGate.currentMode());
                     return;
                 }
@@ -220,7 +228,7 @@ public final class AiComposition {
                     return;
                 }
                 final FocusGuard.Snapshot focus = FocusGuard.snapshot(baseZoom);
-                XposedBridge.log(TAG + "round start gen=" + gen + " base=" + baseZoom
+                logV(TAG + "round start gen=" + gen + " base=" + baseZoom
                     + " frame=" + frame.getWidth() + "x" + frame.getHeight()
                     + " focus=[" + focus + "]");
                 if (focus.valid && focus.tooClose && !FocusGuard.anyLensCanFocus(focus)) {
@@ -261,7 +269,7 @@ public final class AiComposition {
         final FocusGuard.Snapshot focusNow = FocusGuard.snapshot(zoomNow);
         final float targetAbs = AiCompositionCloud.lastTargetAbs;
         if (focusNow.valid && targetAbs > 0.1f && !FocusGuard.lensCanFocus(targetAbs, focusNow)) {
-            XposedBridge.log(TAG + "focus guard before delivery: base=" + zoomNow + " target=" + targetAbs
+            logV(TAG + "focus guard before delivery: base=" + zoomNow + " target=" + targetAbs
                 + " tooClose=" + focusNow.tooClose + " focus=[" + focusNow + "]");
             failRound(gen, "too_close");
             return;
@@ -269,7 +277,7 @@ public final class AiComposition {
         final Object failCb;
         synchronized (stateLock) {
             if (gen != roundGen || !pending || delivered) {
-                XposedBridge.log(TAG + "late cloud result dropped gen=" + gen + " current=" + roundGen
+                logV(TAG + "late cloud result dropped gen=" + gen + " current=" + roundGen
                     + " pending=" + pending + " delivered=" + delivered);
                 return;
             }
@@ -283,10 +291,10 @@ public final class AiComposition {
         try {
             XposedHelpers.callMethod(listener, "onEvent", 1, json);
             XposedHelpers.callMethod(listener, "onEvent", 2, json);
-            XposedBridge.log(TAG + "suggestion delivered " + json);
+            logK(TAG + "suggestion delivered " + json);
             scheduleLensApplyCheck(gen, requestedZoomAbs);
         } catch (Throwable error) {
-            XposedBridge.log(TAG + "callback failed: " + error);
+            logK(TAG + "callback failed: " + error);
             if (failCb != null) invokeFailureCallback(gen, failCb);
         }
     }
@@ -299,7 +307,7 @@ public final class AiComposition {
                 if (gen != roundGen || !AiCompositionModeGate.isActiveModeAllowed()) return;
                 float z = currentZoom();
                 FocusGuard.Snapshot fs = FocusGuard.snapshot(z);
-                XposedBridge.log(TAG + "lens apply check target=" + Math.round(targetAbs * 100f) / 100f
+                logV(TAG + "lens apply check target=" + Math.round(targetAbs * 100f) / 100f
                     + " zoom=" + Math.round(z * 100f) / 100f + " focus=[" + fs + "]");
             }, delay);
         }
@@ -315,7 +323,7 @@ public final class AiComposition {
             cb = failCallback;
             failCallback = null;
         }
-        XposedBridge.log(TAG + "round failed gen=" + gen + ": " + reason);
+        logK(TAG + "round failed gen=" + gen + ": " + reason);
         if (cb != null) invokeFailureCallback(gen, cb);
         // If cb is null the camera's own abort callback has not arrived yet; because pending is now
         // false the early guard lets it through and the camera exits the spinner itself.
@@ -327,17 +335,17 @@ public final class AiComposition {
         Runnable show = () -> {
             Object o3 = o3Ref;
             if (o3 == null) {
-                XposedBridge.log(TAG + "close-distance tip skipped: presenter unavailable");
+                logV(TAG + "close-distance tip skipped: presenter unavailable");
                 return;
             }
             try {
                 Object delegate = XposedHelpers.getObjectField(o3, "Q");
                 if (delegate != null) {
                     XposedHelpers.callMethod(delegate, "n1", macroTipResId);
-                    XposedBridge.log(TAG + "close-distance tip shown res=0x" + Integer.toHexString(macroTipResId));
+                    logV(TAG + "close-distance tip shown res=0x" + Integer.toHexString(macroTipResId));
                 }
             } catch (Throwable error) {
-                XposedBridge.log(TAG + "close-distance tip failed: " + error);
+                logV(TAG + "close-distance tip failed: " + error);
             }
         };
         if (timeoutHandler != null) timeoutHandler.postDelayed(show, 220);
@@ -353,9 +361,9 @@ public final class AiComposition {
             try {
                 // zb.v$a.b(0) is exactly what the native a9 lambda (mode 5) invokes on failure.
                 XposedHelpers.callMethod(cb, "b", 0);
-                XposedBridge.log(TAG + "camera failure callback delivered");
+                logV(TAG + "camera failure callback delivered");
             } catch (Throwable error) {
-                XposedBridge.log(TAG + "camera failure callback failed: " + error);
+                logV(TAG + "camera failure callback failed: " + error);
             }
         };
         if (timeoutHandler != null && Looper.myLooper() != Looper.getMainLooper()) timeoutHandler.post(run);
@@ -375,10 +383,10 @@ public final class AiComposition {
                         if (pending && !delivered) {
                             failCallback = arg;
                             swallow = true;
-                            XposedBridge.log(TAG + "guarded premature composition abort");
+                            logV(TAG + "guarded premature composition abort");
                         } else if (delivered) {
                             swallow = true;
-                            XposedBridge.log(TAG + "dropped late composition abort after delivery");
+                            logV(TAG + "dropped late composition abort after delivery");
                         }
                     }
                     if (swallow) param.setResult(null);
@@ -409,7 +417,7 @@ public final class AiComposition {
         Class<?> glj = XposedHelpers.findClassIfExists("com.oplus.camera.common.gl.j", loader);
         Class<?> glk = XposedHelpers.findClassIfExists("com.oplus.camera.common.gl.k", loader);
         if (o3 == null || frame == null || glj == null || glk == null) {
-            XposedBridge.log(TAG + "zoom probe classes missing");
+            logK(TAG + "zoom probe classes missing");
             return;
         }
         XposedHelpers.findAndHookMethod(o3, "M2", frame, glj, glk, int.class, int.class, new XC_MethodHook() {
@@ -457,10 +465,10 @@ public final class AiComposition {
                     if (g > 0 && h > 0) { pointW = g; pointH = h; }
                     if (!pointLogged) {
                         pointLogged = true;
-                        XposedBridge.log(TAG + "point space e=" + e + " f=" + f + " g=" + g + " h=" + h);
+                        logV(TAG + "point space e=" + e + " f=" + f + " g=" + g + " h=" + h);
                     }
                 } catch (Throwable error) {
-                    XposedBridge.log(TAG + "point space probe failed: " + error);
+                    logV(TAG + "point space probe failed: " + error);
                 }
             }
         });
@@ -475,7 +483,7 @@ public final class AiComposition {
     private static void installPointDefaults(ClassLoader loader) {
         Class<?> point = XposedHelpers.findClassIfExists("xb.e$a", loader);
         if (point == null) {
-            XposedBridge.log(TAG + "point class xb.e$a not found");
+            logK(TAG + "point class xb.e$a not found");
             return;
         }
         XposedHelpers.findAndHookConstructor(point, new XC_MethodHook() {
@@ -484,11 +492,11 @@ public final class AiComposition {
                     XposedHelpers.callMethod(param.thisObject, "k", 3);
                     XposedHelpers.callMethod(param.thisObject, "l", true);
                 } catch (Throwable error) {
-                    XposedBridge.log(TAG + "point default failed: " + error);
+                    logV(TAG + "point default failed: " + error);
                 }
             }
         });
-        XposedBridge.log(TAG + "point defaults installed");
+        logK(TAG + "point defaults installed");
     }
 
     /**
@@ -502,7 +510,7 @@ public final class AiComposition {
             "com.oplus.camera.feature.aicomposition.state.CompositionStateMachine", loader);
         Class<?> point = XposedHelpers.findClassIfExists("xb.e$a", loader);
         if (csm == null || point == null) {
-            XposedBridge.log(TAG + "track accept guard classes missing csm=" + csm + " point=" + point);
+            logK(TAG + "track accept guard classes missing csm=" + csm + " point=" + point);
             return;
         }
         XposedHelpers.findAndHookMethod(csm, "m", XposedHelpers.findClassIfExists("com.oplus.camera.feature.aicomposition.state.CompositionStateMachine$State", loader), new XC_MethodHook() {
@@ -522,7 +530,7 @@ public final class AiComposition {
                 param.setResult(Boolean.FALSE);
             }
         });
-        XposedBridge.log(TAG + "track accept guard installed");
+        logK(TAG + "track accept guard installed");
     }
 
     /**
@@ -582,7 +590,7 @@ public final class AiComposition {
             float z = field.getFloat(csm);
             if (z > 0.1f && Math.abs(z - stateZoom) > 0.01f) {
                 stateZoom = z;
-                XposedBridge.log(TAG + "state zoom -> " + z);
+                logV(TAG + "state zoom -> " + z);
             }
         } catch (Throwable ignored) {}
     }
@@ -628,7 +636,7 @@ public final class AiComposition {
                     last = new float[]{clampCoord(x[0], pw), clampCoord(y[0], ph)};
                     smooth = new float[]{last[0], last[1]};
                     trackN = 0;
-                    XposedBridge.log(TAG + "tracker anchor " + x[0] + "," + y[0] + " size=" + pw + "x" + ph
+                    logV(TAG + "tracker anchor " + x[0] + "," + y[0] + " size=" + pw + "x" + ph
                         + " anchorZoom=" + anchorZoom + " argZoom=" + zArg
                         + " att=" + arr((float[]) param.args[5]));
                     param.setThrowable(null);
@@ -684,7 +692,7 @@ public final class AiComposition {
                     int n = ++trackN;
                     if (n <= 3 || n - lastLogN >= 30) {
                         lastLogN = n;
-                        XposedBridge.log(TAG + "track#" + n + " out=" + Math.round(last[0]) + "," + Math.round(last[1])
+                        logV(TAG + "track#" + n + " out=" + Math.round(last[0]) + "," + Math.round(last[1])
                             + " base=" + (base == null ? "hold" : Math.round(base[0]) + "," + Math.round(base[1]))
                             + " s=" + Math.round(s * 100f) / 100f + " tgt=" + Math.round(targetRel * 100f) / 100f
                             + " z=" + Math.round(zNow * 100f) / 100f
@@ -707,7 +715,7 @@ public final class AiComposition {
                     failCallback = null;
                     cancelTimeoutLocked();
                     roundGen++;
-                    XposedBridge.log(TAG + "composition reset -> gen " + roundGen);
+                    logV(TAG + "composition reset -> gen " + roundGen);
                 }
                 AiCompositionCloud.reset();
                 trackAtt = null;

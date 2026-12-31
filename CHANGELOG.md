@@ -1,5 +1,18 @@
 # 更新日志
 
+## v2.38 (versionCode 49) — 2026-12-31
+
+### 日志、死代码与配置清理
+- `AiComposition` 的逐帧探针、round start、focus guard、tracker、lens apply check 等过程日志改为仅在详细档输出；精简档保留初始化、明确失败与关键结果，降低默认日志量与写入开销。
+- 删除 `PopHooks` 中已不再调用的 `hideGuides` / `restoreGuides` / `hiddenGuides` / `guideGen` 及相关导入，减少无效字段和死代码。
+- `service.sh` / `post-fs-data.sh` 清理旧版本遗留的 `pop_sdr_style`、`pop_high_pixel`、`xpan_clean_enable` 注释行；真机旧 `config.prop` 已清理干净。
+
+### 验证
+- 真机软重启后 `compat_ok=1`、`config_variant=cfg=.pop_tilt pb=.pop_tilt`、`.asset_stamp=v2.38:10157:1`，旧配置注释清理完成，`service.log` 无错误。
+- 模式往返回归：横屏 POP 切到人像后，“辅助构图”与 `camera_menu_left_enter_button`（美颜已开启）正常恢复显示。
+- 模块 v2.38（versionCode 49），内置 APK 1.16.10（versionCode 75），APK MD5 `fe0ec9334d5d41752f18e72e5a4bdd6a`。
+
+
 ## v2.37 (versionCode 48) — 2026-12-31
 
 ### 工程与兼容性

@@ -1,0 +1,14 @@
+muse_highpixel v2.38 构建信息
+构建日期: 2026-12-31
+模块版本: v2.38 (versionCode 49)
+内置 APK: AiCompositionOnly 1.16.10 (versionCode 75)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.38_full.zip
+大小: 43006936 bytes
+SHA256: 33b24b54a870605130f18503c55ebf297d4bdca374836cab7dc90ba210e4adf0
+内置 APK 大小: 3684475 bytes
+内置 APK MD5: fe0ec9334d5d41752f18e72e5a4bdd6a
+主要整改:
+- 灵感构图逐帧与过程日志按 log_level 分级，精简档只保留初始化和关键失败
+- 删除 PopHooks 未使用的旧灵感构图隐藏死代码
+- 启动脚本清理废弃手工口注释行

@@ -20,13 +20,11 @@ import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
 import java.io.File;
-import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -65,9 +63,7 @@ public final class PopHooks {
     private static final ThreadLocal<String> softFocusFilterName = new ThreadLocal<>();
     private static final ThreadLocal<PendingSoftFocus> pendingSdkSoftFocus = new ThreadLocal<>();
     private static final Map<String, Range<Integer>> aeBoundsCache = new HashMap<>();
-    private static final List<WeakReference<View>> hiddenGuides = new ArrayList<>();
     private static volatile String activeCameraMode = "";
-    private static volatile int guideGen;
     private static final byte[] EMPTY_FACE_DATA = new byte[0];
 
     private PopHooks() {}
@@ -958,30 +954,6 @@ public final class PopHooks {
         } catch (Throwable ignored) {
         }
 
-    }
-
-    private static void restoreGuides(View.OnLayoutChangeListener listener) {
-        for (Iterator<WeakReference<View>> it = hiddenGuides.iterator(); it.hasNext(); ) {
-            View v = it.next().get();
-            if (v != null) {
-                v.removeOnLayoutChangeListener(listener);
-                if (v.getVisibility() == View.GONE) v.setVisibility(View.VISIBLE);
-            }
-        }
-        hiddenGuides.clear();
-    }
-
-    private static void hideGuides(Activity act, View.OnLayoutChangeListener listener) {
-        for (String name : new String[]{"ai_composition_switch_button", "camera_menu_right_enter_button_ai_capture_guide"}) {
-            int id = act.getResources().getIdentifier(name, "id", act.getPackageName());
-            View v = id == 0 ? null : act.findViewById(id);
-            if (v != null && v.getVisibility() != View.GONE) {
-                v.setVisibility(View.GONE);
-                v.removeOnLayoutChangeListener(listener);
-                v.addOnLayoutChangeListener(listener);
-                hiddenGuides.add(new WeakReference<>(v));
-            }
-        }
     }
 
     private interface Step {

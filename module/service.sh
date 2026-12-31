@@ -8,7 +8,7 @@ if grep -qE '^highpixel_effects_enable=[01][[:space:]]+log_level=' "$MODDIR/conf
     sed -i -E 's/^(highpixel_effects_enable=[01])[[:space:]].*$/\1/' "$MODDIR/config.prop" 2>/dev/null
 fi
 # Remove retired non-official manual options from older config.prop.
-sed -i -E '/^(pop_sdr_style|pop_high_pixel|xpan_clean_enable)=/d' "$MODDIR/config.prop" 2>/dev/null
+sed -i -E '/^#? *(pop_sdr_style|pop_high_pixel|xpan_clean_enable)=/d' "$MODDIR/config.prop" 2>/dev/null
 
 read_cfg() {
     val=$(grep "^$1=" "$MODDIR/config.prop" 2>/dev/null | head -n 1 | cut -d= -f2)
