@@ -406,23 +406,23 @@ void runTiltShift(const TiltShiftBokehInput& in, int rotation) {
 
     const float pw = p.previewWidth > 0 ? static_cast<float>(p.previewWidth) : static_cast<float>(width);
     const float ph = p.previewHeight > 0 ? static_cast<float>(p.previewHeight) : static_cast<float>(height);
-    // 相机 App 下发的是相对画面中心的偏移；横屏（ROTATION_90/270）时整套几何需补偿 90°，
-    // 竖屏（ROTATION_0/180）保持原样。
+    // 相机 App 在横屏下有两种等价状态：冷启动横屏时下发 90（未做方向补偿），
+    // 方向切换/手势后下发 180（已按横屏补偿）。线角度为 90 的奇数倍时补 90°，使横屏清晰带
+    // 始终落在水平方向；已为 180 倍数时保持不动。竖屏（ROTATION_0/180）不补角度。
     float offX = static_cast<float>(p.centerX);
     float offY = static_cast<float>(p.centerY);
     float angleDeg = static_cast<float>(p.rotateAngle);
-    if (rotation == 1) {
-        angleDeg += 90.0f;
-        float nx = -offY;
-        float ny = offX;
-        offX = nx;
-        offY = ny;
-    } else if (rotation == 3) {
-        angleDeg += 270.0f;
-        float nx = offY;
-        float ny = -offX;
-        offX = nx;
-        offY = ny;
+    const bool landscape = (rotation == 1 || rotation == 3);
+    if (landscape) {
+        float m = std::fmod(angleDeg, 180.0f);
+        if (m < 0.0f) m += 180.0f;
+        if (std::fabs(m - 90.0f) < 1.0f) {
+            angleDeg += 90.0f;
+            float nx = -offY;
+            float ny = offX;
+            offX = nx;
+            offY = ny;
+        }
     } else if (rotation == 2) {
         offX = -offX;
         offY = -offY;
@@ -527,7 +527,7 @@ extern "C" {
 
 __attribute__((visibility("default")))
 const char* GetCaptureBokehVersion() {
-    return "muse_tiltshift_1.2.0_p010";
+    return "muse_tiltshift_1.2.1_p010";
 }
 
 __attribute__((visibility("default")))
