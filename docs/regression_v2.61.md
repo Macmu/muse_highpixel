@@ -32,3 +32,9 @@
 ## X9 美颜纹理包（fb_model）挂载核验
 - 相机进程命名空间内 `/odm/etc/camera/fb_model` 共 153 个文件，包含 `.muse_highpixel_beauty` 标记；模块 `payload/beauty289` 的 60 个文件逐一与相机进程可见文件做 MD5 比对，60/60 全部一致。
 - 除标记文件外无 0 字节纹理文件；`beauty_ok=1`、`.beauty_stock_ok=1`，确认 X9 美颜纹理合并覆盖已实际生效且保留原厂其余纹理。
+
+## 调校、POP 资源与 XPan 缓存挂载核验
+- 相机进程内 `/odm/etc/camera/conf_tuning_params.json` SHA256 为 `368f8b2145ee452008774d21c2874220db2b8746fdf0854c5a037072a4d74567`，与模块 `payload/natural/conf_tuning_params.json` 一致，确认自然模式调校已实际替换原厂文件（原厂为 `8ed3611d...`）。
+- 相机内 `meishe_lut` 共 136 个文件，模块 23 个 POP LUT 逐一 MD5 匹配 23/23；原厂 `qing_tou.bin` 与 `hu_po.bin` 保留存在。
+- 相机应用 `files/pop_port` 已暂存 `apk_resources/json/filter_retro_basic_capsule_selected_item_anim.json`、`pld_watermark/pld/pld.json`、23 个 `meishe_lut` 与 2 个 `setting_Retro` 文件。
+- `/data/user/0/com.oplus.camera/cache/muse_xpan_live` 为空（0 个残留文件），确认 XPan 实况缓存清理正常。
