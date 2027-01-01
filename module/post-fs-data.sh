@@ -40,6 +40,7 @@ POP_EN=$(read_flag pop_enable 1)
 TILT_EN=$(read_flag tilt_enable 1)
 HP_FX_EN=$(read_flag highpixel_effects_enable 1)
 BEAUTY_EN=$(read_flag beauty_enable 1)
+NATURAL_EN=$(read_flag natural_enable 1)
 LOG_LEVEL=$(read_flag log_level 1)
 case "$LOG_LEVEL" in 0|1|2) ;; *) LOG_LEVEL=1 ;; esac
 logk() { [ "$LOG_LEVEL" = "0" ] && return 0; echo "$*" >> "$LOG"; }
@@ -59,16 +60,19 @@ set_prop persist.sys.muse_highpixel.tilt_enable "$TILT_EN"
 set_prop persist.sys.muse_highpixel.video_filter_4k60_enable "$VID4K_EN"
 set_prop persist.sys.muse_highpixel.highpixel_effects_enable "$HP_FX_EN"
 set_prop persist.sys.muse_highpixel.beauty_enable "$BEAUTY_EN"
+set_prop persist.sys.muse_highpixel.natural_enable "$NATURAL_EN"
 set_prop persist.sys.muse_highpixel.log_level "$LOG_LEVEL"
 set_prop persist.sys.muse_highpixel.assets_ok 0
 set_prop persist.sys.muse_highpixel.beauty_ok 0
+set_prop persist.sys.muse_highpixel.natural_ok 0
 set_prop persist.sys.muse_highpixel.config_variant ""
 
 : > "$LOG"
 : > "$STATE"
 rm -rf "$MODDIR/merged/fb_model" 2>/dev/null
 echo 0 > "$MODDIR/.beauty_stock_ok" 2>/dev/null
-logk "start palette=$PALETTE_EN pop=$POP_EN tilt=$TILT_EN hp_fx=$HP_FX_EN beauty=$BEAUTY_EN log_level=$LOG_LEVEL"
+echo 0 > "$MODDIR/.natural_stock_ok" 2>/dev/null
+logk "start palette=$PALETTE_EN pop=$POP_EN tilt=$TILT_EN hp_fx=$HP_FX_EN beauty=$BEAUTY_EN natural=$NATURAL_EN log_level=$LOG_LEVEL"
 
 BUILD_ID=$(getprop ro.build.display.id 2>/dev/null)
 COMPAT_OK=0
@@ -90,6 +94,7 @@ $CFG_DIR/oplus_camera_preview_decision_config.json
 /odm/lib64/libmsnativefilter.so
 /odm/lib64/libCaptureBokeh.so
 /odm/etc/camera/fb_model
+/odm/etc/camera/conf_tuning_params.json
 "
 
 if [ -x "$NM" ]; then
@@ -250,6 +255,20 @@ if [ "$BEAUTY_EN" = "1" ]; then
         logk "staged beauty289 fb_model textures"
     else
         logk "beauty289 skipped: stock fingerprint mismatch or payload missing lib=${FB_LIB_SHA:-none} cap=${FB_CAP_SHA:-none} model=${FB_STOCK_SHA:-none}"
+    fi
+fi
+
+# Natural photo mode: strip EnhanceNet AI detail blend/mask weights from stock tuning JSON.
+if [ "$NATURAL_EN" = "1" ]; then
+    NAT_STOCK_SHA=$(sha256sum /odm/etc/camera/conf_tuning_params.json 2>/dev/null | cut -d' ' -f1)
+    if [ "$NAT_STOCK_SHA" = "8ed3611deb9f08d708be1072f07f7eaa236038ba49a7b99ddc34b71a7bf8a270" ] \
+            && [ -f "$MODDIR/payload/natural/conf_tuning_params.json" ]; then
+        mkdir -p "$ODM_STAGE/etc/camera"
+        cp -f "$MODDIR/payload/natural/conf_tuning_params.json" "$ODM_STAGE/etc/camera/conf_tuning_params.json"
+        echo 1 > "$MODDIR/.natural_stock_ok"
+        logk "staged natural conf_tuning_params.json"
+    else
+        logk "natural skipped: stock fingerprint mismatch or payload missing sha=${NAT_STOCK_SHA:-none}"
     fi
 fi
 

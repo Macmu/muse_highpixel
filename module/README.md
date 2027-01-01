@@ -13,8 +13,9 @@
 7. **XPan 显影实况照片（固定开启）**：XPan 拍照自动合成带原厂快门声的 2.5s 负片显影实况照片；相机 XPAN 界面本身没有实况开关，WebUI 不提供开关，模块内固定启用；取景框与显影动画保持官方原样。
 8. **超清滤镜、调色盘与柔光（`highpixel_effects_enable`）**：X8U 的高像素模式与 X9 的哈苏超清是同一个 `highPixel` 模式；开启后把原厂 `com.oplus.camera.hasselblad.super.definition.support` 置 1，相机模式列表中“高像素”显示为“超清”（仍为 5000 万像素路径），并补齐普通滤镜、调色盘预览/成片与柔光入口。
 9. **X9 美颜纹理包（`beauty_enable`）**：通过 NoMount VFS 或 fallback bind 合并挂载 X9 `fb_model` 脸部美颜纹理（60 个文件）；仅替换纹理，不替换 native 库、AI 网络或 shader。启用前校验 X8U 原厂 `libFaceBeautyPre.so`、`libOPAlgoCamFaceBeautyCap.so` 与 `fb_model/100_pre.bin` 的 SHA256，不匹配时自动保持原厂纹理并记录日志。
+10. **拍照自然模式（`natural_enable`）**：参考 OmniCam 自然模式思路，基于 X8U 原厂 `/odm/etc/camera/conf_tuning_params.json` 生成调校副本，将 `EnhanceNetParamsSet` 内全部 `BlendWeight` / `MaskWeight` 置 0，关闭普通拍照 EnhanceNet AI 细节混合；不改变原厂色调、HDR、白平衡与镜头策略。启用前校验原厂调校 JSON 的 SHA256，不匹配时保持原厂并记录日志；需软重启生效。
 
-当前模块版本 **v2.53**（versionCode 64），内置 **AiCompositionOnly 1.16.20**（versionCode 85）。适配基线：`PKU110_17.0.2.300` 与相机 `7.006.430`，不匹配时自动保持原厂配置并在日志/属性中标记（`persist.sys.muse_highpixel.compat_ok=0`）。
+当前模块版本 **v2.54**（versionCode 65），内置 **AiCompositionOnly 1.16.20**（versionCode 85）。适配基线：`PKU110_17.0.2.300` 与相机 `7.006.430`，不匹配时自动保持原厂配置并在日志/属性中标记（`persist.sys.muse_highpixel.compat_ok=0`）。
 
 补充说明：
 - 关闭 `highpixel_effects_enable` 时，若仍开启 POP 或移轴，protobuf 会切换到 `.pop.nohp` / `.tilt.nohp` / `.pop_tilt.nohp` 变体，POP / 移轴继续生效，高像素模式恢复原厂“高像素”定义，不会残留超清项。
@@ -25,7 +26,7 @@
 
 当前版本验收清单见 `docs/acceptance_v2.50.md`。
 
-1. 在 KernelSU 管理器刷入 `muse_highpixel_v2.52_full.zip`，执行一次软重启（`ksud soft-reboot`）。
+1. 在 KernelSU 管理器刷入 `muse_highpixel_v2.54_full.zip`，执行一次软重启（`ksud soft-reboot`）。
 2. 在 LSPosed 管理器中确认「muse_highpixel 影像增强」(`local.jiege.aicomposition`) 作用域同时勾选：
    - `com.oplus.camera`（相机）
    - `com.coloros.gallery3d`（相册）
@@ -41,4 +42,5 @@
 - XPan 显影实况照片固定开启，不再保留独立配置键或 WebUI 开关
 - `highpixel_effects_enable=1/0`：哈苏超清滤镜 / 调色盘 / 柔光
 - `beauty_enable=1/0`：X9 美颜纹理包（fb_model，仅换纹理；需软重启）
+- `natural_enable=1/0`：拍照自然模式（关闭 EnhanceNet AI 细节混合；需软重启）
 - `log_level=0/1/2`：脚本日志等级，0 关闭、1 精简（默认）、2 详细

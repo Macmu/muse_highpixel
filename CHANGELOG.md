@@ -1,5 +1,16 @@
 # 更新日志
 
+## v2.54 (versionCode 65) — 2027-01-01
+
+### 拍照自然模式（Experimental）
+- 参考 OmniCam NaturalConfig 的字段处理规则，基于 X8U 原厂 `/odm/etc/camera/conf_tuning_params.json` 生成 `module/payload/natural/conf_tuning_params.json`：将 `EnhanceNetParamsSet` 下 7 组拍照场景的 `BlendWeight` / `MaskWeight` 共 49 个字段清零，关闭普通拍照 EnhanceNet AI 细节混合。
+- `post-fs-data.sh` 新增 `natural_enable`（默认 1）：启用前校验原厂调校 JSON SHA256（`8ed3611d...`），通过后经 NoMount 将调校副本暂存到 `system/odm/etc/camera/conf_tuning_params.json`；指纹不匹配时保持原厂并记录日志。
+- `service.sh` 无 NoMount 回退路径新增该文件的 bind 挂载；新增 `persist.sys.muse_highpixel.natural_enable` / `natural_ok`，并在 `assets_ok` 中反映资源缺失。
+- WebUI 影像功能扩展新增「拍照自然模式」开关（需软重启），运行状态卡新增「自然模式」；`setconfig.sh` 支持第 13 个 `natural_enable` 参数并纳入 `.need_reboot` / `.boot_flags`；`customize.sh` 自动补默认值 1。
+- X8 Ultra 原厂 JSON 不含 X9 Ultra 参考实现的 `usmStrength*`、`lceStrength*`、`highZoomLceContrastParam`、`hightZoom200MLceParm` 及 `EnhanceNetJDDGANParamsSet`，本版未伪造这些字段；`soften`（guided-filter eps）、`sunset_off` 与 `gan_off` 需要原生 Hook，尚未在 X8U 上实现。
+- 内置 APK 保持 AiCompositionOnly 1.16.20（versionCode 85）。
+
+
 ## v2.53 (versionCode 64) — 2027-01-01
 
 ### X9 美颜纹理包移植

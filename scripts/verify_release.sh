@@ -13,5 +13,26 @@ test -s module/lib/libmuse_photo_v2.so
 test -d module/payload/beauty289
 test "$(find module/payload/beauty289 -type f | wc -l | tr -d ' ')" = "60"
 test -s module/zygisk/arm64-v8a.so
+test -s module/payload/natural/conf_tuning_params.json
+python3 - <<'PYCHK'
+import json
+d = json.load(open('module/payload/natural/conf_tuning_params.json'))
+bad = []
+def walk(v, path=''):
+    if isinstance(v, dict):
+        for k, x in v.items():
+            p2 = f'{path}.{k}' if path else k
+            if k.endswith(('BlendWeight', 'MaskWeight')):
+                vals = x if isinstance(x, list) else [x]
+                if any(float(y) != 0 for y in vals):
+                    bad.append(p2)
+            walk(x, p2)
+    elif isinstance(v, list):
+        for i, x in enumerate(v):
+            walk(x, f'{path}[{i}]')
+walk(d)
+if bad:
+    raise SystemExit('natural tuning still has non-zero AI weights: ' + ', '.join(bad[:5]))
+PYCHK
 unzip -tq module/system/app/AiCompositionOnly/AiCompositionOnly.apk >/dev/null
 echo "verify_release ok: $TAG"
