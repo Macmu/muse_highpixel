@@ -2,9 +2,12 @@
 # muse_highpixel 真机冒烟检查（只读，不重启、不改配置）
 # 用法: scripts/smoke_check.sh [设备序列号]
 DEV="${1:-c751115e}"
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 MOD=/data/adb/modules/muse_highpixel
+WANT_VER=$(grep '^version=' "$ROOT/module/module.prop" | head -1 | cut -d= -f2)
+WANT_APK_VER=$(grep -oE 'versionName = "[^"]+"' "$ROOT/AiCompositionOnly/app/build.gradle.kts" | head -1 | sed -E 's/.*"([^"]+)"/\1/')
 fail=0
-run() { adb -s "$DEV" shell "su -c '$1'" 2>/dev/null | tr -d '\r'; }
+run() { enc=$(printf '%s' "$1" | base64 | tr -d '\n'); adb -s "$DEV" shell "echo $enc | base64 -d | su -c sh" 2>/dev/null | tr -d '\r'; }
 check() {
     name="$1"; got="$2"; want="$3"
     if [ "$got" = "$want" ]; then
@@ -16,7 +19,8 @@ check() {
 }
 check "boot completed" "$(run 'getprop sys.boot_completed')" "1"
 check "compat gate" "$(run 'getprop persist.sys.muse_highpixel.compat_ok')" "1"
-check "module version" "$(run "grep '^version=' $MOD/module.prop" | cut -d= -f2)" "v2.23"
+check "module version" "$(run "grep '^version=' $MOD/module.prop" | cut -d= -f2)" "$WANT_VER"
+check "installed APK version" "$(run "dumpsys package local.jiege.aicomposition | grep -m1 'versionName=' | cut -d= -f2")" "$WANT_APK_VER"
 variant="$(run "grep 'config_variant ' $MOD/bind.log | tail -1")"
 case "$variant" in
     *"cfg=.pop_tilt pb=.pop_tilt hp_fx=1"*) echo "PASS  config variant: $variant" ;;
@@ -35,6 +39,7 @@ case "$cache" in
 esac
 check "webui soft reboot" "$(run "grep -q 'ksud soft-reboot' $MOD/webroot/index.html && echo yes")" "yes"
 check "webui diagnostics" "$(run "grep -q 'updateStaticStatus' $MOD/webroot/index.html && echo yes")" "yes"
+check "webui save checks master enable" "$(run "grep -q \"out.indexOf('enable=' + en)\" $MOD/webroot/index.html && echo yes")" "yes"
 check "log level default" "$(run 'getprop persist.sys.muse_highpixel.log_level')" "1"
 case "$(run "cat $MOD/bind.log")" in
     *"config_variant cfg=.pop_tilt pb=.pop_tilt hp_fx=1"*) echo "PASS  bind log concise variant" ;;
@@ -45,5 +50,9 @@ case "$(run "cat $MOD/bind.log")" in
     *) echo "PASS  concise log hides abi line" ;;
 esac
 check "webui module log panel" "$(run "grep -q 'loadModLog' $MOD/webroot/index.html && echo yes")" "yes"
-check "acceptance doc" "$(ls docs/acceptance_v2.22.md >/dev/null 2>&1 && echo yes)" "yes"
+check "customize clears stale package cache" "$(grep -q 'package_cache' "$ROOT/module/customize.sh" && echo yes)" "yes"
+check "beauty stock fingerprint ok" "$(run "cat $MOD/.beauty_stock_ok 2>/dev/null")" "1"
+check "natural stock fingerprint ok" "$(run "cat $MOD/.natural_stock_ok 2>/dev/null")" "1"
+check "no pending reboot flag" "$(run "[ -f $MOD/.need_reboot ] && echo yes || echo no")" "no"
+check "regression doc for current version" "$([ -f "$ROOT/docs/regression_${WANT_VER}.md" ] && echo yes)" "yes"
 exit "$fail"
