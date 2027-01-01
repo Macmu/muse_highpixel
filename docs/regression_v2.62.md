@@ -15,3 +15,4 @@
 - 真机刷入 v2.62 并软重启后，PackageManager 显示 `versionCode=88`、`versionName=1.16.23`（旧包缓存自动清理生效），配置保留、无 `.need_reboot`。
 - 重拍大师 HEIC 后进入相册编辑，LSPosed 日志确认 `editing content://...: palette (master=true)`；随后拍普通照片进入编辑，日志为 `palette (master=false)`，不会误判普通照片。
 - 测试照片已删除，相机恢复照片模式。
+- 补测大师成片调色盘完整编辑与保存：选择「清透」后保存生成 `IMG_20270101_222938.jpg`（8192×6144、约 8.0 MB），返回相册仍显示「大师」标签，无崩溃；测试原图与导出图已删除。
