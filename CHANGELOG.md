@@ -1,5 +1,13 @@
 # 更新日志
 
+## v2.61 (versionCode 72) — 2027-01-01
+
+### 测试整改：系统包缓存清理与 WebUI 主开关校验
+- `customize.sh` 在安装/升级时清理 `/data/system/package_cache/*/AiCompositionOnly-*` 旧解析缓存，修复替换内置系统 APK 后 PackageManager 仍显示旧版本号（例如 1.13.9/49）的问题；重启后版本显示与实际 APK 一致。
+- WebUI `save()` 成功校验补充主开关 `enable`，确保返回配置与界面所有开关一致。
+- 内置 APK 保持 AiCompositionOnly 1.16.22（versionCode 87）。
+
+
 ## v2.60 (versionCode 71) — 2027-01-01
 
 ### 测试整改：旧配置升级回填与 WebUI 保存校验补全

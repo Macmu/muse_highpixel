@@ -623,7 +623,7 @@ function save(){
   const natural = document.getElementById('naturalEnable').checked ? 1 : 0;
   const lvl = state.logLevel;
   const out = sh('sh ' + MOD + '/bin/setconfig.sh ' + iso + ' ' + en + ' ' + mode + ' ' + canvas + ' ' + pal + ' ' + pop + ' ' + tilt + ' ' + vid4k + ' ' + xlive + ' ' + hpfx + ' ' + lvl + ' ' + beauty + ' ' + natural);
-  if(out.indexOf('iso_gate=' + iso) >= 0 && out.indexOf('zoom_mode=' + mode) >= 0 && out.indexOf('ai_canvas=' + canvas) >= 0 && out.indexOf('palette_enable=' + pal) >= 0 && out.indexOf('pop_enable=' + pop) >= 0 && out.indexOf('tilt_enable=' + tilt) >= 0 && out.indexOf('video_filter_4k60_enable=' + vid4k) >= 0 && out.indexOf('highpixel_effects_enable=' + hpfx) >= 0 && out.indexOf('beauty_enable=' + beauty) >= 0 && out.indexOf('natural_enable=' + natural) >= 0 && out.indexOf('log_level=' + lvl) >= 0){
+  if(out.indexOf('enable=' + en) >= 0 && out.indexOf('iso_gate=' + iso) >= 0 && out.indexOf('zoom_mode=' + mode) >= 0 && out.indexOf('ai_canvas=' + canvas) >= 0 && out.indexOf('palette_enable=' + pal) >= 0 && out.indexOf('pop_enable=' + pop) >= 0 && out.indexOf('tilt_enable=' + tilt) >= 0 && out.indexOf('video_filter_4k60_enable=' + vid4k) >= 0 && out.indexOf('highpixel_effects_enable=' + hpfx) >= 0 && out.indexOf('beauty_enable=' + beauty) >= 0 && out.indexOf('natural_enable=' + natural) >= 0 && out.indexOf('log_level=' + lvl) >= 0){
     state.iso = iso; state.enable = en; state.palette = pal; state.pop = pop;
     state.tilt = tilt; state.vid4k = vid4k; state.hpFx = hpfx; state.beauty = beauty; state.natural = natural; state.logLevel = lvl;
     render(); loadStatus();

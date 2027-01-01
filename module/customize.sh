@@ -30,3 +30,6 @@ if [ -n "$MODPATH" ] && [ -f "$OLD" ]; then
   chmod 644 "$MODPATH/config.prop" 2>/dev/null
   ui_print "- 已保留现有 WebUI 设置并补齐新增开关默认值"
 fi
+
+# 清理系统包解析缓存：替换内置系统 APK 后，避免 PackageManager 继续显示旧版本。
+rm -f /data/system/package_cache/*/AiCompositionOnly-* 2>/dev/null || true
