@@ -82,6 +82,11 @@ esac
 # Keep compat_ok=0 until service.sh verifies camera version and overlay mount.
 set_prop persist.sys.muse_highpixel.compat_ok 0
 logk "compat build=${BUILD_ID:-unknown} ok=$COMPAT_OK"
+if [ "$NATURAL_EN" = "1" ] && [ "$COMPAT_OK" = "1" ]; then
+    set_prop persist.camera.hybridraw.SunsetEnhance 1
+else
+    set_prop persist.camera.hybridraw.SunsetEnhance 0
+fi
 
 # Purge stale NoMount rules and peel stale //deleted bind mounts across ksud soft-reboot
 TARGETS="

@@ -1,0 +1,16 @@
+muse_highpixel v2.55 构建信息
+构建日期: 2027-01-01
+模块版本: v2.55 (versionCode 66)
+内置 APK: AiCompositionOnly 1.16.21 (versionCode 86)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.55_full.zip
+大小: 44060376 bytes
+SHA256: 2f059b020d1b6ec97c3eff02dd293ca9e7d19aa1e26642862de55142fbb9879a
+内置 APK 大小: 3700945 bytes
+内置 APK MD5: a57a2f41bec26aa9a8032429cec1639e
+原生库: libmuse_natural.so 9048 bytes, MD5 450dde622c0de23b372cc6bfd9335756
+主要整改:
+- v2.55 自然模式新增原生库 libmuse_natural.so，Xposed 入口加载并轮询等待 libOPAlgoCamHybridRaw.so
+- 将 TmcSunsetDetection::CheckSunset 唯一 0.6 阈值比较的 cset wN,gt 改写为 mov wN,wzr，落日分类器恒不命中
+- 自然模式开启时设置 persist.camera.hybridraw.SunsetEnhance=1，关闭/兼容失败时置 0
+- 原生库不依赖 libc++_shared.so，真机验证加载成功并完成补丁

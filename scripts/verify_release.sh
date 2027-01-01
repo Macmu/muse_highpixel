@@ -34,5 +34,10 @@ walk(d)
 if bad:
     raise SystemExit('natural tuning still has non-zero AI weights: ' + ', '.join(bad[:5]))
 PYCHK
+test -s AiCompositionOnly/app/src/main/jniLibs/arm64-v8a/libmuse_natural.so
+test -s module/lib/libmuse_natural.so
+grep -qx 'libmuse_natural.so' AiCompositionOnly/app/src/main/assets/native_init
 unzip -tq module/system/app/AiCompositionOnly/AiCompositionOnly.apk >/dev/null
+unzip -l module/system/app/AiCompositionOnly/AiCompositionOnly.apk | grep -q 'lib/arm64-v8a/libmuse_natural.so'
+unzip -p module/system/app/AiCompositionOnly/AiCompositionOnly.apk assets/native_init | grep -qx 'libmuse_natural.so'
 echo "verify_release ok: $TAG"

@@ -1,5 +1,15 @@
 # 更新日志
 
+## v2.55 (versionCode 66) — 2027-01-01
+
+### 拍照自然模式：原生日落特调关闭
+- 新增 `native/natural` 原生库 `libmuse_natural.so`，由相机进程的 Xposed 入口加载并启动后台工作线程等待 `libOPAlgoCamHybridRaw.so`；仅在自然模式开启且兼容校验通过时生效。
+- 在 `libOPAlgoCamHybridRaw.so` 的 `TmcSunsetDetection::CheckSunset` 中定位唯一的 0.6 阈值比较，将 `cset wN, gt` 改写为 `mov wN, wzr`，使 AI 落日分类器恒不命中；定位不唯一或缺失时保持原厂。
+- 模块启动脚本在自然模式开启时将 `persist.camera.hybridraw.SunsetEnhance` 置为 `1`，关闭时恢复为 `0`，跳过落日场景的橙黄饱和度增强；不再额外 Hook `__system_property_get`。
+- `soften`（guided-filter eps）与 `gan_off`（Stage2 超长焦 AI 超分）所需的参考符号/常量在 X8U 原厂库中不存在，本版不实现，避免误改其它算法路径。
+- 内置 APK 升级到 AiCompositionOnly 1.16.21（versionCode 86）。
+
+
 ## v2.54 (versionCode 65) — 2027-01-01
 
 ### 拍照自然模式（Experimental）
