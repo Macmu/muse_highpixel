@@ -1,5 +1,14 @@
 # 更新日志
 
+## v2.62 (versionCode 73) — 2027-01-01
+
+### 修复大师 HEIC 在相册调色盘中的身份识别
+- 新版相册/相机保存的大师 HEIC 不再携带 `capture.mode=master`，仅保留 `master.mode.preset.info` 扩展；此前 `PaletteHooks` 只检查 `capture.mode`，导致编辑大师照片时 `masterPhoto=false`，大师 HDR 直通与 `_master.bin` 滤镜映射未生效。
+- 新增 `master.mode.preset.info` 扩展回退识别，普通照片/超清/HDR 照片无该扩展，不会误判。
+- WebUI、KernelSU 配置和其余模式下保持原行为；模块升级时继续通过 `customize.sh` 清理旧 PackageManager 包解析缓存。
+- 内置 APK 升级到 AiCompositionOnly 1.16.23（versionCode 88）。
+
+
 ## v2.61 (versionCode 72) — 2027-01-01
 
 ### 测试整改：系统包缓存清理与 WebUI 主开关校验

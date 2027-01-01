@@ -56,6 +56,7 @@ public final class PaletteHooks {
     private static final String OPEN_MODE = "com.oplus.gallery.foundation.fileaccess.extension.OpenFileMode";
     private static final String FILTER_INFO = "filter.info";
     private static final String CAPTURE_MODE = "capture.mode";
+    private static final String MASTER_PRESET_INFO = "master.mode.preset.info";
     private static final int FILTER_NAME_OFFSET = 28;
     private static final int FILTER_NAME_LENGTH = 100;
     private static final int IS_PALETTE_OFFSET = 140;
@@ -518,7 +519,7 @@ public final class PaletteHooks {
                 READING_MODE.set(Boolean.TRUE);
                 try {
                     byte[] capMode = (byte[]) XposedHelpers.callMethod(param.thisObject, "getExtensionData", CAPTURE_MODE);
-                    if (!isMasterCapture(capMode)) return;
+                    if (!isMasterExtension(param.thisObject, capMode)) return;
                     byte[] mapped = mapMasterFilterInfo(info);
                     if (mapped != null) param.setResult(mapped);
                 } finally {
@@ -550,7 +551,7 @@ public final class PaletteHooks {
             }
             byte[] filterInfo = (byte[]) XposedHelpers.callMethod(container, "getExtensionData", FILTER_INFO);
             byte[] capMode = (byte[]) XposedHelpers.callMethod(container, "getExtensionData", CAPTURE_MODE);
-            masterPhoto = isMasterCapture(capMode);
+            masterPhoto = isMasterExtension(container, capMode);
             boolean usePalette = filterInfo == null || hasPaletteSemantics(filterInfo) || masterPhoto;
             XposedBridge.log(TAG + "editing " + uri + ": " + (usePalette ? "palette" : "filter") + " (master=" + masterPhoto + ")");
             return usePalette;
@@ -569,6 +570,18 @@ public final class PaletteHooks {
 
     private static boolean isMasterCapture(byte[] mode) {
         return mode != null && new String(mode, StandardCharsets.UTF_8).startsWith("master");
+    }
+
+    /** Newer gallery builds may omit capture.mode for master HEIC; the master preset extension still marks it. */
+    private static boolean isMasterExtension(Object container, byte[] mode) {
+        if (isMasterCapture(mode)) return true;
+        if (container == null) return false;
+        try {
+            Object preset = XposedHelpers.callMethod(container, "getExtensionData", MASTER_PRESET_INFO);
+            return preset instanceof byte[] && ((byte[]) preset).length > 0;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     private static boolean hasPaletteSemantics(byte[] info) {

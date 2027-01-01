@@ -1,0 +1,14 @@
+muse_highpixel v2.62 构建信息
+构建日期: 2027-01-01
+模块版本: v2.62 (versionCode 73)
+内置 APK: AiCompositionOnly 1.16.23 (versionCode 88)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.62_full.zip
+大小: 44065323 bytes
+SHA256: 402e74e56d86d3d8c325fd508061e4a9f489d63cc887c6109a85965c98ccca75
+内置 APK 大小: 3717329 bytes
+内置 APK MD5: e8a69cb3d026096284c9094d26aff88e
+原生库: libmuse_natural.so 11096 bytes, MD5 68d9171d43e260f08b26ac7c70136204
+主要整改:
+- PaletteHooks detects master HEIC via master.mode.preset.info when capture.mode=master is absent
+- Module upgrade clears stale PackageManager package_cache entry automatically
