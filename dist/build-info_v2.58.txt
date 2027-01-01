@@ -1,0 +1,14 @@
+muse_highpixel v2.58 构建信息
+构建日期: 2027-01-01
+模块版本: v2.58 (versionCode 69)
+内置 APK: AiCompositionOnly 1.16.22 (versionCode 87)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.58_full.zip
+大小: 44064636 bytes
+SHA256: 0e8b7e55b1abf22e5374e0b9dc05124f420bf85436dcf704b987f0d18de0f38a
+内置 APK 大小: 3717329 bytes
+内置 APK MD5: 006e06dae7d50fe50be4d9c1e42cb641
+原生库: libmuse_natural.so 11096 bytes, MD5 68d9171d43e260f08b26ac7c70136204
+主要整改:
+- 修复自然模式关闭后未重启又切回开启时 natural_ok / SunsetEnhance 残留为 0 且 .need_reboot 被清除的问题
+- setconfig.sh 在目标状态回到开机挂载状态时按 .natural_stock_ok 与 compat_ok 恢复属性，否则保持失败关闭

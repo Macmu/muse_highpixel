@@ -15,7 +15,7 @@
 9. **X9 美颜纹理包（`beauty_enable`）**：通过 NoMount VFS 或 fallback bind 合并挂载 X9 `fb_model` 脸部美颜纹理（60 个文件）；仅替换纹理，不替换 native 库、AI 网络或 shader。启用前校验 X8U 原厂 `libFaceBeautyPre.so`、`libOPAlgoCamFaceBeautyCap.so` 与 `fb_model/100_pre.bin` 的 SHA256，不匹配时自动保持原厂纹理并记录日志。
 10. **拍照自然模式（`natural_enable`）**：参考 OmniCam 自然模式思路，基于 X8U 原厂 `/odm/etc/camera/conf_tuning_params.json` 生成调校副本，将 `EnhanceNetParamsSet` 内全部 `BlendWeight` / `MaskWeight` 置 0，关闭普通拍照 EnhanceNet AI 细节混合；同时通过原生日落 Hook 关闭 AI 落日分类与 SunsetEnhance 饱和度增强；不改变原厂色调、HDR、白平衡与镜头策略。启用前校验原厂调校 JSON 的 SHA256，不匹配时保持原厂并记录日志；需软重启生效。
 
-当前模块版本 **v2.57**（versionCode 68），内置 **AiCompositionOnly 1.16.22**（versionCode 87）。适配基线：`PKU110_17.0.2.300` 与相机 `7.006.430`，不匹配时自动保持原厂配置并在日志/属性中标记（`persist.sys.muse_highpixel.compat_ok=0`）。
+当前模块版本 **v2.58**（versionCode 69），内置 **AiCompositionOnly 1.16.22**（versionCode 87）。适配基线：`PKU110_17.0.2.300` 与相机 `7.006.430`，不匹配时自动保持原厂配置并在日志/属性中标记（`persist.sys.muse_highpixel.compat_ok=0`）。
 
 补充说明：
 - 关闭 `highpixel_effects_enable` 时，若仍开启 POP 或移轴，protobuf 会切换到 `.pop.nohp` / `.tilt.nohp` / `.pop_tilt.nohp` 变体，POP / 移轴继续生效，高像素模式恢复原厂“高像素”定义，不会残留超清项。

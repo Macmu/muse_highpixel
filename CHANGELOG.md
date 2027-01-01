@@ -1,5 +1,13 @@
 # 更新日志
 
+## v2.58 (versionCode 69) — 2027-01-01
+
+### 修复自然模式保存后立刻切回原状态时的属性残留
+- `setconfig.sh` 不再只在 `natural_enable` 与开机值不同时单向清零 `natural_ok` / `SunsetEnhance`；当目标值恢复到当前开机挂载状态时（例如关闭自然模式后未重启又切回开启），根据 `.natural_stock_ok` 与 `compat_ok` 恢复 `natural_ok=1` 与 `SunsetEnhance=1`，并正确清除 `.need_reboot`。
+- 关闭目标状态或因兼容/指纹不匹配时依旧保持失败关闭（`natural_ok=0`、`SunsetEnhance=0`）。
+- 内置 APK 保持 AiCompositionOnly 1.16.22（versionCode 87）。
+
+
 ## v2.57 (versionCode 68) — 2027-01-01
 
 ### 启动时序优化：自然模式与美颜状态提前发布

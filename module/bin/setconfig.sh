@@ -116,6 +116,14 @@ setprop persist.sys.muse_highpixel.highpixel_effects_enable "$hp_fx" 2>/dev/null
 setprop persist.sys.muse_highpixel.beauty_enable "$beauty" 2>/dev/null
 setprop persist.sys.muse_highpixel.natural_enable "$natural" 2>/dev/null
 if [ "$old_natural" != "$natural" ]; then
+  # Target differs from the boot-time overlay: keep hook and sunset prop off until reboot.
+  setprop persist.sys.muse_highpixel.natural_ok 0 2>/dev/null
+  setprop persist.camera.hybridraw.SunsetEnhance 0 2>/dev/null
+elif [ "$natural" = "1" ] && [ "$(cat "$MODDIR/.natural_stock_ok" 2>/dev/null)" = "1" ] && [ "$(getprop persist.sys.muse_highpixel.compat_ok 2>/dev/null)" = "1" ]; then
+  # Back to the boot-time natural state (e.g. off then on again before reboot): restore props.
+  setprop persist.camera.hybridraw.SunsetEnhance 1 2>/dev/null
+  setprop persist.sys.muse_highpixel.natural_ok 1 2>/dev/null
+else
   setprop persist.sys.muse_highpixel.natural_ok 0 2>/dev/null
   setprop persist.camera.hybridraw.SunsetEnhance 0 2>/dev/null
 fi
