@@ -9,6 +9,11 @@ sh -n module/post-fs-data.sh
 sh -n module/bin/setconfig.sh
 sh -n module/customize.sh
 sh -n module/uninstall.sh
+sh -n scripts/smoke_check.sh
+grep -q 'package_cache' module/customize.sh
+grep -q "out.indexOf('enable=' + en)" module/webroot/index.html
+grep -q "当前版本 $TAG / versionCode" README.md
+grep -q "当前模块版本 \*\*$TAG\*\*" module/README.md
 test -s module/system/app/AiCompositionOnly/AiCompositionOnly.apk
 test -s module/lib/libmuse_photo_v2.so
 test -d module/payload/beauty289

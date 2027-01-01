@@ -25,7 +25,7 @@
 
 ## 安装与作用域
 
-当前版本验收清单见 `docs/acceptance_v2.50.md`。
+当前版本验收与回归记录见 `docs/regression_v2.61.md`。
 
 1. 在 KernelSU 管理器刷入 `muse_highpixel_v2.61_full.zip`，执行一次软重启（`ksud soft-reboot`）。
 2. 在 LSPosed 管理器中确认「muse_highpixel 影像增强」(`local.jiege.aicomposition`) 作用域同时勾选：
