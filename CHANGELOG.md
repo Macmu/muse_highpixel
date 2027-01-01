@@ -1,5 +1,13 @@
 # 更新日志
 
+## v2.63 (versionCode 74) — 2027-01-01
+
+### 大师成片识别收敛为当前相机字段
+- 移除 `capture.mode=master` 旧判断，仅以当前相机保存的 `master.mode.preset.info` 扩展识别大师成片，不再保留不适用于当前基线的旧字段分支。
+- `filter.info` 映射与编辑会话初始化统一使用新字段，普通照片/超清/自然模式无该扩展不会误判。
+- 内置 APK 升级到 AiCompositionOnly 1.16.24（versionCode 89）。
+
+
 ## v2.62 (versionCode 73) — 2027-01-01
 
 ### 修复大师 HEIC 在相册调色盘中的身份识别

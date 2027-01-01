@@ -1,0 +1,14 @@
+muse_highpixel v2.63 构建信息
+构建日期: 2027-01-01
+模块版本: v2.63 (versionCode 74)
+内置 APK: AiCompositionOnly 1.16.24 (versionCode 89)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.63_full.zip
+大小: 44064946 bytes
+SHA256: d2a6275da7eb958df192df984ea93b921ac3c2b79cf0fabede546fe05127d5bb
+内置 APK 大小: 3717329 bytes
+内置 APK MD5: 787493cf6b624e3fec6500e9dcc175fb
+原生库: libmuse_natural.so 11096 bytes, MD5 68d9171d43e260f08b26ac7c70136204
+主要整改:
+- Remove legacy capture.mode master detection; use only master.mode.preset.info
+- Retains v2.62 PackageManager package_cache cleanup on module upgrade
