@@ -364,12 +364,13 @@ function toast(msg){
   clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 1900);
 }
 
-/* 该版本 KernelSU 的 ksu.exec 是同步调用，直接返回 stdout 字符串 */
+/* KernelSU 3.x 的同步 ksu.exec 只返回 stdout 最后一个非空行，这里把多行输出折成单行再还原 */
 function sh(cmd){
   try{
     if(typeof ksu === 'undefined' || typeof ksu.exec !== 'function') return '';
-    const r = ksu.exec(cmd);
-    return (typeof r === 'string') ? r : (r == null ? '' : String(r));
+    const r = ksu.exec("{ " + cmd + "; } 2>&1 | tr '\\n' '\\036'");
+    const s = (typeof r === 'string') ? r : (r == null ? '' : String(r));
+    return s.replace(/\x1e/g, '\n');
   }catch(e){
     return '';
   }

@@ -1,0 +1,15 @@
+muse_highpixel v2.59 构建信息
+构建日期: 2027-01-01
+模块版本: v2.59 (versionCode 70)
+内置 APK: AiCompositionOnly 1.16.22 (versionCode 87)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.59_full.zip
+大小: 44064715 bytes
+SHA256: 8f75dc1e4041f30364b34a9dd89449ac899a4ad912cbd6bbaed0b91e9608c843
+内置 APK 大小: 3717329 bytes
+内置 APK MD5: 006e06dae7d50fe50be4d9c1e42cb641
+原生库: libmuse_natural.so 11096 bytes, MD5 68d9171d43e260f08b26ac7c70136204
+主要整改:
+- 修复 KernelSU 3.3.2 同步 ksu.exec 仅返回 stdout 最后一行导致 WebUI 配置回显失败
+- sh() 以 ASCII RS 折叠多行输出并在 JS 还原，避免 CR/LF 被 BufferedReader 当作行分隔
+- 真机验证保存关闭项后重开 WebUI 正确回显关闭，并恢复所有开关为开启
