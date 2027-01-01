@@ -539,7 +539,7 @@ function loadDiag(){
   const modFile = (sh("ls -t /data/adb/lspd/log/modules_*.log 2>/dev/null | head -1") || '').trim();
   const file = modFile || (sh("ls -t /data/adb/lspd/log/verbose_*.log 2>/dev/null | head -1") || '').trim();
   if(!file){ set('dgTarget','无日志'); set('dgHooks','无日志'); document.getElementById('aiLog').textContent = '未找到 LSPosed 日志'; return; }
-  const modTxt = sh("grep -E '\\[(MusePOP|MuseTilt|MuseVid4K60|MuseXpanLive|MuseHighPixelFx|MusePalette|MuseSymbols|MuseAiGate|AiComposition)\\]' '" + file + "' | tail -n 300");
+  const modTxt = sh("grep -E '\\[(MusePOP|MuseTilt|MuseVid4K60|MuseXpanLive|MuseHighPixelFx|MusePalette|MuseNatural|MuseSymbols|MuseAiGate|AiComposition)\\]' '" + file + "' | tail -n 300");
   if(modTxt.trim()){
     const has = re => re.test(modTxt);
     const st = [
@@ -597,7 +597,7 @@ function loadModLog(){
   if(bind) parts.push('== bind.log ==\n' + bind);
   const service = (sh('tail -n 12 ' + MOD + '/service.log 2>/dev/null') || '').trim();
   if(service) parts.push('== service.log ==\n' + service);
-  const modLog = (sh("f=$(ls -t /data/adb/lspd/log/modules_*.log 2>/dev/null | head -1); [ -n \"$f\" ] && grep -E 'MuseSymbols|MuseVid4K60|MuseHighPixelFx|MuseTilt|MuseXpanLive|MusePalette|MusePOP|MuseAiGate' \"$f\" | tail -n 15") || '').trim();
+  const modLog = (sh("f=$(ls -t /data/adb/lspd/log/modules_*.log 2>/dev/null | head -1); [ -n \"$f\" ] && grep -E 'MuseSymbols|MuseVid4K60|MuseHighPixelFx|MuseTilt|MuseXpanLive|MusePalette|MusePOP|MuseNatural|MuseAiGate' \"$f\" | tail -n 15") || '').trim();
   if(modLog) parts.push('== LSPosed 钩子 ==\n' + modLog);
   el.textContent = parts.length ? parts.join('\n\n') : '暂无模块日志';
 }

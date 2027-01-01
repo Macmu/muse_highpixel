@@ -21,6 +21,7 @@ public final class FeaturePrefs {
     public static final String PROP_COMPAT_OK = "persist.sys.muse_highpixel.compat_ok";
     public static final String PROP_LOG_LEVEL = "persist.sys.muse_highpixel.log_level";
     public static final String PROP_NATURAL_ENABLE = "persist.sys.muse_highpixel.natural_enable";
+    public static final String PROP_NATURAL_OK = "persist.sys.muse_highpixel.natural_ok";
 
     private static final long CACHE_TTL_MS = 1000L;
 
@@ -32,6 +33,7 @@ public final class FeaturePrefs {
         final boolean videoFilter4k60;
         final boolean xpanLive;
         final boolean highPixelEffects;
+        final boolean naturalRequested;
         final boolean natural;
         final int logLevel;
 
@@ -44,7 +46,8 @@ public final class FeaturePrefs {
             this.videoFilter4k60 = ok && readBoolProp(PROP_VIDEO_FILTER_4K60, false);
             this.xpanLive = ok;
             this.highPixelEffects = ok && readBoolProp(PROP_HIGHPIXEL_EFFECTS, false);
-            this.natural = ok && readBoolProp(PROP_NATURAL_ENABLE, false);
+            this.naturalRequested = ok && readBoolProp(PROP_NATURAL_ENABLE, false);
+            this.natural = this.naturalRequested && readBoolProp(PROP_NATURAL_OK, false);
             String raw = readProp(PROP_LOG_LEVEL, "1");
             this.logLevel = "0".equals(raw) ? 0 : ("2".equals(raw) ? 2 : 1);
         }
@@ -94,6 +97,11 @@ public final class FeaturePrefs {
 
     public static boolean naturalEnabled() {
         return current().natural;
+    }
+
+    /** True when natural mode is configured; native worker waits for natural_ok before patching. */
+    public static boolean naturalRequested() {
+        return current().naturalRequested;
     }
 
     /** Hook diagnostic logging: 0 off, 1 concise default, 2 detailed. */

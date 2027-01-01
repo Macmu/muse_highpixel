@@ -8,6 +8,7 @@ sh -n module/service.sh
 sh -n module/post-fs-data.sh
 sh -n module/bin/setconfig.sh
 sh -n module/customize.sh
+sh -n module/uninstall.sh
 test -s module/system/app/AiCompositionOnly/AiCompositionOnly.apk
 test -s module/lib/libmuse_photo_v2.so
 test -d module/payload/beauty289
@@ -36,6 +37,8 @@ if bad:
 PYCHK
 test -s AiCompositionOnly/app/src/main/jniLibs/arm64-v8a/libmuse_natural.so
 test -s module/lib/libmuse_natural.so
+! grep -aq 'libc++_shared.so' module/lib/libmuse_natural.so
+grep -q 'persist.camera.hybridraw.SunsetEnhance 0' module/uninstall.sh
 grep -qx 'libmuse_natural.so' AiCompositionOnly/app/src/main/assets/native_init
 unzip -tq module/system/app/AiCompositionOnly/AiCompositionOnly.apk >/dev/null
 unzip -l module/system/app/AiCompositionOnly/AiCompositionOnly.apk | grep -q 'lib/arm64-v8a/libmuse_natural.so'

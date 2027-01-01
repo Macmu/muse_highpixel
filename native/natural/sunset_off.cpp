@@ -50,11 +50,14 @@ uint32_t *site = nullptr;
 uint32_t siteReg = 0;
 bool searched = false;
 bool applied = false;
-bool workerStarted = false;
+int workerStarted = 0;
 pthread_mutex_t patchMutex = PTHREAD_MUTEX_INITIALIZER;
 
 int findLibrary(dl_phdr_info *info, size_t, void *result) {
-    if (info->dlpi_name && strstr(info->dlpi_name, kLibraryName)) {
+    if (!info->dlpi_name) return 0;
+    const char *slash = strrchr(info->dlpi_name, '/');
+    const char *base = slash ? slash + 1 : info->dlpi_name;
+    if (strcmp(base, kLibraryName) == 0) {
         auto *library = static_cast<Library *>(result);
         library->base = info->dlpi_addr;
         std::snprintf(library->path, sizeof(library->path), "%s", info->dlpi_name);
@@ -205,13 +208,17 @@ void apply() {
 }
 
 void *worker(void *) {
-    // The camera loads libOPAlgoCamHybridRaw.so after application startup; wait for it.
-    for (int i = 0; i < 900 && !applied; i++) {
-        if (hybridRaw.base || dl_iterate_phdr(findLibrary, &hybridRaw)) {
-            apply();
-            if (applied) break;
+    // HybridRaw loads shortly after startup; service.sh may set natural_ok slightly later.
+    // Poll quickly for 5 s, then 1 Hz for up to ~2 minutes, and stop permanently on mismatch.
+    for (int i = 0; i < 140 && !applied; i++) {
+        if (flagOn() && (hybridRaw.base || dl_iterate_phdr(findLibrary, &hybridRaw))) {
+            if (site || locate()) {
+                apply();
+                break;
+            }
+            if (searched) break;
         }
-        usleep(200 * 1000);
+        usleep(i < 20 ? 250 * 1000 : 1000 * 1000);
     }
     return nullptr;
 }
@@ -219,13 +226,17 @@ void *worker(void *) {
 }  // namespace
 
 void startSunsetOff() {
-    if (workerStarted) return;
+    if (__atomic_load_n(&workerStarted, __ATOMIC_ACQUIRE)) return;
     if (!flagOn()) {
         __android_log_print(ANDROID_LOG_INFO, kTag, "natural mode disabled; sunset hook skipped");
         return;
     }
-    workerStarted = true;
+    if (__atomic_exchange_n(&workerStarted, 1, __ATOMIC_ACQ_REL)) return;
     __android_log_print(ANDROID_LOG_INFO, kTag, "natural mode enabled; waiting for HybridRaw");
     pthread_t thread;
-    if (pthread_create(&thread, nullptr, worker, nullptr) == 0) pthread_detach(thread);
+    if (pthread_create(&thread, nullptr, worker, nullptr) == 0) {
+        pthread_detach(thread);
+    } else {
+        __atomic_store_n(&workerStarted, 0, __ATOMIC_RELEASE);
+    }
 }

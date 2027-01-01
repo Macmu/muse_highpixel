@@ -8,7 +8,7 @@ if grep -qE '^highpixel_effects_enable=[01][[:space:]]+log_level=' "$MODDIR/conf
     sed -i -E 's/^(highpixel_effects_enable=[01])[[:space:]].*$/\1/' "$MODDIR/config.prop" 2>/dev/null
 fi
 # Remove retired non-official manual options from older config.prop.
-sed -i -E '/^#? *(pop_sdr_style|pop_high_pixel|xpan_clean_enable)=/d' "$MODDIR/config.prop" 2>/dev/null
+sed -i -E '/^#? *(pop_sdr_style|pop_high_pixel|xpan_clean_enable|xpan_live_enable)=/d' "$MODDIR/config.prop" 2>/dev/null
 
 read_cfg() {
     val=$(grep "^$1=" "$MODDIR/config.prop" 2>/dev/null | head -n 1 | cut -d= -f2)
@@ -46,11 +46,8 @@ setprop persist.sys.muse_highpixel.video_filter_4k60_enable "$VID4K_EN" 2>/dev/n
 setprop persist.sys.muse_highpixel.highpixel_effects_enable "$HP_FX" 2>/dev/null
 setprop persist.sys.muse_highpixel.beauty_enable "$BEAUTY_EN" 2>/dev/null
 setprop persist.sys.muse_highpixel.natural_enable "$NATURAL_EN" 2>/dev/null
-if [ "$NATURAL_EN" = "1" ]; then
-    setprop persist.camera.hybridraw.SunsetEnhance 1 2>/dev/null
-else
-    setprop persist.camera.hybridraw.SunsetEnhance 0 2>/dev/null
-fi
+# Fail closed until compat and natural tuning staging both pass near the end of this script.
+setprop persist.camera.hybridraw.SunsetEnhance 0 2>/dev/null
 setprop persist.sys.muse_highpixel.log_level "$LOG_LEVEL" 2>/dev/null
 echo "$POP_EN $TILT_EN $VID4K_EN $HP_FX $BEAUTY_EN $NATURAL_EN" > "$MODDIR/.boot_flags" 2>/dev/null
 
@@ -341,6 +338,11 @@ elif [ "$NATURAL_EN" = "1" ]; then
     logk "natural requested but stock fingerprint mismatch; keeping stock tuning"
 fi
 setprop persist.sys.muse_highpixel.beauty_ok "$BEAUTY_OK" 2>/dev/null
+if [ "$NATURAL_OK" = "1" ]; then
+    setprop persist.camera.hybridraw.SunsetEnhance 1 2>/dev/null
+else
+    setprop persist.camera.hybridraw.SunsetEnhance 0 2>/dev/null
+fi
 setprop persist.sys.muse_highpixel.natural_ok "$NATURAL_OK" 2>/dev/null
 setprop persist.sys.muse_highpixel.assets_ok "$ASSETS_OK" 2>/dev/null
 logk "assets_ok=$ASSETS_OK beauty_ok=$BEAUTY_OK natural_ok=$NATURAL_OK"

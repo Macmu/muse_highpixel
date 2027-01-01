@@ -82,11 +82,9 @@ esac
 # Keep compat_ok=0 until service.sh verifies camera version and overlay mount.
 set_prop persist.sys.muse_highpixel.compat_ok 0
 logk "compat build=${BUILD_ID:-unknown} ok=$COMPAT_OK"
-if [ "$NATURAL_EN" = "1" ] && [ "$COMPAT_OK" = "1" ]; then
-    set_prop persist.camera.hybridraw.SunsetEnhance 1
-else
-    set_prop persist.camera.hybridraw.SunsetEnhance 0
-fi
+# Fail closed: service.sh sets SunsetEnhance=1 only after compatibility, overlay mount and
+# natural tuning fingerprint checks all succeed.
+set_prop persist.camera.hybridraw.SunsetEnhance 0
 
 # Purge stale NoMount rules and peel stale //deleted bind mounts across ksud soft-reboot
 TARGETS="
@@ -253,7 +251,9 @@ if [ "$BEAUTY_EN" = "1" ]; then
             && [ "$FB_CAP_SHA" = "f9e8cda3dcafd465f70205cf5770557558720e49ebc40f45b666cb1eb65ec838" ] \
             && [ "$FB_STOCK_SHA" = "323a366b4bd6444451d7728e10b8f4fd3c40a1e64617ca082803c7e1a68df292" ] \
             && [ -d "$MODDIR/payload/beauty289" ]; then
+        # Merge the stock directory first so NoMount overlays do not hide files absent from payload.
         mkdir -p "$ODM_STAGE/etc/camera/fb_model"
+        cp -af /odm/etc/camera/fb_model/. "$ODM_STAGE/etc/camera/fb_model/" 2>>"$LOG"
         cp -af "$MODDIR/payload/beauty289/." "$ODM_STAGE/etc/camera/fb_model/"
         touch "$ODM_STAGE/etc/camera/fb_model/.muse_highpixel_beauty"
         echo 1 > "$MODDIR/.beauty_stock_ok"

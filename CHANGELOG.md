@@ -1,5 +1,17 @@
 # 更新日志
 
+## v2.56 (versionCode 67) — 2027-01-01
+
+### 多视角复核整改：自然模式状态机、资源合并与能耗收口
+- 自然模式落日属性改为 fail-closed：`post-fs-data.sh` 每次开机先将 `persist.camera.hybridraw.SunsetEnhance` 置 0，仅当 `service.sh` 完成兼容校验、NoMount/bind 挂载与自然调校 JSON 指纹校验并确认 `natural_ok=1` 后才置 1；原厂调校不匹配或回退挂载失败时保持 0。
+- `setconfig.sh` 切换 `natural_enable` 时立即清零 `natural_ok` 与 `SunsetEnhance`，避免待软重启期间原生 Hook 被跳过但仍残留落日增强关闭状态；新增 `uninstall.sh` 在卸载时恢复 `SunsetEnhance=0`。
+- X9 美颜纹理包在 NoMount 暂存路径也先合并原厂 `fb_model` 再覆盖 60 个 payload 文件，避免目录覆盖隐藏原厂纹理；回退 bind 路径保持同样行为。
+- 原生落日 Hook 改为按文件名精确匹配 `libOPAlgoCamHybridRaw.so`，工作线程先 250ms 轮询 5 秒、再 1Hz 轮询最多约 2 分钟，命中补丁或发现永久不匹配即退出，避免原 180 秒 5Hz 无效唤醒；`workerStarted` 改为原子保护。
+- 内置 LSPosed 入口加载自然模式库失败时输出具体异常；自然模式请求不依赖 `natural_ok` 才启动原生库，由原生侧等待 `natural_ok` 生效，消除开机服务尚未完成时的竞态；WebUI 调试日志过滤补充 `MuseNatural`。
+- 清理脚本兼容与发布校验：`service.sh` 同步清理废弃键 `xpan_live_enable`；`verify_release.sh` 增加卸载脚本语法检查、原生库不含 `libc++_shared.so` 与卸载属性恢复检查。
+- 内置 APK 升级到 AiCompositionOnly 1.16.22（versionCode 87）。
+
+
 ## v2.55 (versionCode 66) — 2027-01-01
 
 ### 拍照自然模式：原生日落特调关闭

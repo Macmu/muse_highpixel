@@ -115,7 +115,10 @@ setprop persist.sys.muse_highpixel.video_filter_4k60_enable "$vid4k" 2>/dev/null
 setprop persist.sys.muse_highpixel.highpixel_effects_enable "$hp_fx" 2>/dev/null
 setprop persist.sys.muse_highpixel.beauty_enable "$beauty" 2>/dev/null
 setprop persist.sys.muse_highpixel.natural_enable "$natural" 2>/dev/null
-if [ -n "$old_natural" ] && [ "$old_natural" != "$natural" ]; then setprop persist.sys.muse_highpixel.natural_ok 0 2>/dev/null; fi
+if [ "$old_natural" != "$natural" ]; then
+  setprop persist.sys.muse_highpixel.natural_ok 0 2>/dev/null
+  setprop persist.camera.hybridraw.SunsetEnhance 0 2>/dev/null
+fi
 setprop persist.sys.muse_highpixel.log_level "$log_level" 2>/dev/null
 
 echo "enable=$en iso_gate=$iso zoom_mode=$mode ai_canvas=$canvas palette_enable=$palette pop_enable=$pop tilt_enable=$tilt video_filter_4k60_enable=$vid4k highpixel_effects_enable=$hp_fx beauty_enable=$beauty natural_enable=$natural log_level=$log_level"

@@ -1,0 +1,18 @@
+muse_highpixel v2.56 构建信息
+构建日期: 2027-01-01
+模块版本: v2.56 (versionCode 67)
+内置 APK: AiCompositionOnly 1.16.22 (versionCode 87)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.56_full.zip
+大小: 44064411 bytes
+SHA256: 18f6580dfa85ede3c673da15c14bc4c0dfef05a3454f41857b262df8bc973658
+内置 APK 大小: 3717329 bytes
+内置 APK MD5: 006e06dae7d50fe50be4d9c1e42cb641
+原生库: libmuse_natural.so 11096 bytes, MD5 68d9171d43e260f08b26ac7c70136204
+主要整改:
+- 自然模式 SunsetEnhance 改为 service 全部校验成功后置 1，失败/关闭/卸载恢复 0
+- setconfig 切换自然模式即时清理 natural_ok 与 SunsetEnhance；新增 uninstall.sh
+- NoMount 美颜纹理先合并原厂 fb_model 再覆盖 beauty289，避免隐藏原厂文件
+- 自然模式原生库加载与 natural_ok 解耦，原生线程等待生效；失败日志细化
+- 原生落日 Hook 精确匹配库名，轮询收敛为 5 秒高频 + 1Hz 最长约 2 分钟，命中/失配即退出
+- WebUI 日志过滤补充 MuseNatural；verify_release 增加无 libc++_shared 与卸载恢复检查
