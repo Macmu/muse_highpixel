@@ -1,0 +1,15 @@
+muse_highpixel v2.57 构建信息
+构建日期: 2027-01-01
+模块版本: v2.57 (versionCode 68)
+内置 APK: AiCompositionOnly 1.16.22 (versionCode 87)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.57_full.zip
+大小: 44064461 bytes
+SHA256: 3311531d1f0714083d043ffa9074c4e812ee81e40cf06d02be09013eaacbdf25
+内置 APK 大小: 3717329 bytes
+内置 APK MD5: 006e06dae7d50fe50be4d9c1e42cb641
+原生库: libmuse_natural.so 11096 bytes, MD5 68d9171d43e260f08b26ac7c70136204
+主要整改:
+- service.sh 在兼容校验与 overlay 挂载成功后立即发布 natural_ok / beauty_ok / SunsetEnhance
+- 不再等待相机/相册应用目录解锁后才让自然模式生效，缩短冷启动生效延迟
+- assets_ok 仍在应用资源暂存后汇总；APK 保持 1.16.22

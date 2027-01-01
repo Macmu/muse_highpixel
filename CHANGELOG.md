@@ -1,5 +1,13 @@
 # 更新日志
 
+## v2.57 (versionCode 68) — 2027-01-01
+
+### 启动时序优化：自然模式与美颜状态提前发布
+- `service.sh` 在确认兼容性、NoMount/fallback 挂载成功后，立即根据 `.natural_stock_ok` / `.beauty_stock_ok` 发布 `natural_ok`、`beauty_ok` 与 `SunsetEnhance`，不再等待相机/相册应用目录解锁（最多 60+30 秒）。
+- 消除冷启动解锁较晚时自然模式生效滞后及原生线程长时间等待的问题；`assets_ok` 仍在应用资源暂存完成后单独汇总发布。
+- 内置 APK 保持 AiCompositionOnly 1.16.22（versionCode 87）。
+
+
 ## v2.56 (versionCode 67) — 2027-01-01
 
 ### 多视角复核整改：自然模式状态机、资源合并与能耗收口

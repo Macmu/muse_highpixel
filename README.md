@@ -8,7 +8,7 @@
 
 | 路径 | 说明 |
 | --- | --- |
-| [`Releases`](https://github.com/Macmu/muse_highpixel/releases) | 可下载的 KernelSU 模块完整包与 APK（发布资产不纳入 Git；当前版本 v2.56 / versionCode 67） |
+| [`Releases`](https://github.com/Macmu/muse_highpixel/releases) | 可下载的 KernelSU 模块完整包与 APK（发布资产不纳入 Git；当前版本 v2.57 / versionCode 68） |
 | [`module/`](module/) | 模块展开目录：`module.prop`、挂载脚本、Zygisk 库、WebUI、相机配置与内置 LSPosed APK |
 | [`AiCompositionOnly/`](AiCompositionOnly/) | 内置 LSPosed 模块自研源码（当前版本 1.16.22 / versionCode 87） |
 | [`CHANGELOG.md`](CHANGELOG.md) | 版本更新日志 |

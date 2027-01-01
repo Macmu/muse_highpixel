@@ -196,6 +196,30 @@ setprop persist.sys.muse_highpixel.compat_ok 1 2>/dev/null
 logk "compat verified; overlays active"
 ASSETS_OK=1
 
+# Natural/beauty overlays are already mounted; publish their state before waiting for app-private dirs.
+BEAUTY_OK=0
+if [ "$BEAUTY_EN" = "1" ] && [ "$(cat "$MODDIR/.beauty_stock_ok" 2>/dev/null)" = "1" ]; then
+    BEAUTY_OK=1
+elif [ "$BEAUTY_EN" = "1" ]; then
+    ASSETS_OK=0
+    logk "beauty289 requested but stock fingerprint mismatch; keeping stock textures"
+fi
+NATURAL_OK=0
+if [ "$NATURAL_EN" = "1" ] && [ "$(cat "$MODDIR/.natural_stock_ok" 2>/dev/null)" = "1" ]; then
+    NATURAL_OK=1
+elif [ "$NATURAL_EN" = "1" ]; then
+    ASSETS_OK=0
+    logk "natural requested but stock fingerprint mismatch; keeping stock tuning"
+fi
+setprop persist.sys.muse_highpixel.beauty_ok "$BEAUTY_OK" 2>/dev/null
+if [ "$NATURAL_OK" = "1" ]; then
+    setprop persist.camera.hybridraw.SunsetEnhance 1 2>/dev/null
+else
+    setprop persist.camera.hybridraw.SunsetEnhance 0 2>/dev/null
+fi
+setprop persist.sys.muse_highpixel.natural_ok "$NATURAL_OK" 2>/dev/null
+logk "overlay state beauty_ok=$BEAUTY_OK natural_ok=$NATURAL_OK"
+
 # 2. Wait briefly for /data/user/0 after boot decrypt
 APP=/data/user/0/com.oplus.camera
 GALLERY=/data/user/0/com.coloros.gallery3d
@@ -323,27 +347,6 @@ else
         logk "gallery app dir unavailable; palette jar not staged"
     fi
 fi
-BEAUTY_OK=0
-if [ "$BEAUTY_EN" = "1" ] && [ "$(cat "$MODDIR/.beauty_stock_ok" 2>/dev/null)" = "1" ]; then
-    BEAUTY_OK=1
-elif [ "$BEAUTY_EN" = "1" ]; then
-    ASSETS_OK=0
-    logk "beauty289 requested but stock fingerprint mismatch; keeping stock textures"
-fi
-NATURAL_OK=0
-if [ "$NATURAL_EN" = "1" ] && [ "$(cat "$MODDIR/.natural_stock_ok" 2>/dev/null)" = "1" ]; then
-    NATURAL_OK=1
-elif [ "$NATURAL_EN" = "1" ]; then
-    ASSETS_OK=0
-    logk "natural requested but stock fingerprint mismatch; keeping stock tuning"
-fi
-setprop persist.sys.muse_highpixel.beauty_ok "$BEAUTY_OK" 2>/dev/null
-if [ "$NATURAL_OK" = "1" ]; then
-    setprop persist.camera.hybridraw.SunsetEnhance 1 2>/dev/null
-else
-    setprop persist.camera.hybridraw.SunsetEnhance 0 2>/dev/null
-fi
-setprop persist.sys.muse_highpixel.natural_ok "$NATURAL_OK" 2>/dev/null
 setprop persist.sys.muse_highpixel.assets_ok "$ASSETS_OK" 2>/dev/null
 logk "assets_ok=$ASSETS_OK beauty_ok=$BEAUTY_OK natural_ok=$NATURAL_OK"
 logk "service done"
