@@ -28,3 +28,7 @@
 ## 自然模式原生补丁内存核验
 - 冷启动相机进程（`com.oplus.camera`）后读取 `/proc/<pid>/mem`：`libOPAlgoCamHybridRaw.so` 已加载，`TmcSunsetDetection::CheckSunset` 内比较点 vaddr `0xab66a0` 的实际指令已从原厂 `0x1a9fd7e8`（`cset w8, gt`）改写为 `0x2a1f03e8`（`mov w8, wzr`）。
 - 说明 `libmuse_natural.so` 通过内置 APK 映射成功加载并完成补丁，落日分类器已实际失效，不只是属性层状态为 1。
+
+## X9 美颜纹理包（fb_model）挂载核验
+- 相机进程命名空间内 `/odm/etc/camera/fb_model` 共 153 个文件，包含 `.muse_highpixel_beauty` 标记；模块 `payload/beauty289` 的 60 个文件逐一与相机进程可见文件做 MD5 比对，60/60 全部一致。
+- 除标记文件外无 0 字节纹理文件；`beauty_ok=1`、`.beauty_stock_ok=1`，确认 X9 美颜纹理合并覆盖已实际生效且保留原厂其余纹理。
