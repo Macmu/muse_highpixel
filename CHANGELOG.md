@@ -1,5 +1,13 @@
 # 更新日志
 
+## v2.60 (versionCode 71) — 2027-01-01
+
+### 测试整改：旧配置升级回填与 WebUI 保存校验补全
+- `customize.sh` 升级保留旧 `config.prop` 时，补齐此前遗漏的 `enable=1`、`zoom_mode=native`、`ai_canvas=1024` 三个字段默认值，避免很旧配置缺少基础键时依赖运行时空值回落。
+- WebUI `save()` 成功校验补充 `palette_enable`、`pop_enable`、`tilt_enable`、`video_filter_4k60_enable` 四项，确保返回结果与全部影像开关一致后才提示保存成功。
+- 内置 APK 保持 AiCompositionOnly 1.16.22（versionCode 87）。
+
+
 ## v2.59 (versionCode 70) — 2027-01-01
 
 ### 修复 WebUI 多行命令只取最后一行导致配置回显与开关状态失效

@@ -1,0 +1,15 @@
+muse_highpixel v2.60 构建信息
+构建日期: 2027-01-01
+模块版本: v2.60 (versionCode 71)
+内置 APK: AiCompositionOnly 1.16.22 (versionCode 87)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.60_full.zip
+大小: 44053196 bytes
+SHA256: 4f8bd2f37648fc684aca917af11be212fcacc7567fa41678ad0c283e0561b0ba
+内置 APK 大小: 3717329 bytes
+内置 APK MD5: 006e06dae7d50fe50be4d9c1e42cb641
+原生库: libmuse_natural.so 11096 bytes, MD5 68d9171d43e260f08b26ac7c70136204
+主要整改:
+- Upgrade script backfills missing enable/zoom_mode/ai_canvas defaults for old config.prop
+- WebUI save validation now also checks palette/pop/tilt/4K60 filter switches
+- No camera hook or APK change; retains v2.59 WebUI multiline output fix

@@ -16,6 +16,9 @@ if [ -n "$MODPATH" ] && [ -f "$OLD" ]; then
       echo "iso_gate=$ISO_NEW" >> "$MODPATH/config.prop"
     fi
   fi
+  grep -q '^enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'enable=1' >> "$MODPATH/config.prop"
+  grep -q '^zoom_mode=' "$MODPATH/config.prop" 2>/dev/null || echo 'zoom_mode=native' >> "$MODPATH/config.prop"
+  grep -q '^ai_canvas=' "$MODPATH/config.prop" 2>/dev/null || echo 'ai_canvas=1024' >> "$MODPATH/config.prop"
   grep -q '^palette_enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'palette_enable=1' >> "$MODPATH/config.prop"
   grep -q '^pop_enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'pop_enable=1' >> "$MODPATH/config.prop"
   grep -q '^tilt_enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'tilt_enable=1' >> "$MODPATH/config.prop"
