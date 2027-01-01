@@ -24,3 +24,7 @@
 ## 自然模式 A/B 量化与稳定性复查
 - 自然模式开启/关闭同场景 4096×3072 JPEG 对比：平均亮度 46.83→45.65（0-255），平均饱和度 40.22→41.29，RGB 平均绝对差约 2.3/255，约 4.4% 像素差异大于 8；画面无可见伪影，差异符合关闭 EnhanceNet AI 细节混合后的克制调校变化。
 - 复测期间 `logcat -b crash` 无相机相关崩溃记录；Dropbox 仅有 21:29/21:32 两次主动软重启产生的 SYSTEM_RESTART 记录；`compat_ok=1`、`natural_ok=1`、`SunsetEnhance=1`，无 `.need_reboot`。
+
+## 自然模式原生补丁内存核验
+- 冷启动相机进程（`com.oplus.camera`）后读取 `/proc/<pid>/mem`：`libOPAlgoCamHybridRaw.so` 已加载，`TmcSunsetDetection::CheckSunset` 内比较点 vaddr `0xab66a0` 的实际指令已从原厂 `0x1a9fd7e8`（`cset w8, gt`）改写为 `0x2a1f03e8`（`mov w8, wzr`）。
+- 说明 `libmuse_natural.so` 通过内置 APK 映射成功加载并完成补丁，落日分类器已实际失效，不只是属性层状态为 1。
