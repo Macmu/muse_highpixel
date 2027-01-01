@@ -38,3 +38,7 @@
 - 相机内 `meishe_lut` 共 136 个文件，模块 23 个 POP LUT 逐一 MD5 匹配 23/23；原厂 `qing_tou.bin` 与 `hu_po.bin` 保留存在。
 - 相机应用 `files/pop_port` 已暂存 `apk_resources/json/filter_retro_basic_capsule_selected_item_anim.json`、`pld_watermark/pld/pld.json`、23 个 `meishe_lut` 与 2 个 `setting_Retro` 文件。
 - `/data/user/0/com.oplus.camera/cache/muse_xpan_live` 为空（0 个残留文件），确认 XPan 实况缓存清理正常。
+
+## 发布后一致性与工具复核
+- `scripts/verify_release.sh v2.61` 通过；更新后的 `scripts/smoke_check.sh` 真机 21 项检查全部 PASS（含模块/APK 版本、WebUI 主开关校验、包缓存清理逻辑、指纹状态与无待重启标记）。
+- 仓库内面向发布文件无残留 v2.60/versionCode 71 引用；GitHub Actions `Release v2.61`（commit `577299f`）执行成功，Release 资产与本地 v2.61 完整包大小一致。
