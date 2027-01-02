@@ -11,16 +11,14 @@ old_tilt=$(read_cur tilt_enable)
 old_vid4k=$(read_cur video_filter_4k60_enable)
 old_hp_fx=$(read_cur highpixel_effects_enable)
 old_beauty=$(read_cur beauty_enable)
-old_natural=$(read_cur natural_enable)
 BOOT_FLAGS_FILE="$MODDIR/.boot_flags"
 if [ -f "$BOOT_FLAGS_FILE" ]; then
-  read BOOT_POP BOOT_TILT BOOT_VID4K BOOT_HP_FX BOOT_BEAUTY BOOT_NATURAL < "$BOOT_FLAGS_FILE" 2>/dev/null || true
+  read BOOT_POP BOOT_TILT BOOT_VID4K BOOT_HP_FX BOOT_BEAUTY < "$BOOT_FLAGS_FILE" 2>/dev/null || true
   [ -n "$BOOT_POP" ] && old_pop="$BOOT_POP"
   [ -n "$BOOT_TILT" ] && old_tilt="$BOOT_TILT"
   [ -n "$BOOT_VID4K" ] && old_vid4k="$BOOT_VID4K"
   [ -n "$BOOT_HP_FX" ] && old_hp_fx="$BOOT_HP_FX"
   [ -n "$BOOT_BEAUTY" ] && old_beauty="$BOOT_BEAUTY"
-  [ -n "$BOOT_NATURAL" ] && old_natural="$BOOT_NATURAL"
 fi
 
 iso="$1"
@@ -35,7 +33,6 @@ vid4k="${8:-$(read_cur video_filter_4k60_enable)}"
 hp_fx="${10:-$(read_cur highpixel_effects_enable)}"
 log_level="${11:-$(read_cur log_level)}"
 beauty="${12:-$(read_cur beauty_enable)}"
-natural="${13:-$(read_cur natural_enable)}"
 
 case "$en" in 0|1) ;; *) en=1 ;; esac
 case "$mode" in official|native) ;; *) mode=native ;; esac
@@ -50,7 +47,6 @@ case "$vid4k" in 0|1) ;; *) vid4k=1 ;; esac
 case "$hp_fx" in 0|1) ;; *) hp_fx=1 ;; esac
 case "$log_level" in 0|1|2) ;; *) log_level=1 ;; esac
 case "$beauty" in 0|1) ;; *) beauty=1 ;; esac
-case "$natural" in 0|1) ;; *) natural=1 ;; esac
 
 {
   echo "# enable=1 启用高像素增强，0 关闭"
@@ -63,7 +59,6 @@ case "$natural" in 0|1) ;; *) natural=1 ;; esac
   echo "# video_filter_4k60_enable=1 解锁普通录像 4K/60fps 滤镜，0 关闭"
   echo "# highpixel_effects_enable=1 启用超清滤镜/调色盘/柔光，0 关闭"
   echo "# beauty_enable=1 启用 X9 美颜纹理包 (fb_model)，0 关闭恢复原厂美颜纹理"
-  echo "# natural_enable=1 启用拍照自然模式（关闭 EnhanceNet AI 细节混合），0 关闭恢复原厂调校"
   echo "# log_level=0 关闭脚本日志，1 精简（默认），2 详细"
   echo "enable=$en"
   echo "iso_gate=$iso"
@@ -75,7 +70,6 @@ case "$natural" in 0|1) ;; *) natural=1 ;; esac
   echo "video_filter_4k60_enable=$vid4k"
   echo "highpixel_effects_enable=$hp_fx"
   echo "beauty_enable=$beauty"
-  echo "natural_enable=$natural"
   echo "log_level=$log_level"
 } > "$CFG.tmp" || { rm -f "$CFG.tmp"; echo "write failed" >&2; exit 1; }
 chmod 644 "$CFG.tmp"
@@ -100,7 +94,7 @@ if [ "$palette" = "1" ]; then
   fi
 fi
 
-if [ -n "$old_pop" ] && { [ "$old_pop" != "$pop" ] || [ "$old_tilt" != "$tilt" ] || [ "$old_vid4k" != "$vid4k" ] || [ "$old_hp_fx" != "$hp_fx" ] || [ "$old_beauty" != "$beauty" ] || [ "$old_natural" != "$natural" ]; }; then
+if [ -n "$old_pop" ] && { [ "$old_pop" != "$pop" ] || [ "$old_tilt" != "$tilt" ] || [ "$old_vid4k" != "$vid4k" ] || [ "$old_hp_fx" != "$hp_fx" ] || [ "$old_beauty" != "$beauty" ]; }; then
   echo 1 > "$MODDIR/.need_reboot"
 else
   rm -f "$MODDIR/.need_reboot" 2>/dev/null
@@ -114,19 +108,6 @@ setprop persist.sys.muse_highpixel.tilt_enable "$tilt" 2>/dev/null
 setprop persist.sys.muse_highpixel.video_filter_4k60_enable "$vid4k" 2>/dev/null
 setprop persist.sys.muse_highpixel.highpixel_effects_enable "$hp_fx" 2>/dev/null
 setprop persist.sys.muse_highpixel.beauty_enable "$beauty" 2>/dev/null
-setprop persist.sys.muse_highpixel.natural_enable "$natural" 2>/dev/null
-if [ "$old_natural" != "$natural" ]; then
-  # Target differs from the boot-time overlay: keep hook and sunset prop off until reboot.
-  setprop persist.sys.muse_highpixel.natural_ok 0 2>/dev/null
-  setprop persist.camera.hybridraw.SunsetEnhance 0 2>/dev/null
-elif [ "$natural" = "1" ] && [ "$(cat "$MODDIR/.natural_stock_ok" 2>/dev/null)" = "1" ] && [ "$(getprop persist.sys.muse_highpixel.compat_ok 2>/dev/null)" = "1" ]; then
-  # Back to the boot-time natural state (e.g. off then on again before reboot): restore props.
-  setprop persist.camera.hybridraw.SunsetEnhance 1 2>/dev/null
-  setprop persist.sys.muse_highpixel.natural_ok 1 2>/dev/null
-else
-  setprop persist.sys.muse_highpixel.natural_ok 0 2>/dev/null
-  setprop persist.camera.hybridraw.SunsetEnhance 0 2>/dev/null
-fi
 setprop persist.sys.muse_highpixel.log_level "$log_level" 2>/dev/null
 
-echo "enable=$en iso_gate=$iso zoom_mode=$mode ai_canvas=$canvas palette_enable=$palette pop_enable=$pop tilt_enable=$tilt video_filter_4k60_enable=$vid4k highpixel_effects_enable=$hp_fx beauty_enable=$beauty natural_enable=$natural log_level=$log_level"
+echo "enable=$en iso_gate=$iso zoom_mode=$mode ai_canvas=$canvas palette_enable=$palette pop_enable=$pop tilt_enable=$tilt video_filter_4k60_enable=$vid4k highpixel_effects_enable=$hp_fx beauty_enable=$beauty log_level=$log_level"

@@ -1,5 +1,14 @@
 # 更新日志
 
+## v2.64 (versionCode 75) — 2027-01-01
+
+### 移除拍照自然模式
+- 删除自然模式全部实现：`AiCompositionOnly` 中的 `NaturalHooks` / `NaturalNative`、`libmuse_natural.so`、`native/natural` 源码、`module/payload/natural/conf_tuning_params.json`、原生日落 Hook 与相关资源打包项。
+- 移除 `natural_enable` 配置键、WebUI 开关与状态行、`setconfig.sh` 参数、`.boot_flags` 字段、`post-fs-data.sh` / `service.sh` 的调校暂存与 SunsetEnhance 发布逻辑。
+- 保留升级/卸载清理：旧 `config.prop` 中的 `natural_enable` 行自动删除；清理遗留 `natural_enable` / `natural_ok` 属性并将 `persist.camera.hybridraw.SunsetEnhance` 复位为 0，同时保留旧 NoMount/bind overlay 路径清理，恢复原厂落日增强与原厂调校。
+- 内置 APK 升级到 AiCompositionOnly 1.16.25（versionCode 90）。
+
+
 ## v2.63 (versionCode 74) — 2027-01-01
 
 ### 大师成片识别收敛为当前相机字段

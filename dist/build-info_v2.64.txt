@@ -1,0 +1,13 @@
+muse_highpixel v2.64 构建信息
+构建日期: 2027-01-02
+模块版本: v2.64 (versionCode 75)
+内置 APK: AiCompositionOnly 1.16.25 (versionCode 90)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430
+完整包: muse_highpixel_v2.64_full.zip
+大小: 44050163 bytes
+SHA256: 0b79ff6c9b097fbfda1cf391b4770d4952ac789414f7176b38c3dbb59fae093b
+内置 APK 大小: 3684475 bytes
+内置 APK MD5: dbed79e41bd5fb2403b710b50a3ba862
+主要整改:
+- Removed photo natural mode feature end-to-end (Java hooks, native libmuse_natural.so, tuning payload, WebUI, config keys, boot flags)
+- Upgrade/uninstall cleanup removes natural_enable key/props and resets persist.camera.hybridraw.SunsetEnhance=0; purges stale conf_tuning_params overlay

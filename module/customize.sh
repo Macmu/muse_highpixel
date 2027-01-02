@@ -3,7 +3,7 @@
 OLD=/data/adb/modules/muse_highpixel/config.prop
 if [ -n "$MODPATH" ] && [ -f "$OLD" ]; then
   cp -f "$OLD" "$MODPATH/config.prop" 2>/dev/null
-  sed -i -E '/^(pop_sdr_style|pop_high_pixel|xpan_clean_enable|xpan_live_enable)=/d' "$MODPATH/config.prop" 2>/dev/null
+  sed -i -E '/^#? *(pop_sdr_style|pop_high_pixel|xpan_clean_enable|xpan_live_enable|natural_enable)=/d' "$MODPATH/config.prop" 2>/dev/null
   ISO_RAW=$(grep '^iso_gate=' "$MODPATH/config.prop" 2>/dev/null | head -n 1 | cut -d= -f2)
   case "$ISO_RAW" in
     ''|*[!0-9]*) ISO_NEW=4800 ;;
@@ -25,7 +25,6 @@ if [ -n "$MODPATH" ] && [ -f "$OLD" ]; then
   grep -q '^video_filter_4k60_enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'video_filter_4k60_enable=1' >> "$MODPATH/config.prop"
   grep -q '^highpixel_effects_enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'highpixel_effects_enable=1' >> "$MODPATH/config.prop"
   grep -q '^beauty_enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'beauty_enable=1' >> "$MODPATH/config.prop"
-  grep -q '^natural_enable=' "$MODPATH/config.prop" 2>/dev/null || echo 'natural_enable=1' >> "$MODPATH/config.prop"
   grep -q '^log_level=' "$MODPATH/config.prop" 2>/dev/null || echo 'log_level=1' >> "$MODPATH/config.prop"
   chmod 644 "$MODPATH/config.prop" 2>/dev/null
   ui_print "- 已保留现有 WebUI 设置并补齐新增开关默认值"

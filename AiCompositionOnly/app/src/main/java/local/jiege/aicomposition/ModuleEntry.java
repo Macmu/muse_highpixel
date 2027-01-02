@@ -5,7 +5,6 @@ import de.robv.android.xposed.IXposedHookZygoteInit;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.callbacks.XC_LoadPackage;
 import local.jiege.aicomposition.highpixel.HighPixelEffectsHooks;
-import local.jiege.aicomposition.natural.NaturalHooks;
 import local.jiege.aicomposition.palette.PaletteHooks;
 import local.jiege.aicomposition.pop.PopHooks;
 import local.jiege.aicomposition.tilt.TiltShiftHooks;
@@ -54,11 +53,6 @@ public final class ModuleEntry implements IXposedHookLoadPackage, IXposedHookZyg
                 PaletteHooks.installCamera(lpparam.classLoader, modulePath);
             } catch (Throwable t) {
                 XposedBridge.log("[MusePalette] camera install failed: " + t);
-            }
-            try {
-                NaturalHooks.installCamera(modulePath);
-            } catch (Throwable t) {
-                XposedBridge.log("[MuseNatural] camera install failed: " + t);
             }
             try {
                 PopHooks.installCamera(lpparam.classLoader, apkPath, dataDir, isMainProc);

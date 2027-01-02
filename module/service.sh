@@ -8,7 +8,7 @@ if grep -qE '^highpixel_effects_enable=[01][[:space:]]+log_level=' "$MODDIR/conf
     sed -i -E 's/^(highpixel_effects_enable=[01])[[:space:]].*$/\1/' "$MODDIR/config.prop" 2>/dev/null
 fi
 # Remove retired non-official manual options from older config.prop.
-sed -i -E '/^#? *(pop_sdr_style|pop_high_pixel|xpan_clean_enable|xpan_live_enable)=/d' "$MODDIR/config.prop" 2>/dev/null
+sed -i -E '/^#? *(pop_sdr_style|pop_high_pixel|xpan_clean_enable|xpan_live_enable|natural_enable)=/d' "$MODDIR/config.prop" 2>/dev/null
 
 read_cfg() {
     val=$(grep "^$1=" "$MODDIR/config.prop" 2>/dev/null | head -n 1 | cut -d= -f2)
@@ -32,8 +32,6 @@ HP_FX=$(read_cfg highpixel_effects_enable 1)
 case "$HP_FX" in 0|1) ;; *) HP_FX=1 ;; esac
 BEAUTY_EN=$(read_cfg beauty_enable 1)
 case "$BEAUTY_EN" in 0|1) ;; *) BEAUTY_EN=1 ;; esac
-NATURAL_EN=$(read_cfg natural_enable 1)
-case "$NATURAL_EN" in 0|1) ;; *) NATURAL_EN=1 ;; esac
 LOG_LEVEL=$(read_cfg log_level 1)
 case "$LOG_LEVEL" in 0|1|2) ;; *) LOG_LEVEL=1 ;; esac
 logk() { [ "$LOG_LEVEL" = "0" ] && return 0; echo "$*" >> "$LOG"; }
@@ -45,15 +43,12 @@ setprop persist.sys.muse_highpixel.tilt_enable "$TILT_EN" 2>/dev/null
 setprop persist.sys.muse_highpixel.video_filter_4k60_enable "$VID4K_EN" 2>/dev/null
 setprop persist.sys.muse_highpixel.highpixel_effects_enable "$HP_FX" 2>/dev/null
 setprop persist.sys.muse_highpixel.beauty_enable "$BEAUTY_EN" 2>/dev/null
-setprop persist.sys.muse_highpixel.natural_enable "$NATURAL_EN" 2>/dev/null
-# Fail closed until compat and natural tuning staging both pass near the end of this script.
-setprop persist.camera.hybridraw.SunsetEnhance 0 2>/dev/null
 setprop persist.sys.muse_highpixel.log_level "$LOG_LEVEL" 2>/dev/null
-echo "$POP_EN $TILT_EN $VID4K_EN $HP_FX $BEAUTY_EN $NATURAL_EN" > "$MODDIR/.boot_flags" 2>/dev/null
+echo "$POP_EN $TILT_EN $VID4K_EN $HP_FX $BEAUTY_EN" > "$MODDIR/.boot_flags" 2>/dev/null
 
 : > "$LOG"
 rm -f "$MODDIR/.need_reboot" 2>/dev/null
-logk "service start palette=$PALETTE_EN pop=$POP_EN tilt=$TILT_EN vid4k=$VID4K_EN hp_fx=$HP_FX beauty=$BEAUTY_EN natural=$NATURAL_EN log_level=$LOG_LEVEL"
+logk "service start palette=$PALETTE_EN pop=$POP_EN tilt=$TILT_EN vid4k=$VID4K_EN hp_fx=$HP_FX beauty=$BEAUTY_EN log_level=$LOG_LEVEL"
 
 BUILD_ID=$(getprop ro.build.display.id 2>/dev/null)
 BUILD_OK=0
@@ -98,8 +93,6 @@ abort_incompat() {
     setprop persist.sys.muse_highpixel.compat_ok 0 2>/dev/null
     setprop persist.sys.muse_highpixel.assets_ok 0 2>/dev/null
     setprop persist.sys.muse_highpixel.beauty_ok 0 2>/dev/null
-    setprop persist.sys.muse_highpixel.natural_ok 0 2>/dev/null
-    setprop persist.camera.hybridraw.SunsetEnhance 0 2>/dev/null
     setprop persist.sys.muse_highpixel.config_variant "" 2>/dev/null
     logk "service done"
     exit 0
@@ -157,9 +150,6 @@ else
     for f in oplus_camera_config camera_unit_feature_config.protobuf camera_unit_config oplus_camera_preview_decision_config.json; do
         bind_existing "$ODM_STAGE/etc/camera/config/$f" "$CFG_DIR/$f"
     done
-    if [ "$NATURAL_EN" = "1" ] && [ "$(cat "$MODDIR/.natural_stock_ok" 2>/dev/null)" = "1" ]; then
-        bind_existing "$ODM_STAGE/etc/camera/conf_tuning_params.json" "/odm/etc/camera/conf_tuning_params.json"
-    fi
     bind_existing "$ODM_STAGE/lib64/libmsnativefilter.so" "/odm/lib64/libmsnativefilter.so"
     bind_existing "$ODM_STAGE/lib64/libCaptureBokeh.so" "/odm/lib64/libCaptureBokeh.so"
     for sub in meishe_lut basictone/setting_Retro basictone; do
@@ -196,7 +186,7 @@ setprop persist.sys.muse_highpixel.compat_ok 1 2>/dev/null
 logk "compat verified; overlays active"
 ASSETS_OK=1
 
-# Natural/beauty overlays are already mounted; publish their state before waiting for app-private dirs.
+# Beauty overlay is already mounted; publish its state before waiting for app-private dirs.
 BEAUTY_OK=0
 if [ "$BEAUTY_EN" = "1" ] && [ "$(cat "$MODDIR/.beauty_stock_ok" 2>/dev/null)" = "1" ]; then
     BEAUTY_OK=1
@@ -204,21 +194,8 @@ elif [ "$BEAUTY_EN" = "1" ]; then
     ASSETS_OK=0
     logk "beauty289 requested but stock fingerprint mismatch; keeping stock textures"
 fi
-NATURAL_OK=0
-if [ "$NATURAL_EN" = "1" ] && [ "$(cat "$MODDIR/.natural_stock_ok" 2>/dev/null)" = "1" ]; then
-    NATURAL_OK=1
-elif [ "$NATURAL_EN" = "1" ]; then
-    ASSETS_OK=0
-    logk "natural requested but stock fingerprint mismatch; keeping stock tuning"
-fi
 setprop persist.sys.muse_highpixel.beauty_ok "$BEAUTY_OK" 2>/dev/null
-if [ "$NATURAL_OK" = "1" ]; then
-    setprop persist.camera.hybridraw.SunsetEnhance 1 2>/dev/null
-else
-    setprop persist.camera.hybridraw.SunsetEnhance 0 2>/dev/null
-fi
-setprop persist.sys.muse_highpixel.natural_ok "$NATURAL_OK" 2>/dev/null
-logk "overlay state beauty_ok=$BEAUTY_OK natural_ok=$NATURAL_OK"
+logk "overlay state beauty_ok=$BEAUTY_OK"
 
 # 2. Wait briefly for /data/user/0 after boot decrypt
 APP=/data/user/0/com.oplus.camera
@@ -348,5 +325,5 @@ else
     fi
 fi
 setprop persist.sys.muse_highpixel.assets_ok "$ASSETS_OK" 2>/dev/null
-logk "assets_ok=$ASSETS_OK beauty_ok=$BEAUTY_OK natural_ok=$NATURAL_OK"
+logk "assets_ok=$ASSETS_OK beauty_ok=$BEAUTY_OK"
 logk "service done"
