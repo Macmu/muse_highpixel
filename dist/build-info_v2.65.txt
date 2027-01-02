@@ -1,0 +1,15 @@
+muse_highpixel v2.65 构建信息
+构建日期: 2027-01-02
+模块版本: v2.65 (versionCode 76)
+内置 APK: AiCompositionOnly 1.16.26 (versionCode 91)
+适配基线: PKU110_17.0.2.300(CN01) / com.oplus.camera 7.006.430 / com.coloros.gallery3d 17.31.17
+完整包: muse_highpixel_v2.65_full.zip
+大小: 19854868 bytes
+SHA256: fa33e591cc4982c9511fb02445d0f0852fa0f40f8334944b171f0f6b4d67eec7
+内置 APK 大小: 19854868 bytes
+内置 APK MD5: e3ed314d1148a560d0c5f40540edd53c
+主要整改:
+- Removed dead X10 basictone payload, legacy gallery SDK jar, palette compat native libs and legacy gallery hook path
+- Centralized compatibility baseline in module/bin/compat.sh and gated palette by gallery 17.31.17
+- Removed boot-time SHA256 for 60.5MB libAlgoInterface.so / libBasicTonePhoto.so
+- Cached merged fb_model staging across reboots to avoid ~124MB rewrite per boot

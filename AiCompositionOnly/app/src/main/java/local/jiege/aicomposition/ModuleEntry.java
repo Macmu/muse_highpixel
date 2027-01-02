@@ -50,7 +50,7 @@ public final class ModuleEntry implements IXposedHookLoadPackage, IXposedHookZyg
                 XposedBridge.log("[MuseAiGate] install failed: " + t);
             }
             try {
-                PaletteHooks.installCamera(lpparam.classLoader, modulePath);
+                PaletteHooks.installCamera(lpparam.classLoader);
             } catch (Throwable t) {
                 XposedBridge.log("[MusePalette] camera install failed: " + t);
             }

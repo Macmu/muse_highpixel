@@ -5,7 +5,6 @@
 - `module/zygisk/arm64-v8a.so`：Zygisk 注入库（预编译）。
 - `module/lib/libmuse_photo_v2.so`、`module/lib/libmuse_trigger139.so`：高像素触发增强原生库（预编译）。
 - `module/payload/x8u-fix/libmsnativefilter.so`、`module/payload/tilt/libCaptureBokeh.so`：从目标设备/固件提取或移植的原生库。
-- `module/payload/ipu/com.oplus.camera.unit.sdk.jar`：OPPO/ColorOS 相机 SDK jar。
 - `module/payload/beauty289/`：从参考模块带入的 X9 脸部美颜纹理（fb_model，60 个文件）；仅替换纹理，不包含 native 代码、AI 网络或 shader。
 - `module/payload/meishe_lut/`、`module/payload/setting_Retro/`、`module/payload/pld_watermark/`、`module/payload/apk_resources/`、`module/payload/tilt/oplus_camera_preview_decision_config.json`、`module/config/` 中的 OEM 配置与资源：来自 X8 Ultra / X9U / X10 固件或相机 APK。
 - `AiCompositionOnly/app/src/main/assets/aiunit_bridge.dex` 由 `AiCompositionOnly/tools/aibridge/build.py` 生成，不纳入 Git。

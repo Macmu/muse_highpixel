@@ -1,5 +1,15 @@
 # 更新日志
 
+## v2.65 (versionCode 76) — 2027-01-02
+
+### 精简遗留兼容与开机 I/O
+- 移除当前 `.300` 基线不用的 X10 调色盘回退：删除 `payload/x10_basictone`、`payload/ipu/com.oplus.camera.unit.sdk.jar`、`libmuse_gallery_compat.so` / `libmuse_capture_compat.so` / `libmuse_palette_x10.so` / `libsharebuffer.so` 与 `assets/native_init`，删除 `PaletteHooks` Legacy Gallery 分支与重复哈希校验。
+- 相册版本改为兼容门禁：`service.sh` 仅在相册为 `17.31.17` 时开放 `palette_enable`，不匹配时置 0 并记录日志；兼容基线常量集中到 `module/bin/compat.sh`；移除旧相册 jar 暂存与旧 jar 文件清理。
+- 开机脚本不再计算 `libAlgoInterface.so`（60.5 MB）与 `libBasicTonePhoto.so` 的 SHA256，仅保留 POP 原生库 ABI 守卫哈希。
+- `fb_model` 合并目录支持跨重启缓存：按模块版本与原厂指纹生成 stamp，命中时直接复用已合并目录，避免每次开机删除/重写约 124 MB；版本或指纹变化时重建。
+- 内置 APK 升级到 AiCompositionOnly 1.16.26（versionCode 91）。
+
+
 ## v2.64 (versionCode 75) — 2027-01-01
 
 ### 移除拍照自然模式

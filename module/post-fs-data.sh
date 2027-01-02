@@ -1,6 +1,15 @@
 #!/system/bin/sh
 MODDIR=${0%/*}
+. "$MODDIR/bin/compat.sh"
 LOG="$MODDIR/bind.log"
+FB_CACHE="$MODDIR/.cache_beauty_fb_model"
+FB_CACHE_STAMP="$MODDIR/.cache_beauty_fb_model.stamp"
+FB_STAGE="$MODDIR/system/odm/etc/camera/fb_model"
+# Keep the merged fb_model directory across reboots instead of rewriting ~124 MB every boot.
+if [ -d "$FB_STAGE" ]; then
+    rm -rf "$FB_CACHE" 2>/dev/null
+    mv "$FB_STAGE" "$FB_CACHE" 2>/dev/null || rm -rf "$FB_STAGE" 2>/dev/null
+fi
 STATE="$MODDIR/mounted_rules.list"
 CFG_DIR="/odm/etc/camera/config"
 NM="/data/adb/modules/nomount/bin/nm"
@@ -73,7 +82,7 @@ logk "start palette=$PALETTE_EN pop=$POP_EN tilt=$TILT_EN hp_fx=$HP_FX_EN beauty
 BUILD_ID=$(getprop ro.build.display.id 2>/dev/null)
 COMPAT_OK=0
 case "$BUILD_ID" in
-    *PKU110_17.0.2.300*) COMPAT_OK=1 ;;
+    *"$EXPECTED_BUILD_MARK"*) COMPAT_OK=1 ;;
 esac
 # Keep compat_ok=0 until service.sh verifies camera version and overlay mount.
 set_prop persist.sys.muse_highpixel.compat_ok 0
@@ -131,12 +140,8 @@ label_tree() {
     chcon -R "$CTX" "$DIR" 2>/dev/null
 }
 
-# Detect stock firmware fingerprints before mounting anything
-ALGO_SHA=$(sha256sum /odm/lib64/libAlgoInterface.so 2>/dev/null | cut -d' ' -f1)
-BT_SHA=$(sha256sum /odm/lib64/libBasicTonePhoto.so 2>/dev/null | cut -d' ' -f1)
+# Verify the POP native library ABI before mounting anything.
 MS_SHA=$(sha256sum /odm/lib64/libmsnativefilter.so 2>/dev/null | cut -d' ' -f1)
-STOCK_NATIVE_PALETTE=0
-[ "$BT_SHA" = "baf6499d7bc2dc2bc30ba2c45ba7071a26c5b7622a40cfdea59f25fa191cc612" ] && STOCK_NATIVE_PALETTE=1
 MS_ABI_OK=0
 case "$MS_SHA" in
     7ce658e8b983d62c6a9da89c717f7565efd4d95bc097d009383c04da4ee51e4d|\
@@ -145,7 +150,7 @@ case "$MS_SHA" in
         MS_ABI_OK=1
         ;;
 esac
-logv "abi algo=${ALGO_SHA:-none} bt=${BT_SHA:-none} ms=${MS_SHA:-none} stock_palette=$STOCK_NATIVE_PALETTE ms_ok=$MS_ABI_OK"
+logv "abi ms=${MS_SHA:-none} ms_ok=$MS_ABI_OK"
 
 if [ "$COMPAT_OK" != "1" ]; then
     rm -rf "$MODDIR/system/odm"
@@ -225,16 +230,6 @@ if [ "$POP_EN" = "1" ] && [ -d "$MODDIR/payload/setting_Retro" ]; then
     cp -af "$MODDIR/payload/setting_Retro/." "$ODM_STAGE/etc/camera/basictone/setting_Retro/"
 fi
 
-if [ "$PALETTE_EN" = "1" ] && [ "$STOCK_NATIVE_PALETTE" = "0" ] && [ -d "$MODDIR/payload/x10_basictone" ]; then
-    find "$MODDIR/payload/x10_basictone" -type f | while read -r f; do
-        rel="${f#$MODDIR/payload/x10_basictone/}"
-        if [ ! -e "/odm/etc/camera/basictone/$rel" ]; then
-            mkdir -p "$ODM_STAGE/etc/camera/basictone/${rel%/*}"
-            cp -f "$f" "$ODM_STAGE/etc/camera/basictone/$rel"
-        fi
-    done
-fi
-
 if [ "$TILT_EN" = "1" ] && [ -f "$MODDIR/payload/tilt/oplus_camera_preview_decision_config.json" ]; then
     cp -f "$MODDIR/payload/tilt/oplus_camera_preview_decision_config.json" "$ODM_STAGE/etc/camera/config/oplus_camera_preview_decision_config.json"
     logv "staged tilt MFNR preview_decision_config.json"
@@ -249,16 +244,30 @@ if [ "$BEAUTY_EN" = "1" ]; then
             && [ "$FB_CAP_SHA" = "f9e8cda3dcafd465f70205cf5770557558720e49ebc40f45b666cb1eb65ec838" ] \
             && [ "$FB_STOCK_SHA" = "323a366b4bd6444451d7728e10b8f4fd3c40a1e64617ca082803c7e1a68df292" ] \
             && [ -d "$MODDIR/payload/beauty289" ]; then
-        # Merge the stock directory first so NoMount overlays do not hide files absent from payload.
-        mkdir -p "$ODM_STAGE/etc/camera/fb_model"
-        cp -af /odm/etc/camera/fb_model/. "$ODM_STAGE/etc/camera/fb_model/" 2>>"$LOG"
-        cp -af "$MODDIR/payload/beauty289/." "$ODM_STAGE/etc/camera/fb_model/"
-        touch "$ODM_STAGE/etc/camera/fb_model/.muse_highpixel_beauty"
+        MOD_VER=$(grep '^version=' "$MODDIR/module.prop" 2>/dev/null | head -n 1 | cut -d= -f2)
+        FB_STAMP_EXPECT="${MOD_VER:-unknown}:$FB_LIB_SHA:$FB_CAP_SHA:$FB_STOCK_SHA"
+        mkdir -p "$ODM_STAGE/etc/camera"
+        if [ -d "$FB_CACHE" ] && [ -f "$FB_CACHE/.muse_highpixel_beauty" ] \
+                && [ "$(cat "$FB_CACHE_STAMP" 2>/dev/null)" = "$FB_STAMP_EXPECT" ] \
+                && mv "$FB_CACHE" "$FB_STAGE" 2>/dev/null; then
+            logk "reused cached beauty289 fb_model"
+        else
+            rm -rf "$FB_CACHE" "$FB_STAGE" 2>/dev/null
+            mkdir -p "$FB_STAGE"
+            # Merge the stock directory first so NoMount overlays do not hide files absent from payload.
+            cp -af /odm/etc/camera/fb_model/. "$FB_STAGE/" 2>>"$LOG"
+            cp -af "$MODDIR/payload/beauty289/." "$FB_STAGE/"
+            touch "$FB_STAGE/.muse_highpixel_beauty"
+            echo "$FB_STAMP_EXPECT" > "$FB_CACHE_STAMP"
+            logk "staged beauty289 fb_model textures"
+        fi
         echo 1 > "$MODDIR/.beauty_stock_ok"
-        logk "staged beauty289 fb_model textures"
     else
+        rm -rf "$FB_CACHE" "$FB_CACHE_STAMP" 2>/dev/null
         logk "beauty289 skipped: stock fingerprint mismatch or payload missing lib=${FB_LIB_SHA:-none} cap=${FB_CAP_SHA:-none} model=${FB_STOCK_SHA:-none}"
     fi
+else
+    rm -rf "$FB_CACHE" "$FB_CACHE_STAMP" 2>/dev/null
 fi
 
 label_tree "$ODM_STAGE/etc/camera" "u:object_r:vendor_configs_file:s0"

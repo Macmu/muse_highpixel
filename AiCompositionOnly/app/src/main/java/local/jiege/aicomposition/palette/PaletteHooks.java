@@ -1,20 +1,13 @@
 package local.jiege.aicomposition.palette;
 
 import android.app.Activity;
-import android.app.Application;
-import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageInfo;
-import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XC_MethodReplacement;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
-import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -29,26 +22,19 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicInteger;
 import local.jiege.aicomposition.DexSymbolFinder;
 import local.jiege.aicomposition.FeaturePrefs;
 
 /**
  * ColorOS Gallery color palette ("色彩风格") and camera-side palette capture hooks for Find X8 Ultra.
  *
- * Supports both:
- *  - Gallery 17.24.80+ (stock fused GL_RGBA16F SDK + selective X10 BasicTone bridge)
- *  - Legacy Gallery (< 17.24.80, staged com.oplus.camera.unit.sdk.jar + P010 fallback)
+ * Targets the current ColorOS 17.31.17 stock fused GL_RGBA16F SDK and stock .300 native palette engine.
  *
  * Strictly gated by FeaturePrefs.paletteEnabled() (persist.sys.muse_highpixel.palette_enable).
  */
 public final class PaletteHooks {
     private static final String TAG = "[MusePalette] ";
-    private static final String GALLERY_PKG = "com.coloros.gallery3d";
     private static final String SDK_JAR = "com.oplus.camera.unit.sdk.jar";
-    private static final String STAGED_SDK = "/data/user/0/com.coloros.gallery3d/files/jiege_ipu/com.oplus.camera.unit.sdk.jar";
-    private static final String LIBRARY_PATH = "/product/lib64:/system/lib64";
-    private static final long MIN_FUSED_RGBA16F_VERSION_CODE = 17024080L;
 
     private static final String EDITOR = "com.oplus.gallery.pictureeditorpage.PhotoEditorActivity";
     private static final String PALETTE_PARAMETER = "com.oplus.tbluniformeditor.plugins.colorpalette.ColorPaletteParameter";
@@ -80,88 +66,30 @@ public final class PaletteHooks {
 
     private static final Map<String, int[]> CAMERA_SEEKBAR_PALETTE = buildCameraSeekbarPalette();
 
-    private static final String STOCK_300_BASICTONE_SHA256 = "baf6499d7bc2dc2bc30ba2c45ba7071a26c5b7622a40cfdea59f25fa191cc612";
-    private static final String STOCK_BASICTONE_PATH = "/odm/lib64/libBasicTonePhoto.so";
-    private static volatile Boolean stockNativePalette;
-
     private PaletteHooks() {}
-
-    private static boolean hasStockNativePalette() {
-        Boolean cached = stockNativePalette;
-        if (cached != null) return cached;
-        boolean res = false;
-        try {
-            java.io.File f = new java.io.File(STOCK_BASICTONE_PATH);
-            if (f.isFile() && f.canRead()) {
-                java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
-                try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
-                    byte[] buf = new byte[65536];
-                    int n;
-                    while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
-                }
-                StringBuilder sb = new StringBuilder();
-                for (byte b : md.digest()) sb.append(String.format(java.util.Locale.ROOT, "%02x", b & 0xFF));
-                res = STOCK_300_BASICTONE_SHA256.equalsIgnoreCase(sb.toString());
-            }
-        } catch (Throwable ignored) {
-        }
-        stockNativePalette = res;
-        return res;
-    }
 
     public static void installGallery(ClassLoader classLoader, String apkPath, String dataDir, String modulePath) {
         if (!FeaturePrefs.paletteEnabled()) {
             XposedBridge.log(TAG + "disabled by config; keeping stock gallery");
             return;
         }
-        long vc = galleryVersionCode();
         DexSymbolFinder.GallerySymbols syms = DexSymbolFinder.resolveGallery(classLoader, apkPath, dataDir);
-
-        boolean stockNative = hasStockNativePalette();
-        if (!stockNative) {
-            loadNativeLib("muse_gallery_compat", modulePath);
-            loadNativeLib("muse_palette_x10", modulePath);
-        } else {
-            XposedBridge.log(TAG + "stock .300 libBasicTonePhoto has native PaletteSCLut; retaining stock native engine");
-        }
-
-        if (vc < 0 || vc >= MIN_FUSED_RGBA16F_VERSION_CODE) {
-            XposedBridge.log(TAG + "Gallery 17.24.80+ (vc=" + vc + "): using stock fused SDK + X10 native bridge");
-            ClassLoader sdkLoader = findStockSdkLoader(classLoader);
-            guard("ipu-recover", () -> installIpuRecoverFix(sdkLoader != null ? sdkLoader : classLoader));
-            guard("master-hdr", () -> installMasterWithoutTransformData(sdkLoader));
-            guard("palette-tables", () -> {
-                installPaletteTableFallback(sdkLoader);
-                installPaletteTableFallback(classLoader);
-                installMasterTypesCapture(sdkLoader);
-            });
-            guard("feature-switches", () -> installGalleryFeatureSwitchHook(syms.configGetBoolean));
-            guard("palette-scope", () -> installGalleryPaletteScope(classLoader, syms.colorPaletteModeLazy));
-        } else {
-            XposedBridge.log(TAG + "Legacy Gallery (vc=" + vc + "): staging camera unit SDK");
-            ClassLoader replaced = replaceSdkLoader(classLoader);
-            if (replaced != null) {
-                guard("master-hdr", () -> installMasterWithoutTransformData(replaced));
-                guard("palette-tables", () -> {
-                    installPaletteTableFallback(replaced);
-                    installPaletteTableFallback(classLoader);
-                    installMasterTypesCapture(replaced);
-                });
-                guard("feature-switches", () -> installGalleryFeatureSwitchHook(syms.configGetBoolean));
-                guard("palette-scope", () -> installGalleryPaletteScope(classLoader, syms.colorPaletteModeLazy));
-            }
-        }
+        XposedBridge.log(TAG + "using stock fused SDK and stock .300 native palette engine");
+        ClassLoader sdkLoader = findStockSdkLoader(classLoader);
+        guard("ipu-recover", () -> installIpuRecoverFix(sdkLoader != null ? sdkLoader : classLoader));
+        guard("master-hdr", () -> installMasterWithoutTransformData(sdkLoader));
+        guard("palette-tables", () -> {
+            installPaletteTableFallback(sdkLoader);
+            installPaletteTableFallback(classLoader);
+            installMasterTypesCapture(sdkLoader);
+        });
+        guard("feature-switches", () -> installGalleryFeatureSwitchHook(syms.configGetBoolean));
+        guard("palette-scope", () -> installGalleryPaletteScope(classLoader, syms.colorPaletteModeLazy));
     }
 
-    public static void installCamera(ClassLoader classLoader, String modulePath) {
+    public static void installCamera(ClassLoader classLoader) {
         if (!FeaturePrefs.paletteEnabled()) {
             return;
-        }
-        if (!hasStockNativePalette()) {
-            loadNativeLib("muse_capture_compat", modulePath);
-            loadNativeLib("muse_palette_x10", modulePath);
-        } else {
-            XposedBridge.log(TAG + "camera retaining stock .300 libBasicTonePhoto native palette");
         }
         guard("cam-palette-capture", () -> hookCameraPaletteCapture(classLoader));
         guard("cam-palette-seekbar", () -> hookCameraPaletteSeekbar(classLoader));
@@ -170,37 +98,6 @@ public final class PaletteHooks {
     }
 
     // --- Gallery SDK & feature switch hooks ---------------------------------------------------
-
-    private static long galleryVersionCode() {
-        try {
-            Context ctx = currentContext();
-            if (ctx == null) return -1L;
-            PackageManager pm = ctx.getPackageManager();
-            PackageInfo pi = pm != null ? pm.getPackageInfo(GALLERY_PKG, 0) : null;
-            return pi != null ? pi.getLongVersionCode() : -1L;
-        } catch (Throwable t) {
-            XposedBridge.log(TAG + "versionCode read failed: " + t);
-            return -1L;
-        }
-    }
-
-    private static Context currentContext() {
-        try {
-            Class<?> at = XposedHelpers.findClass("android.app.ActivityThread", null);
-            Object app = XposedHelpers.callStaticMethod(at, "currentApplication");
-            if (app instanceof Application) {
-                Application a = (Application) app;
-                return a.getApplicationContext() != null ? a.getApplicationContext() : a;
-            }
-            Object thread = XposedHelpers.callStaticMethod(at, "currentActivityThread");
-            if (thread != null) {
-                Object sysCtx = XposedHelpers.callMethod(thread, "getSystemContext");
-                if (sysCtx instanceof Context) return (Context) sysCtx;
-            }
-        } catch (Throwable ignored) {
-        }
-        return null;
-    }
 
     private static ClassLoader findStockSdkLoader(ClassLoader cl) {
         while (cl != null) {
@@ -218,65 +115,6 @@ public final class PaletteHooks {
             cl = cl.getParent();
         }
         return null;
-    }
-
-    private static ClassLoader replaceSdkLoader(ClassLoader classLoader) {
-        if (!new File(STAGED_SDK).canRead()) {
-            XposedBridge.log(TAG + "staged SDK missing or unreadable: " + STAGED_SDK);
-            return null;
-        }
-        for (ClassLoader cl = classLoader; cl != null; cl = cl.getParent()) {
-            try {
-                Object field = XposedHelpers.getObjectField(cl, "sharedLibraryLoaders");
-                if (!(field instanceof ClassLoader[])) continue;
-                ClassLoader[] loaders = (ClassLoader[]) field;
-                for (int i = 0; i < loaders.length; i++) {
-                    ClassLoader cur = loaders[i];
-                    if (cur != null && cur.toString().contains(SDK_JAR)) {
-                        ClassLoader created = createSharedLibLoader(cur.getParent());
-                        if (created != null) {
-                            loaders[i] = created;
-                            p010PathOnly(created);
-                            return created;
-                        }
-                    }
-                }
-            } catch (Throwable t) {
-                XposedBridge.log(TAG + "replaceSdkLoader failed: " + t);
-            }
-        }
-        XposedBridge.log(TAG + "camera unit SDK loader not found");
-        return null;
-    }
-
-    private static ClassLoader createSharedLibLoader(ClassLoader parent) {
-        try {
-            Class<?> factory = XposedHelpers.findClass("com.android.internal.os.ClassLoaderFactory", null);
-            return (ClassLoader) XposedHelpers.callStaticMethod(
-                    factory, "createClassLoader",
-                    new Class<?>[]{String.class, String.class, String.class, ClassLoader.class, int.class, boolean.class, String.class},
-                    STAGED_SDK, LIBRARY_PATH, LIBRARY_PATH, parent, Build.VERSION.SDK_INT, Boolean.TRUE, null);
-        } catch (Throwable t) {
-            XposedBridge.log(TAG + "createClassLoader failed: " + t);
-            return null;
-        }
-    }
-
-    private static void p010PathOnly(ClassLoader sdkLoader) {
-        try {
-            Class<?> unitCls = XposedHelpers.findClass("com.oplus.ocs.camera.ipusdk.processunit.palette.PaletteProcessUnitSDK", sdkLoader);
-            XposedHelpers.findAndHookMethod(unitCls, "isTextureRequest", XC_MethodReplacement.returnConstant(Boolean.FALSE));
-            final AtomicInteger count = new AtomicInteger();
-            XposedBridge.hookAllMethods(unitCls, "processImage", new XC_MethodHook() {
-                @Override protected void beforeHookedMethod(MethodHookParam param) {
-                    if (count.incrementAndGet() <= 5) {
-                        XposedBridge.log(TAG + "legacy P010 processImage #" + count.get());
-                    }
-                }
-            });
-        } catch (Throwable t) {
-            XposedBridge.log(TAG + "p010PathOnly failed: " + t);
-        }
     }
 
     private static void installIpuRecoverFix(ClassLoader sdkLoader) {
@@ -752,22 +590,6 @@ public final class PaletteHooks {
         int[] parsed = new int[hexes.length];
         for (int i = 0; i < hexes.length; i++) parsed[i] = Color.parseColor(hexes[i]);
         for (String k : keys) map.put(k, parsed);
-    }
-
-    private static void loadNativeLib(String libName, String modulePath) {
-        try {
-            System.loadLibrary(libName);
-            return;
-        } catch (Throwable ignored) {
-        }
-        if (modulePath != null && !modulePath.isEmpty()) {
-            try {
-                System.load(modulePath + "!/lib/arm64-v8a/lib" + libName + ".so");
-                return;
-            } catch (Throwable t) {
-                XposedBridge.log(TAG + "failed to load lib" + libName + ".so: " + t);
-            }
-        }
     }
 
     private interface Step {

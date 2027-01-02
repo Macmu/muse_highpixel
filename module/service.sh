@@ -2,6 +2,7 @@
 # Sync module properties, load system/odm rules via NoMount, stage app-private resources,
 # and ensure mode_data.db stays in sync with tilt_enable.
 MODDIR=${0%/*}
+. "$MODDIR/bin/compat.sh"
 LOG="$MODDIR/service.log"
 
 if grep -qE '^highpixel_effects_enable=[01][[:space:]]+log_level=' "$MODDIR/config.prop" 2>/dev/null; then
@@ -53,7 +54,7 @@ logk "service start palette=$PALETTE_EN pop=$POP_EN tilt=$TILT_EN vid4k=$VID4K_E
 BUILD_ID=$(getprop ro.build.display.id 2>/dev/null)
 BUILD_OK=0
 case "$BUILD_ID" in
-    *PKU110_17.0.2.300*) BUILD_OK=1 ;;
+    *"$EXPECTED_BUILD_MARK"*) BUILD_OK=1 ;;
 esac
 CAM_VER=""
 i=0
@@ -68,7 +69,7 @@ if [ "$BUILD_OK" = "1" ]; then
     if [ -z "$CAM_VER" ]; then
         COMPAT_OK=0
         logk "compat camera version unavailable; keeping stock overlays disabled"
-    elif [ "$CAM_VER" = "7.006.430" ]; then
+    elif [ "$CAM_VER" = "$EXPECTED_CAMERA_VER" ]; then
         COMPAT_OK=1
     fi
 fi
@@ -104,10 +105,23 @@ fi
 
 GALLERY_VER=$(dumpsys package com.coloros.gallery3d 2>/dev/null | grep -m1 'versionName=' | cut -d= -f2 | tr -d ' \r')
 GALLERY_OK=0
-[ "$GALLERY_VER" = "17.31.17" ] && GALLERY_OK=1
+[ "$GALLERY_VER" = "$EXPECTED_GALLERY_VER" ] && GALLERY_OK=1
 setprop persist.sys.muse_highpixel.gallery_version "${GALLERY_VER:-unknown}" 2>/dev/null
 setprop persist.sys.muse_highpixel.gallery_ok "$GALLERY_OK" 2>/dev/null
+if [ "$GALLERY_OK" = "1" ]; then
+    setprop persist.sys.muse_highpixel.palette_enable "$PALETTE_EN" 2>/dev/null
+else
+    setprop persist.sys.muse_highpixel.palette_enable 0 2>/dev/null
+    logk "gallery mismatch; palette disabled"
+fi
 logk "gallery=${GALLERY_VER:-unknown} ok=$GALLERY_OK"
+# Remove the staged SDK jar left by older module versions; current gallery uses its stock fused SDK.
+LEGACY_GALLERY_JAR="/data/user/0/com.coloros.gallery3d/files/jiege_ipu/com.oplus.camera.unit.sdk.jar"
+if [ -f "$LEGACY_GALLERY_JAR" ]; then
+    rm -f "$LEGACY_GALLERY_JAR" 2>/dev/null
+    rmdir "/data/user/0/com.coloros.gallery3d/files/jiege_ipu" 2>/dev/null || true
+    logk "removed legacy gallery SDK jar"
+fi
 
 # 1. Apply staged system/odm only after camera version compatibility is verified.
 NM=/data/adb/modules/nomount/bin/nm
@@ -199,7 +213,6 @@ logk "overlay state beauty_ok=$BEAUTY_OK"
 
 # 2. Wait briefly for /data/user/0 after boot decrypt
 APP=/data/user/0/com.oplus.camera
-GALLERY=/data/user/0/com.coloros.gallery3d
 w=0
 while [ ! -d "$APP" ] && [ "$w" -lt 30 ]; do
     sleep 2
@@ -287,43 +300,6 @@ else
     logk "camera app dir unavailable; assets not staged"
 fi
 
-# 4. Stage Gallery camera unit SDK jar (only when palette_enable=1)
-w=0
-while [ ! -d "$GALLERY" ] && [ "$w" -lt 15 ]; do
-    sleep 2
-    w=$((w + 1))
-done
-
-if [ -d "$GALLERY" ]; then
-    GALLERY_UID=$(stat -c %u "$GALLERY" 2>/dev/null)
-    IPU_OUT="$GALLERY/files/jiege_ipu"
-    JAR_SRC="$MODDIR/payload/ipu/com.oplus.camera.unit.sdk.jar"
-    JAR_DST="$IPU_OUT/com.oplus.camera.unit.sdk.jar"
-    if [ "$PALETTE_EN" = "1" ] && [ -f "$JAR_SRC" ] && [ -n "$GALLERY_UID" ]; then
-        mkdir -p "$IPU_OUT" 2>>"$LOG"
-        cmp -s "$JAR_SRC" "$JAR_DST" 2>/dev/null || cp -f "$JAR_SRC" "$JAR_DST" 2>>"$LOG"
-        chown "$GALLERY_UID:$GALLERY_UID" "$IPU_OUT" 2>>"$LOG"
-        chmod 0711 "$IPU_OUT" 2>>"$LOG"
-        chown 0:0 "$JAR_DST" 2>>"$LOG"
-        chmod 0444 "$JAR_DST" 2>>"$LOG"
-        restorecon "$IPU_OUT" 2>>"$LOG" 2>/dev/null || true
-        DIR_CTX=$(ls -dZ "$IPU_OUT" 2>/dev/null | awk '{print $1}')
-        [ -n "$DIR_CTX" ] && chcon "$DIR_CTX" "$JAR_DST" 2>>"$LOG"
-        logv "gallery sdk jar staged uid=$GALLERY_UID ctx=$DIR_CTX"
-    elif [ "$PALETTE_EN" = "0" ] && [ -f "$JAR_DST" ]; then
-        rm -f "$JAR_DST" 2>/dev/null
-        logk "gallery sdk jar cleaned (palette disabled)"
-    fi
-    if [ "$PALETTE_EN" = "1" ] && [ ! -f "$JAR_DST" ]; then
-        ASSETS_OK=0
-        logk "gallery palette sdk jar missing"
-    fi
-else
-    if [ "$PALETTE_EN" = "1" ]; then
-        ASSETS_OK=0
-        logk "gallery app dir unavailable; palette jar not staged"
-    fi
-fi
 setprop persist.sys.muse_highpixel.assets_ok "$ASSETS_OK" 2>/dev/null
 logk "assets_ok=$ASSETS_OK beauty_ok=$BEAUTY_OK"
 logk "service done"
